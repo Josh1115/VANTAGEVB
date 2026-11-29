@@ -363,7 +363,8 @@ async function resolveLinkedPoint(s, action, rest) {
   if (!action.causedPoint || !rest.length) return { finalRest: rest, pointUpdates: {} };
   const pa = rest[0];
   if (pa.type !== 'point_us' && pa.type !== 'point_them') return { finalRest: rest, pointUpdates: {} };
-  if (pa.rallyId) await db.rallies.delete(pa.rallyId);
+  const paRallyId = await rallyIdFor(pa);
+  if (paRallyId) await db.rallies.delete(paRallyId);
   if (pa.type === 'point_us') await deleteAutoSwap(s.currentSetId, pa.autoSwapTs);
   const base = {
     rallyPhase:       pa.prevRallyPhase ?? 'pre_serve',
@@ -482,6 +483,16 @@ function manualRotate(get, set, dir) {
     rotationNum,
     ...swapped,
   });
+}
+
+// actionKey → Promise<rallyId|null> for rally rows still being written.
+// A fast UNDO right after a point would otherwise see rallyId: null, skip the
+// DB delete, and leave a ghost point that reappears on reload.
+const pendingRallyWrites = new Map();
+async function rallyIdFor(pa) {
+  if (pa.rallyId) return pa.rallyId;
+  const pending = pa._actionKey ? pendingRallyWrites.get(pa._actionKey) : null;
+  return pending ? await pending : null;
 }
 
 const pushAction = (get, set, entry) => {
@@ -732,8 +743,7 @@ export const useMatchStore = create((set, get) => ({
     //   Zustand state above and must NOT be rolled back on failure: a dropped
     //   rally row only breaks undo for that point, while a score rollback would
     //   corrupt the live scoreboard in a way the user can't recover from.
-    try {
-      const rallyId = await db.rallies.add({
+    const rallyWrite = db.rallies.add({
         set_id:            s.currentSetId,
         rally_number:      rallyCount,
         serve_side:        serveSide,
@@ -741,7 +751,11 @@ export const useMatchStore = create((set, get) => ({
         our_rotation:      rotationNum,
         server_player_id:  serveSide === SIDE.US ? finalLineup[0]?.playerId ?? null : null,
         timestamp:         Date.now(),
-      });
+      }).catch(() => null);
+    pendingRallyWrites.set(actionKey, rallyWrite);
+    try {
+      const rallyId = await rallyWrite;
+      if (rallyId == null) return;
 
       // Backfill real rallyId so undo can delete the correct row
       set((cur) => ({
@@ -749,9 +763,10 @@ export const useMatchStore = create((set, get) => ({
           a._actionKey === actionKey ? { ...a, rallyId } : a
         ),
       }));
-    } catch {
-      // Rally write failed — score stays as-is. Undo for this point won't work
-      // but the live score is correct, which is what matters during a match.
+    } finally {
+      // Rally write failed → score stays as-is; undo for this point can't
+      // delete a row, but the live score is correct.
+      pendingRallyWrites.delete(actionKey);
     }
   },
 
@@ -877,7 +892,8 @@ export const useMatchStore = create((set, get) => ({
       }
 
       case 'point_us': {
-        if (action.rallyId) await db.rallies.delete(action.rallyId);
+        const usRallyId = await rallyIdFor(action);
+        if (usRallyId) await db.rallies.delete(usRallyId);
         await deleteAutoSwap(s.currentSetId, action.autoSwapTs);
         set({
           actionHistory:    rest,
@@ -905,7 +921,8 @@ export const useMatchStore = create((set, get) => ({
       }
 
       case 'point_them': {
-        if (action.rallyId) await db.rallies.delete(action.rallyId);
+        const themRallyId = await rallyIdFor(action);
+        if (themRallyId) await db.rallies.delete(themRallyId);
         set({
           actionHistory:    rest,
           oppScore:         Math.max(0, s.oppScore - 1),
@@ -1049,12 +1066,11 @@ export const useMatchStore = create((set, get) => ({
       return null;
     }
 
-    let newCommittedContacts = [...s.committedContacts, { ...contactFull, id }];
-
-    const prevHistory = get().actionHistory;
-    set({
-      actionHistory:     [{ type: 'contact', contactId: id, prevRallyPhase: s.rallyPhase, causedPoint: _causedPoint ?? null }, ...prevHistory],
-      committedContacts: newCommittedContacts,
+    // Functional set: read the CURRENT list, not the one from before the await,
+    // or two fast taps would drop the first stat from the live screens.
+    set((cur) => ({
+      actionHistory:     [{ type: 'contact', contactId: id, prevRallyPhase: s.rallyPhase, causedPoint: _causedPoint ?? null }, ...cur.actionHistory],
+      committedContacts: [...cur.committedContacts, { ...contactFull, id }],
       // Track last SET contact id so assist back-assignment is O(1) instead of O(n)
       ...(contactData.action === ACTION.SET ? { lastSetContactId: id } : {}),
       // Only transition to in_rally when the ball is live:
@@ -1065,7 +1081,7 @@ export const useMatchStore = create((set, get) => ({
       ...((contactData.action === ACTION.PASS ||
            (contactData.action === ACTION.SERVE && contactData.result === RESULT.IN))
         ? { rallyPhase: 'in_rally' } : {}),
-    });
+    }));
 
     const slot = s.lineup.find((p) => p.playerId === contactData.player_id);
     if (slot) {
@@ -1076,7 +1092,7 @@ export const useMatchStore = create((set, get) => ({
     if (
       contactData.action === ACTION.SERVE &&
       (contactData.result === RESULT.IN || contactData.result === RESULT.ACE) &&
-      s.serveSide === SIDE.US &&
+      contactFull.serve_side === SIDE.US &&
       getBoolStorageDefaultTrue(STORAGE_KEYS.SERVE_ZONE_PROMPT)
     ) {
       set({ pendingServeContact: { contactId: id, result: contactData.result, player_id: contactData.player_id } });
@@ -1198,17 +1214,11 @@ export const useMatchStore = create((set, get) => ({
           try {
             const id1 = await db.contacts.add(contact1);
             const id2 = await db.contacts.add(contact2);
-            const newCommittedContacts = [
-              ...s.committedContacts,
-              { ...contact1, id: id1 },
-              { ...contact2, id: id2 },
-            ];
-            const prevHistory = get().actionHistory;
-            set({
+            set((cur) => ({
               pendingHblk:   null,
-              actionHistory: [{ type: 'hblk_contact', contactId1: id1, contactId2: id2, causedPoint: SIDE.US }, ...prevHistory],
-              committedContacts: newCommittedContacts,
-            });
+              actionHistory: [{ type: 'hblk_contact', contactId1: id1, contactId2: id2, causedPoint: SIDE.US }, ...cur.actionHistory],
+              committedContacts: [...cur.committedContacts, { ...contact1, id: id1 }, { ...contact2, id: id2 }],
+            }));
 
             const slot1 = s.lineup.find((p) => p.playerId === pendingHblk.playerId);
             const slot2 = s.lineup.find((p) => p.playerId === playerId);
@@ -1535,6 +1545,7 @@ export const useMatchStore = create((set, get) => ({
       player_id:        null,
       rally_number:     s.rallyCount,
       rotation_num:     s.rotationNum,
+      serve_side:       s.serveSide,
       action,
       result,
       opponent_contact: true,
@@ -1592,6 +1603,7 @@ export const useMatchStore = create((set, get) => ({
     await db.contacts.where('set_id').equals(s.currentSetId).delete();
     await db.rallies.where('set_id').equals(s.currentSetId).delete();
     await db.substitutions.where('set_id').equals(s.currentSetId).delete();
+    await db.timeouts.where('set_id').equals(s.currentSetId).delete();
     await db.sets.update(s.currentSetId, { our_fudge: 0, opp_fudge: 0 });
 
     // Rotation number is derived purely from where Player I starts (serve-order-1
@@ -1859,6 +1871,7 @@ export const useMatchStore = create((set, get) => ({
     await db.contacts.where('set_id').equals(setId).delete();
     await db.rallies.where('set_id').equals(setId).delete();
     await db.substitutions.where('set_id').equals(setId).delete();
+    await db.timeouts.where('set_id').equals(setId).delete();
     await db.lineups.where('set_id').equals(setId).delete();
     const setRow = await db.sets.get(setId);
     await db.sets.update(setId, {
@@ -1867,6 +1880,8 @@ export const useMatchStore = create((set, get) => ({
       opp_score:        0,
       winner:           null,
       libero_player_id: null,
+      our_fudge:        0,
+      opp_fudge:        0,
     });
     if (setRow?.match_id) {
       await db.matches.update(setRow.match_id, { status: MATCH_STATUS.IN_PROGRESS });
@@ -1879,6 +1894,7 @@ export const useMatchStore = create((set, get) => ({
     await db.contacts.where('set_id').equals(setId).delete();
     await db.rallies.where('set_id').equals(setId).delete();
     await db.substitutions.where('set_id').equals(setId).delete();
+    await db.timeouts.where('set_id').equals(setId).delete();
     await db.lineups.where('set_id').equals(setId).delete();
     await db.sets.delete(setId);
     // Recount set wins from remaining sets and restore match to complete if warranted
@@ -1888,8 +1904,10 @@ export const useMatchStore = create((set, get) => ({
       const oppWins = remaining.filter(s => s.winner === SIDE.THEM).length;
       const winner  = usWins > oppWins ? SIDE.US : oppWins > usWins ? SIDE.THEM : null;
       await db.matches.update(setRow.match_id, {
-        status: winner ? MATCH_STATUS.COMPLETE : MATCH_STATUS.IN_PROGRESS,
+        status:       winner ? MATCH_STATUS.COMPLETE : MATCH_STATUS.IN_PROGRESS,
         winner,
+        our_sets_won: usWins,
+        opp_sets_won: oppWins,
       });
     }
   },

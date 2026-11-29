@@ -174,7 +174,9 @@ export const PlayerTile = memo(function PlayerTile({ slot, position, isServer, h
     else if (action === ACTION.BLOCK  && result === RESULT.SOLO) { vibrate(45);           playSound('block'); }
     // Read fresh state at tap time (not stale render-time value) so the contact
     // lands in the correct rally bucket even if state changed since last render.
-    const currentRally = useMatchStore.getState().rallyCount;
+    // Rotation + serve side too: on a side-out addPoint() rotates first, so
+    // reading them inside recordContact would file the stat one rotation late.
+    const { rallyCount: currentRally, rotationNum: currentRotation, serveSide: currentServeSide } = useMatchStore.getState();
     // Capture who was on court for this rally before addPoint() rotates the
     // lineup — the assist picker reads this snapshot (see preKillLineupRef).
     if (action === ACTION.ATTACK && result === RESULT.KILL) {
@@ -182,7 +184,7 @@ export const PlayerTile = memo(function PlayerTile({ slot, position, isServer, h
     }
     addPoint(SIDE.US);
     try {
-      return await recordContact({ player_id: slot.playerId, action, result, rally_number: currentRally, _causedPoint: SIDE.US, ...extra });
+      return await recordContact({ player_id: slot.playerId, action, result, rally_number: currentRally, rotation_num: currentRotation, serve_side: currentServeSide, _causedPoint: SIDE.US, ...extra });
     } catch (err) {
       showToast(`Stat not recorded: ${err?.message ?? err}`, 'error');
     }
@@ -190,10 +192,10 @@ export const PlayerTile = memo(function PlayerTile({ slot, position, isServer, h
 
   const tapAndScoreThem = async (action, result, extra = {}) => {
     flashJersey();
-    const { rallyCount: currentRally, serveSide: currentServeSide } = useMatchStore.getState();
+    const { rallyCount: currentRally, rotationNum: currentRotation, serveSide: currentServeSide } = useMatchStore.getState();
     addPoint(SIDE.THEM);
     try {
-      return await recordContact({ player_id: slot.playerId, action, result, rally_number: currentRally, serve_side: currentServeSide, _causedPoint: SIDE.THEM, ...extra });
+      return await recordContact({ player_id: slot.playerId, action, result, rally_number: currentRally, rotation_num: currentRotation, serve_side: currentServeSide, _causedPoint: SIDE.THEM, ...extra });
     } catch (err) {
       showToast(`Stat not recorded: ${err?.message ?? err}`, 'error');
     }

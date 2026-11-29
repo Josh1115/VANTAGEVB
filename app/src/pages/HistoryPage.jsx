@@ -20,6 +20,7 @@ import { PlayoffRoundsList, SetScoresInput } from '../components/shared/PlayoffS
 import { recordsForYear } from '../utils/seasonRecords';
 import { exportSectionedCSV } from '../stats/export';
 import { exportTeamLabel, exportHint, exportFilename } from '../utils/exportLabel';
+import { gamesFromRecord } from '../utils/gamesFromRecord';
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -193,7 +194,7 @@ function HistoryModal({ teamId, onClose, editId, initialData, liveMode = false, 
         // liveMode's form never shows/populates these, so leave them out of the
         // update entirely rather than writing null over any value already saved.
         ...(!liveMode ? {
-          games:  form.games  ? Number(form.games)  : null,
+          games:  gamesFromRecord(form.wins, form.losses),
           wins:   form.wins   ? Number(form.wins)   : null,
           losses: form.losses ? Number(form.losses) : null,
         } : {}),
@@ -308,7 +309,8 @@ function HistoryModal({ teamId, onClose, editId, initialData, liveMode = false, 
             <div className="grid grid-cols-3 gap-2">
               <div>
                 <label className={lbl}>Games</label>
-                <input className={inp} type="number" min="0" placeholder="32" value={form.games} onChange={e => set('games', e.target.value)} />
+                {/* Auto = Wins + Losses; not typed in */}
+                <input className={`${inp} opacity-70 cursor-not-allowed`} type="number" readOnly tabIndex={-1} placeholder="Auto" value={gamesFromRecord(form.wins, form.losses) ?? ''} />
               </div>
               <div>
                 <label className={lbl}>Wins</label>
