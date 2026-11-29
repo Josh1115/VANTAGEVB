@@ -526,8 +526,9 @@ export function PlayerStatsPage() {
   const seasonParam   = searchParams.get('season');
   const statParamEntry = STAT_PARAM_MAP[searchParams.get('stat')] ?? null;
 
-  // ?stat= deep links (e.g. from Records) still land on the stat tables.
-  const [mainTab,   setMainTab]   = useState(statParamEntry ? 'season' : 'overview');
+  // Always opens on Overview. A ?stat= link still pre-picks that stat's
+  // table, ready when the coach taps the Stats tab.
+  const [mainTab,   setMainTab]   = useState('overview');
   const [statTab,   setStatTab]   = useState(statParamEntry?.statTab ?? 'serving');
   const [serveView, setServeView] = useState('all');
   const [loading,   setLoading]   = useState(false);
