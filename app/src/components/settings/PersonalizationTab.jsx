@@ -5,6 +5,8 @@ import { db } from '../../db/schema';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { ACCENT_COLORS } from '../../constants';
 import { STORAGE_KEYS } from '../../utils/storage';
+import { useAuth } from '../../contexts/AuthContext';
+import { getTipsEnabled, setTipsEnabled, resetSeenTips } from '../../utils/tips';
 import {
   useTrimSetting, useNullableIntSetting, useStrSetting,
   useSidelineMode, useAccentColor, useProjectedSeasonMatches,
@@ -25,6 +27,9 @@ export function PersonalizationTab() {
   const [accent,       saveAccent]       = useAccentColor();
 
   const [confirmResetPersonalization, setConfirmResetPersonalization] = useState(false);
+  const { session } = useAuth();
+  const [tipsOn, setTipsOn] = useState(() => getTipsEnabled(session?.user?.created_at ?? null));
+  const [tipsResetDone, setTipsResetDone] = useState(false);
 
   const teams = useLiveQuery(() => db.teams.orderBy('name').toArray(), []);
   const defaultTeamSeasons = useLiveQuery(
@@ -257,6 +262,30 @@ export function PersonalizationTab() {
           className="w-full bg-bg border border-slate-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-primary"
         />
       </div>
+
+      {/* Tips / Help pop-ups */}
+      <p className="text-[15px] font-black uppercase tracking-wider text-primary underline underline-offset-4 decoration-2 -mb-2">Tips &amp; Help</p>
+      <div className="flex items-center justify-between">
+        <div className="flex-1 min-w-0 pr-3">
+          <div className="text-sm font-medium">Show tips for new users</div>
+          <div className="text-xs text-slate-400 mt-0.5">A short tip pops up the first time you open each page.</div>
+        </div>
+        <button
+          onClick={() => { const next = !tipsOn; setTipsOn(next); setTipsEnabled(next); }}
+          className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${tipsOn ? 'bg-primary' : 'bg-slate-600'}`}
+          aria-checked={tipsOn}
+          role="switch"
+          aria-label="Show tips for new users"
+        >
+          <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${tipsOn ? 'translate-x-5' : ''}`} />
+        </button>
+      </div>
+      <button
+        onClick={() => { resetSeenTips(); setTipsOn(true); setTipsEnabled(true); setTipsResetDone(true); }}
+        className="w-full py-2 rounded-lg text-sm font-semibold bg-slate-800 text-slate-200 border border-slate-700"
+      >
+        {tipsResetDone ? 'Tips reset — you’ll see them again' : 'Reset tips (see them all again)'}
+      </button>
 
       {/* Reset personalization */}
       <button

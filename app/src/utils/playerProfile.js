@@ -1,0 +1,214 @@
+// Pure helpers for the pro-style player profile (hero stat strip, team ranks,
+// last-5 games, season vs career). No React / DB so they can be unit-tested.
+
+// Which 4 headline numbers to show, by position. `key` = field on the
+// computePlayerStats row; `per` = per-set value built from a total; `min`
+// = teammates need at least this much volume to be ranked (hitting %).
+const STAT = {
+  kps:  { key: 'kps',     label: 'KILLS/SET',  fmt: 'dec1' },
+  hit:  { key: 'hit_pct', label: 'HIT %',      fmt: 'hit', min: { field: 'ta', value: 10 } },
+  aces: { key: 'aces_ps', label: 'ACES/SET',   fmt: 'dec1' },
+  dips: { key: 'dips',    label: 'DIGS/SET',   fmt: 'dec1' },
+  aps:  { key: 'aps',     label: 'ASSISTS/SET', fmt: 'dec1' },
+  bps:  { key: 'bps',     label: 'BLOCKS/SET', fmt: 'dec1' },
+  apr:  { key: 'apr',     label: 'PASS RATING', fmt: 'dec2', min: { field: 'pa', value: 10 } },
+};
+
+export function keyStatsFor(position) {
+  const p = String(position ?? '').toUpperCase();
+  if (p === 'S')               return [STAT.aps, STAT.aces, STAT.dips, STAT.kps];
+  if (p === 'L' || p === 'DS') return [STAT.dips, STAT.apr, STAT.aces, STAT.aps];
+  if (p === 'MB' || p === 'MH') return [STAT.kps, STAT.hit, STAT.bps, STAT.aces];
+  return [STAT.kps, STAT.hit, STAT.aces, STAT.dips];
+}
+
+// Adds derived fields the strip needs that computePlayerStats doesn't have.
+export function withDerived(row) {
+  if (!row) return row;
+  const sp = row.sp ?? 0;
+  return { ...row, aces_ps: sp > 0 ? (row.ace ?? 0) / sp : null };
+}
+
+export function statValue(row, stat) {
+  const v = withDerived(row)?.[stat.key];
+  return v == null || Number.isNaN(v) ? null : v;
+}
+
+const qualifies = (row, stat) => !stat.min || (row?.[stat.min.field] ?? 0) >= stat.min.value;
+
+// 1-based rank of `pid` among teammates for this stat (higher = better).
+// `byId` = computePlayerStats output ({ [playerId]: row }). null when the
+// player has no value or doesn't meet the volume minimum.
+export function teamRank(byId, pid, stat) {
+  const entries = Object.entries(byId ?? {}).filter(([, r]) => (r?.sp ?? 0) > 0 && qualifies(r, stat));
+  const me = entries.find(([id]) => String(id) === String(pid));
+  const mine = me ? statValue(me[1], stat) : null;
+  if (mine == null) return null;
+  return entries.filter(([, r]) => { const v = statValue(r, stat); return v != null && v > mine; }).length + 1;
+}
+
+export function ordinal(n) {
+  if (n == null) return '';
+  const s = n % 100;
+  if (s >= 11 && s <= 13) return `${n}th`;
+  return `${n}${({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 10] ?? 'th'}`;
+}
+
+export function formatStat(v, fmt) {
+  if (v == null) return '—';
+  if (fmt === 'hit') return (v < 0 ? '-' : '+') + Math.abs(v).toFixed(3); // same as fmtHitting
+  if (fmt === 'dec2') return v.toFixed(2);
+  return v.toFixed(1);
+}
+
+// Last `n` games the player has a line in, newest first, with W/L from the
+// match row (sets won vs lost). `matches` = the page's match rows.
+export function lastGames(byGameRows, matches, n = 5) {
+  const byId = Object.fromEntries((matches ?? []).map((m) => [m.id, m]));
+  return (byGameRows ?? [])
+    .filter((r) => r.k != null || r.dig != null || r.ace != null || r.ast != null)
+    .slice(-n)
+    .reverse()
+    .map((r) => {
+      const m = byId[r._key];
+      const us = m?.our_sets_won, them = m?.opp_sets_won;
+      const result = us == null || them == null || us === them ? null : us > them ? 'W' : 'L';
+      return { ...r, result, score: result ? `${us}-${them}` : '' };
+    });
+}
+
+// Season vs career totals. `past` = in-app past seasons + pre-app totals
+// (null/undefined = no career column, e.g. viewing an older season).
+export const TOTAL_KEYS = [['k', 'K'], ['ace', 'ACE'], ['blk', 'BLK'], ['ast', 'AST'], ['dig', 'DIG'], ['sp', 'SETS']];
+export function seasonCareerTotals(seasonRow, past) {
+  const season = Object.fromEntries(TOTAL_KEYS.map(([k]) => [k, seasonRow?.[k] ?? 0]));
+  if (past == null) return { season, career: null };
+  const career = Object.fromEntries(TOTAL_KEYS.map(([k]) => [k, (season[k] ?? 0) + (past[k] ?? 0)]));
+  return { season, career };
+}
+
+// ── #1 Career table: one row per season + career total ────────────────────
+// seasonRows = [{ year, row }] (row = computePlayerStats row for that season,
+// oldest first). preApp = player record (pre_vbstat_* totals from before the
+// app). Rates in the career row are rebuilt from summed counts.
+const CAREER_SUM = ['sp', 'k', 'ae', 'ta', 'ace', 'dig', 'ast', 'blk'];
+const rates = (r) => ({
+  ...r,
+  kps: r.sp > 0 ? r.k / r.sp : null,
+  hit_pct: r.ta > 0 ? (r.k - r.ae) / r.ta : null,
+});
+export function buildCareerTable(seasonRows, preApp) {
+  const rows = (seasonRows ?? [])
+    .filter((s) => s.row && (s.row.sp ?? 0) > 0)
+    .map((s) => rates({ label: String(s.year ?? ''), ...Object.fromEntries(CAREER_SUM.map((k) => [k, s.row[k] ?? 0])) }));
+  const pre = {};
+  for (const k of ['sp', 'k', 'ace', 'dig', 'ast', 'blk']) {
+    const v = Number(preApp?.[`pre_vbstat_${k}`]);
+    if (v) pre[k] = v;
+  }
+  if (Object.keys(pre).length) {
+    rows.unshift({ label: 'Before Vantage', ...Object.fromEntries(CAREER_SUM.map((k) => [k, pre[k] ?? 0])), kps: null, hit_pct: null, preApp: true });
+  }
+  if (!rows.length) return { rows: [], career: null };
+  const sum = Object.fromEntries(CAREER_SUM.map((k) => [k, rows.reduce((a, r) => a + (r[k] ?? 0), 0)]));
+  // K/S over sets that have kills recorded; hit % only from in-app attacks.
+  const career = rates({ label: 'Career', ...sum });
+  return { rows, career };
+}
+
+// ── #2 Season highs from the Game Log rows ────────────────────────────────
+const HIGHS = [
+  { key: 'k', label: 'Kills' }, { key: 'ace', label: 'Aces' }, { key: 'blks', label: 'Blocks' },
+  { key: 'dig', label: 'Digs' }, { key: 'ast', label: 'Assists' },
+  { key: 'hit_pct', label: 'Hitting %', hit: true, min: 10 },
+];
+export function seasonHighs(byGameRows) {
+  const out = [];
+  for (const h of HIGHS) {
+    let best = null;
+    for (const r of byGameRows ?? []) {
+      const v = r[h.key];
+      if (v == null || (h.min && (r.ta ?? 0) < h.min)) continue;
+      if (!h.hit && v <= 0) continue;
+      if (!best || v > best.value) best = { ...h, value: v, opp: r.opp, date: r.date, matchId: r._key };
+    }
+    if (best) out.push(best);
+  }
+  return out;
+}
+
+// ── #3 Splits ─────────────────────────────────────────────────────────────
+// Groups of matches (home/away/neutral, wins/losses, last 5, season) and our
+// rotations. `statsFor(contacts)` = (contacts) => computePlayerStats row.
+export function splitGroups(matches) {
+  const done = (matches ?? []).filter((m) => m.our_sets_won != null && m.opp_sets_won != null);
+  const won = (m) => m.our_sets_won > m.opp_sets_won;
+  const lost = (m) => m.opp_sets_won > m.our_sets_won;
+  const sorted = [...(matches ?? [])].sort((a, b) => String(a.date ?? '').localeCompare(String(b.date ?? '')));
+  return [
+    { group: 'Season', label: 'Season', ids: (matches ?? []).map((m) => m.id) },
+    { group: 'Recent', label: 'Last 5', ids: sorted.slice(-5).map((m) => m.id) },
+    { group: 'Location', label: 'Home', ids: (matches ?? []).filter((m) => m.location === 'home').map((m) => m.id) },
+    { group: 'Location', label: 'Away', ids: (matches ?? []).filter((m) => m.location === 'away').map((m) => m.id) },
+    { group: 'Location', label: 'Neutral', ids: (matches ?? []).filter((m) => m.location === 'neutral').map((m) => m.id) },
+    { group: 'Result', label: 'Wins', ids: done.filter(won).map((m) => m.id) },
+    { group: 'Result', label: 'Losses', ids: done.filter(lost).map((m) => m.id) },
+  ];
+}
+export function computeSplits(contacts, matches, pid, statsFor) {
+  const mine = (contacts ?? []).filter((c) => String(c.player_id) === String(pid) && !c.opponent_contact);
+  const rows = [];
+  for (const g of splitGroups(matches)) {
+    const ids = new Set(g.ids);
+    const row = ids.size ? statsFor(mine.filter((c) => ids.has(c.match_id))) : null;
+    if (row && (row.sp ?? 0) > 0) rows.push({ ...g, mp: g.ids.length, row, perSet: true });
+  }
+  for (let r = 1; r <= 6; r++) {
+    const row = statsFor(mine.filter((c) => c.rotation_num === r));
+    if (row && ((row.k ?? 0) + (row.ace ?? 0) + (row.dig ?? 0) + (row.ast ?? 0) + (row.ta ?? 0) + (row.sa ?? 0)) > 0) {
+      rows.push({ group: 'Rotation', label: `Rotation ${r}`, mp: null, row, perSet: false });
+    }
+  }
+  return rows;
+}
+
+// ── #4 Achievements feed ──────────────────────────────────────────────────
+// lines = computePlayerMatchLines output (any order); clubTiers =
+// CAREER_CLUB_TIERS; preApp = player row; awardGroups = page award groups.
+// Newest first. Each item: { kind, icon, text, when, matchId? }.
+const STAT_NAME = { k: 'kills', ace: 'aces', blk: 'blocks', ast: 'assists', dig: 'digs' };
+export function achievementsFeed(lines, clubTiers, preApp, awardGroups = []) {
+  const ordered = [...(lines ?? [])].sort((a, b) => String(a.date ?? '').localeCompare(String(b.date ?? '')));
+  const total = Object.fromEntries(Object.keys(clubTiers ?? {}).map((k) => [k, Number(preApp?.[`pre_vbstat_${k}`] ?? 0) || 0]));
+  const items = [];
+  const firstTen = new Set();
+  let firstDouble = false, firstTriple = false;
+  let seq = 0;
+  for (const l of ordered) {
+    const s = l.stats ?? {};
+    const at = { when: l.date, matchId: l.matchId, opp: l.opp };
+    for (const [k, tiers] of Object.entries(clubTiers ?? {})) {
+      const before = total[k];
+      total[k] += Number(s[k] ?? 0) || 0;
+      for (const t of tiers) if (before < t && total[k] >= t) items.push({ kind: 'career', icon: '🏅', text: `Reached ${t} career ${STAT_NAME[k] ?? k}`, ...at, seq: seq++ });
+    }
+    const tens = Object.keys(STAT_NAME).filter((k) => (s[k] ?? 0) >= 10);
+    for (const k of tens) {
+      if (firstTen.has(k)) continue;
+      firstTen.add(k);
+      items.push({ kind: 'first', icon: '⭐', text: `First 10+ ${STAT_NAME[k]} match (${s[k]})`, ...at, seq: seq++ });
+    }
+    if (tens.length >= 2 && !firstDouble) { firstDouble = true; items.push({ kind: 'double', icon: '✌️', text: 'First double-double', ...at, seq: seq++ }); }
+    if (tens.length >= 3 && !firstTriple) { firstTriple = true; items.push({ kind: 'triple', icon: '🔥', text: 'First triple-double', ...at, seq: seq++ }); }
+  }
+  for (const g of awardGroups ?? []) {
+    for (const w of g.winners ?? []) items.push({ kind: 'award', icon: '🏆', text: `${g.type?.name ?? 'Award'}${w.year ? ` (${w.year})` : ''}`, when: w.year ? `${w.year}-12-31` : '', seq: seq++, yearOnly: true });
+  }
+  return items.sort((a, b) => String(b.when ?? '').localeCompare(String(a.when ?? '')) || b.seq - a.seq);
+}
+
+// ISO date → 9/8/26 (parsed as parts so it never shifts a day by timezone)
+export function fmtDate(d) {
+  const [y, m, day] = String(d ?? '').slice(0, 10).split('-');
+  return y && m && day ? `${Number(m)}/${Number(day)}/${y.slice(2)}` : '—';
+}

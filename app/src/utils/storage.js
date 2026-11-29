@@ -10,6 +10,8 @@ export const STORAGE_KEYS = {
   COACH_NAME:         'vbstat_coach_name',
   PROGRAM_NAME:       'vbstat_program_name',
   SOUNDS:             'vbstat_sounds',
+  TIPS_ENABLED:       'vbstat_tips_enabled',
+  TIPS_SEEN:          'vbstat_tips_seen',
   MAX_SUBS:           'vbstat_max_subs',
   DEFAULT_FORMAT:     'vbstat_default_format',
   PLAYER_NAME_FORMAT: 'vbstat_player_name_format',

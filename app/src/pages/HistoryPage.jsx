@@ -1935,6 +1935,7 @@ export function HistoryPage() {
           <div className="absolute right-0 top-1/2 -translate-y-1/2">
             {teamId && (
               <button
+                data-tip="history-add-season"
                 onClick={() => setShowAdd(true)}
                 className="px-3 py-1 rounded-lg bg-primary text-white text-sm font-bold brand-btn-glow"
               >

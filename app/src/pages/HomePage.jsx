@@ -1024,6 +1024,7 @@ export function HomePage() {
         <div className="flex gap-3">
           {/* New Match — on game day it starts today's scheduled match in one tap */}
           <button
+            data-tip="dash-start"
             onClick={() => navigate(gameDayMatch ? `/matches/new?season=${gameDayMatch.season_id}&match=${gameDayMatch.id}` : '/matches/new')}
             className="group flex-1 basis-0 min-w-0 card-top-glow btn-shimmer bg-primary/90 hover:bg-primary rounded-xl px-3 py-4 text-center flex items-center justify-center gap-3 transition-[transform,filter,background-color] duration-75 active:scale-[0.97] active:brightness-90 animate-slide-up-fade shadow-lg"
             style={{ animationDelay: '0ms' }}
@@ -1046,6 +1047,7 @@ export function HomePage() {
 
           {/* Schedule Match — opens the default season's add-game form */}
           <button
+            data-tip="dash-schedule"
             onClick={() => navigate(defaultSeasonId ? `/seasons/${defaultSeasonId}?schedule=1` : '/teams')}
             className="group flex-1 basis-0 min-w-0 bg-primary/90 hover:bg-primary rounded-xl px-3 py-4 text-center flex items-center justify-center gap-3 transition-[transform,background-color] duration-75 active:scale-[0.97] animate-slide-up-fade"
             style={{ animationDelay: '60ms' }}
@@ -1605,7 +1607,7 @@ export function HomePage() {
             ];
             const nextIdx = steps.findIndex(s => !s.done);
             return (
-                <div className="bg-surface rounded-xl p-4 space-y-1">
+                <div data-tip="dash-getting-started" className="bg-surface rounded-xl p-4 space-y-1">
                   <p className="text-xs font-black uppercase tracking-widest text-slate-500 mb-3">Getting started</p>
 
                   {guideVisible && (
@@ -1925,6 +1927,7 @@ export function HomePage() {
         {session && (
           <div className="px-4">
             <Button
+              data-tip="dash-sync"
               className="w-full fab-glow"
               variant="secondary"
               disabled={cloudSaving}

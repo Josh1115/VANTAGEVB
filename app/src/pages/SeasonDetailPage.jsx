@@ -599,7 +599,7 @@ export function SeasonDetailPage() {
 
               {/* Season shot chart + serve placement (whole team, player pills) */}
               {seasonStats.contacts.some((c) => c.action === 'attack' && c.from_x != null) && (
-                <div className="bg-slate-900/60 border border-slate-700/60 rounded-xl p-3">
+                <div data-tip="season-shot-chart" className="bg-slate-900/60 border border-slate-700/60 rounded-xl p-3">
                   <p className="text-xs font-black uppercase tracking-wider text-white text-center mb-2">Shot Chart</p>
                   <ShotChartPanel contacts={seasonStats.contacts} playerNames={seasonStats.shotNames} />
                 </div>
@@ -701,7 +701,7 @@ export function SeasonDetailPage() {
             </h2>
             <div className="flex gap-2">
               <Button size="sm" variant="secondary" onClick={() => setShowImport(true)}>Import CSV</Button>
-              <Button size="sm" variant="secondary" className="bg-blue-600 border-blue-600 text-white hover:bg-blue-500 hover:border-blue-500" onClick={() => setSchedOpen(true)}>+ Schedule</Button>
+              <Button size="sm" variant="secondary" className="bg-blue-600 border-blue-600 text-white hover:bg-blue-500 hover:border-blue-500" data-tip="season-schedule" onClick={() => setSchedOpen(true)}>+ Schedule</Button>
             </div>
           </div>
 

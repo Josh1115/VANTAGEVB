@@ -2,6 +2,7 @@ import { Component, useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { NavBar } from './NavBar';
 import { UpdatePrompt } from './UpdatePrompt';
+import { TipsPopup } from './TipsPopup';
 import { useUiStore, selectToast, selectUpgradeNudge, selectCloseUpgradeNudge } from '../../store/uiStore';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
@@ -241,6 +242,7 @@ export function Layout() {
   return (
     <div className="min-h-screen bg-bg text-white" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
       <UpdatePrompt />
+      <TipsPopup hideNav={hideNav} />
       {!hideNav && <ExpiryBanner />}
       <main className={hideNav ? '' : 'pb-20'}>
         <div className={hideNav ? '' : 'max-w-2xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto'}>

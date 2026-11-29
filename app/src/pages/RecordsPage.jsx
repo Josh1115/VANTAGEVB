@@ -1742,6 +1742,7 @@ export function RecordsPage() {
         {teamId && (
           <div className="pt-8 flex flex-col items-center gap-1">
             <button
+              data-tip="records-export"
               onClick={handleExport}
               disabled={exporting}
               className="px-3 py-1.5 rounded-lg border border-slate-700 text-xs text-slate-500 hover:text-slate-300 disabled:opacity-50"

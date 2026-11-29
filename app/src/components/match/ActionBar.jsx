@@ -121,6 +121,7 @@ export const ActionBar = memo(function ActionBar({ onSubOpen, onMenuOpen, onStat
 
       {/* Undo */}
       <button
+        data-tip="live-undo"
         onPointerDown={(e) => { e.preventDefault(); undoLast(); }}
         disabled={!lastAction}
         className={`${btnBase} ${lastAction ? `${KEY} text-yellow-400` : OFF}`}
@@ -193,6 +194,7 @@ export const ActionBar = memo(function ActionBar({ onSubOpen, onMenuOpen, onStat
 
       {/* Menu */}
       <button
+        data-tip="live-settings"
         onPointerDown={(e) => { e.preventDefault(); onMenuOpen(); }}
         className={`${btnBase} ${KEY} text-white`}
       >

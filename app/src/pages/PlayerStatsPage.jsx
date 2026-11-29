@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { isSeniorYear } from '../utils/seasonUtils';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   RadarChart, Radar, PolarGrid, PolarAngleAxis,
@@ -9,7 +9,7 @@ import {
 } from 'recharts';
 import { db } from '../db/schema';
 import { SCHOOL_YEAR_CLS } from '../constants';
-import { recordsForPlayer, countDoubles, careerClub } from '../utils/seasonRecords';
+import { recordsForPlayer, countDoubles, careerClub, CAREER_CLUB_TIERS } from '../utils/seasonRecords';
 import { computePlayerStats, computePlayerTrends, computeTeamStats, computePlayerWPA, computePQ, computePlayerRotationPassing } from '../stats/engine';
 import {
   getContactsForMatches,
@@ -38,10 +38,12 @@ import { Spinner } from '../components/ui/Spinner';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PlayerShotChartBox } from '../components/stats/AttackShotChart';
 import { ServeReticlePlot } from '../components/stats/ServeReticlePlot';
-import { Badge } from '../components/ui/Badge';
+import { PlayerHero } from '../components/player/PlayerHero';
+import { PlayerOverview } from '../components/player/PlayerOverview';
+import { PlayerSplits } from '../components/player/PlayerSplits';
+import { keyStatsFor, statValue, teamRank, formatStat, lastGames, buildCareerTable, seasonHighs, computeSplits, achievementsFeed } from '../utils/playerProfile';
 import { VER_TIERS } from '../components/stats/VERBadge';
 
-const POS_COLOR = { S: 'blue', OH: 'orange', OPP: 'orange', MB: 'green', L: 'gray', DS: 'gray', RS: 'orange' };
 
 // ── Per-game trend chart ──────────────────────────────────────────────────────
 
@@ -523,7 +525,8 @@ export function PlayerStatsPage() {
   const seasonParam   = searchParams.get('season');
   const statParamEntry = STAT_PARAM_MAP[searchParams.get('stat')] ?? null;
 
-  const [mainTab,   setMainTab]   = useState('season');
+  // ?stat= deep links (e.g. from Records) still land on the stat tables.
+  const [mainTab,   setMainTab]   = useState(statParamEntry ? 'season' : 'overview');
   const [statTab,   setStatTab]   = useState(statParamEntry?.statTab ?? 'serving');
   const [serveView, setServeView] = useState('all');
   const [loading,   setLoading]   = useState(false);
@@ -621,7 +624,7 @@ export function PlayerStatsPage() {
           wpaByMatch[m.id] = wpa[String(pid)] ?? null;
         }
 
-        setStats({ playerRow, allRows, trends, teamPoints, oppPoints, teamRow, wpaByMatch, contacts });
+        setStats({ playerRow, allRows, byId: allStats, trends, teamPoints, oppPoints, teamRow, wpaByMatch, contacts });
       })
       .finally(() => setLoading(false));
   }, [matches, pid]);
@@ -759,6 +762,61 @@ export function PlayerStatsPage() {
     [recordBoards, player?.name]
   );
 
+  // ── Pro-style profile: header, key stat strip, Overview tab ───────────
+  const team = useLiveQuery(() => db.teams.get(tid), [tid]);
+  const commit = useLiveQuery(async () => {
+    const name = player?.name?.trim().toLowerCase();
+    if (!name || !tid) return null;
+    const rows = await db.player_commits.where('team_id').equals(tid).toArray();
+    return rows.find((c) => c.player_name?.trim().toLowerCase() === name) ?? null;
+  }, [tid, player?.name]);
+  const heroStats = useMemo(() => {
+    if (!stats?.playerRow) return [];
+    return keyStatsFor(player?.position).map((s) => ({
+      label: s.label,
+      value: formatStat(statValue(stats.playerRow, s), s.fmt),
+      rank: teamRank(stats.byId, pid, s),
+    }));
+  }, [stats, player?.position, pid]);
+  const overviewGames = useMemo(() => lastGames(byGameRows, matches), [byGameRows, matches]);
+  const navigate = useNavigate();
+  const openMatch = (matchId) => matchId && navigate(`/matches/${matchId}/summary`);
+  const overviewHighs = useMemo(() => seasonHighs(byGameRows), [byGameRows]);
+
+  // Career table (one row per season) + achievement lines across all seasons,
+  // loaded once when the Overview tab is opened.
+  const [careerData, setCareerData] = useState(null); // { seasonRows, lines }
+  useEffect(() => {
+    if (mainTab !== 'overview' || careerData || !seasonsWithGames || !tid) return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const oldestFirst = [...seasonsWithGames].reverse();
+        const seasonRows = await Promise.all(oldestFirst.map(async (s) => {
+          const ids = await db.matches.where('season_id').equals(s.id)
+            .filter((m) => m.match_type !== 'exhibition' && m.status !== 'scheduled').primaryKeys();
+          const contacts = ids.length ? await getContactsForMatches(ids) : [];
+          return { year: s.year, row: computePlayerStats(contacts, 1, {})[pid] ?? null };
+        }));
+        const { computePlayerMatchLines } = await import('./RecordsPage');
+        const lines = await computePlayerMatchLines(tid, pid);
+        if (!cancelled) setCareerData({ seasonRows, lines });
+      } catch (err) {
+        console.warn('[PlayerStats] career load failed:', err);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [mainTab, careerData, seasonsWithGames, tid, pid]);
+  const careerTable = useMemo(() => (careerData ? buildCareerTable(careerData.seasonRows, player) : null), [careerData, player]);
+  const feed = useMemo(
+    () => achievementsFeed(careerData?.lines ?? [], CAREER_CLUB_TIERS, player, playerAwardGroups),
+    [careerData, player, playerAwardGroups]
+  );
+  const splits = useMemo(() => {
+    if (mainTab !== 'splits' || !stats?.contacts) return [];
+    return computeSplits(stats.contacts, matches, pid, (cs) => computePlayerStats(cs, 1, {})[pid] ?? null);
+  }, [mainTab, stats, matches, pid]);
+
   if (!player) {
     return (
       <div className="flex items-center justify-center h-48">
@@ -767,29 +825,26 @@ export function PlayerStatsPage() {
     );
   }
 
-  const headerTitle = (
-    <span className="flex items-baseline gap-2">
-      <span className="font-mono text-primary mr-1">#{player.jersey_number}</span>
-      {player.name}
-      {isSeniorYear(player.year) && player.is_active === false && !player.removed && <span title="Graduated" aria-label="Graduated">🎓</span>}
-      {player.year && (
-        <span className="text-sm font-normal text-slate-400">{player.year}</span>
-      )}
-    </span>
-  );
+  const headerTitle = 'Player Profile';
 
   return (
     <div>
-      <PageHeader
-        title={headerTitle}
-        backTo={`/teams/${teamId}`}
-        action={<Badge color={POS_COLOR[player.position] ?? 'gray'}>{player.position}</Badge>}
+      <PageHeader title={headerTitle} backTo={`/teams/${teamId}`} />
+      <PlayerHero
+        player={player}
+        teamName={team?.name}
+        seasonLabel={season?.year}
+        commit={commit}
+        keyStats={heroStats}
+        graduated={isSeniorYear(player.year) && player.is_active === false && !player.removed}
       />
 
       <TabBar
         tabs={[
-          { value: 'season',      label: 'Season Stats' },
-          { value: 'bygame',      label: 'By Game'       },
+          { value: 'overview',    label: 'Overview'     },
+          { value: 'season',      label: 'Stats'        },
+          { value: 'bygame',      label: 'Game Log'     },
+          { value: 'splits',      label: 'Splits'       },
           { value: 'report_card', label: 'Report Card'   },
           { value: 'awards',      label: 'Awards'        },
         ]}
@@ -801,6 +856,18 @@ export function PlayerStatsPage() {
         <div className="flex items-center justify-center h-48">
           <Spinner />
         </div>
+      ) : mainTab === 'overview' ? (
+        !stats?.playerRow ? (
+          <EmptyState title="No stats yet" description="Record a match to see stats here." />
+        ) : (
+          <PlayerOverview games={overviewGames} career={careerTable} highs={overviewHighs} feed={feed} onOpenTab={setMainTab} onOpenMatch={openMatch} />
+        )
+      ) : mainTab === 'splits' ? (
+        !stats?.playerRow ? (
+          <EmptyState title="No stats yet" description="Record a match to see stats here." />
+        ) : (
+          <PlayerSplits splits={splits} />
+        )
       ) : mainTab === 'season' ? (
         !stats?.playerRow ? (
           <EmptyState title="No stats yet" description="Record a match to see stats here." />

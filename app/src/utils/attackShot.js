@@ -43,6 +43,9 @@ export function landingZone(x, y) {
 }
 
 // Attack contacts that have a recorded shot location.
+// Kills that came off a defender (TOUCH / TOOL) — drawn dashed on the chart.
+export const isTouchedShot = (c) => c?.result === 'kill' && (c.kill_type === 'touch' || c.kill_type === 'tool');
+
 export function shotContacts(contacts, { playerId = null, playerIds = null, result = null } = {}) {
   return (contacts ?? []).filter((c) =>
     c.action === 'attack' && !c.opponent_contact && c.from_x != null &&

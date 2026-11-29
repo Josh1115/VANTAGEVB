@@ -86,6 +86,7 @@ export function SettingsPage() {
             {SETTINGS_TABS.map((tab) => (
               <button
                 key={tab.value}
+                data-tip={`settings-tab-${tab.value}`}
                 onClick={() => setSettingsTab(tab.value)}
                 className={`px-3.5 py-1.5 rounded-full text-sm font-semibold border transition-colors ${
                   settingsTab === tab.value

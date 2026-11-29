@@ -1266,3 +1266,12 @@
   animation: season-btn-pulse 2s ease-in-out infinite;
 }
 
+
+/* Tips pop-up "Show me": pulsing ring on the spot a tip points at.
+   box-shadow only — no transform/filter, so fixed-position modals inside
+   the highlighted element are never trapped (see Layout notes). */
+@keyframes tip-glow-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(var(--color-primary-rgb, 232 83 11) / 0.0); }
+  50%      { box-shadow: 0 0 0 4px rgb(var(--color-primary-rgb, 232 83 11) / 0.9), 0 0 18px 4px rgb(var(--color-primary-rgb, 232 83 11) / 0.55); }
+}
+.tip-glow { animation: tip-glow-pulse 0.85s ease-in-out 3; }

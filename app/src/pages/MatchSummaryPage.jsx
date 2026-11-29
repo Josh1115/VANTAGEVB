@@ -1589,6 +1589,7 @@ export function MatchSummaryPage() {
                         )}
                       </h2>
                       <button
+                        data-tip="summary-edit"
                         onClick={() => setEditMenuOpen(true)}
                         title="Edit match"
                         className="text-slate-400 hover:text-orange-400 text-base transition-colors"
@@ -1658,7 +1659,7 @@ export function MatchSummaryPage() {
               )}
             </div>
             <p className="mt-3 mb-1.5 text-xs font-bold text-slate-400">Downloadables:</p>
-            <div className="flex gap-2 flex-wrap">
+            <div data-tip="summary-downloads" className="flex gap-2 flex-wrap">
               <Button size="sm" variant="secondary" disabled={!stats || pdfBusy} onClick={handlePDF}>
                 {pdfBusy ? `Generating ${pdfProgress}/${TABS.length}…` : 'PDF'}
               </Button>

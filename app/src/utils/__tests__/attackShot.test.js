@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { viewToCourt, courtToView, landingZone, shotContacts, killsOffSetter, VIEW_W, VIEW_H, MARGIN, COURT_LEN, COURT_WID } from '../attackShot';
+import { isTouchedShot, viewToCourt, courtToView, landingZone, shotContacts, killsOffSetter, VIEW_W, VIEW_H, MARGIN, COURT_LEN, COURT_WID } from '../attackShot';
 
 describe('attack shot geometry', () => {
   it('maps drawing taps to court fractions (and back)', () => {
@@ -45,5 +45,18 @@ describe('flip', () => {
     expect(flipTap(0.2, 0.3, false)).toEqual([0.2, 0.3]);
     const [fx, fy] = flipTap(0.2, 0.3, true);
     expect(fx).toBeCloseTo(0.8); expect(fy).toBeCloseTo(0.7);
+  });
+});
+
+describe('isTouchedShot', () => {
+  it('touch + tool kills are touched', () => {
+    expect(isTouchedShot({ result: 'kill', kill_type: 'touch' })).toBe(true);
+    expect(isTouchedShot({ result: 'kill', kill_type: 'tool' })).toBe(true);
+  });
+  it('pure / tip kills, errors, untyped are not', () => {
+    expect(isTouchedShot({ result: 'kill', kill_type: 'tip' })).toBe(false);
+    expect(isTouchedShot({ result: 'kill' })).toBe(false);
+    expect(isTouchedShot({ result: 'error', kill_type: 'tool' })).toBe(false);
+    expect(isTouchedShot(null)).toBe(false);
   });
 });

@@ -1,0 +1,167 @@
+import { describe, it, expect } from 'vitest';
+import { keyStatsFor, teamRank, ordinal, formatStat, lastGames, seasonCareerTotals, statValue } from '../playerProfile';
+
+const byId = {
+  10: { sp: 10, kps: 3.4, hit_pct: 0.285, ta: 80, ace: 6, dips: 2.9 },
+  11: { sp: 10, kps: 2.0, hit_pct: 0.400, ta: 5,  ace: 9, dips: 3.5 },  // too few attacks for hit %
+  12: { sp: 8,  kps: 3.9, hit_pct: 0.150, ta: 60, ace: 2, dips: 1.0 },
+  13: { sp: 0,  kps: 9.9 },                                              // never played
+};
+const [KPS, HIT, ACES, DIPS] = keyStatsFor('OH');
+
+describe('keyStatsFor', () => {
+  it('hitters / setters / liberos / middles get the right 4', () => {
+    expect(keyStatsFor('OH').map((s) => s.label)).toEqual(['KILLS/SET', 'HIT %', 'ACES/SET', 'DIGS/SET']);
+    expect(keyStatsFor('S')[0].label).toBe('ASSISTS/SET');
+    expect(keyStatsFor('L')[0].label).toBe('DIGS/SET');
+    expect(keyStatsFor('MB')[2].label).toBe('BLOCKS/SET');
+    expect(keyStatsFor(undefined)).toHaveLength(4);
+  });
+});
+
+describe('teamRank', () => {
+  it('ranks kills/set among teammates who played', () => {
+    expect(teamRank(byId, 12, KPS)).toBe(1);
+    expect(teamRank(byId, 10, KPS)).toBe(2);
+    expect(teamRank(byId, 11, KPS)).toBe(3);
+  });
+  it('hit % ignores players under 10 attacks', () => {
+    expect(teamRank(byId, 10, HIT)).toBe(1);   // .400 player doesn't qualify
+    expect(teamRank(byId, 11, HIT)).toBe(null);
+  });
+  it('aces/set is worked out from aces ÷ sets', () => {
+    expect(statValue(byId[11], ACES)).toBeCloseTo(0.9);
+    expect(teamRank(byId, 11, ACES)).toBe(1);
+  });
+  it('unknown player = no rank', () => expect(teamRank(byId, 99, DIPS)).toBe(null));
+});
+
+describe('ordinal + formatStat', () => {
+  it.each([[1, '1st'], [2, '2nd'], [3, '3rd'], [4, '4th'], [11, '11th'], [12, '12th'], [13, '13th'], [21, '21st'], [22, '22nd']])('%i → %s', (n, s) => expect(ordinal(n)).toBe(s));
+  it('formats', () => {
+    expect(formatStat(3.444, 'dec1')).toBe('3.4');
+    expect(formatStat(2.345, 'dec2')).toBe('2.35');
+    expect(formatStat(0.285, 'hit')).toBe('+0.285');
+    expect(formatStat(-0.05, 'hit')).toBe('-0.050');
+    expect(formatStat(null, 'dec1')).toBe('—');
+  });
+});
+
+describe('lastGames', () => {
+  const rows = [1, 2, 3, 4, 5, 6, 7].map((id) => ({ _key: id, k: id, dig: 1 }));
+  rows.push({ _key: 8, k: null, dig: null, ace: null, ast: null }); // didn't play
+  const matches = rows.map((r) => ({ id: r._key, our_sets_won: r._key % 2 ? 3 : 1, opp_sets_won: r._key % 2 ? 1 : 3 }));
+  it('newest 5 games played, newest first, with W/L', () => {
+    const g = lastGames(rows, matches);
+    expect(g.map((r) => r._key)).toEqual([7, 6, 5, 4, 3]);
+    expect(g[0]).toMatchObject({ result: 'W', score: '3-1' });
+    expect(g[1]).toMatchObject({ result: 'L', score: '1-3' });
+  });
+  it('unfinished match = no W/L', () => {
+    expect(lastGames([{ _key: 1, k: 2 }], [{ id: 1 }])[0].result).toBe(null);
+  });
+});
+
+describe('seasonCareerTotals', () => {
+  it('career = season + past', () => {
+    const { season, career } = seasonCareerTotals({ k: 100, dig: 50, sp: 40 }, { k: 250, dig: 10, sp: 70 });
+    expect(season).toMatchObject({ k: 100, ace: 0, sp: 40 });
+    expect(career).toMatchObject({ k: 350, dig: 60, sp: 110, ace: 0 });
+  });
+  it('no past = no career column', () => expect(seasonCareerTotals({ k: 1 }, null).career).toBe(null));
+});
+
+import { buildCareerTable, seasonHighs, splitGroups, computeSplits, achievementsFeed } from '../playerProfile';
+
+describe('#1 buildCareerTable', () => {
+  it('one row per season played + career with rebuilt rates', () => {
+    const { rows, career } = buildCareerTable([
+      { year: 2025, row: { sp: 10, k: 20, ae: 5, ta: 50, ace: 3, dig: 9, ast: 1, blk: 2 } },
+      { year: 2026, row: { sp: 30, k: 90, ae: 10, ta: 200, ace: 7, dig: 21, ast: 4, blk: 3.5 } },
+      { year: 2027, row: { sp: 0 } }, // didn't play
+    ], null);
+    expect(rows.map((r) => r.label)).toEqual(['2025', '2026']);
+    expect(rows[0].kps).toBe(2);
+    expect(career).toMatchObject({ sp: 40, k: 110, ace: 10, blk: 5.5 });
+    expect(career.hit_pct).toBeCloseTo((110 - 15) / 250);
+  });
+  it('adds a Before Vantage row from typed-in totals', () => {
+    const { rows, career } = buildCareerTable([{ year: 2026, row: { sp: 10, k: 30, ae: 0, ta: 60 } }], { pre_vbstat_k: 200, pre_vbstat_sp: 50 });
+    expect(rows[0]).toMatchObject({ label: 'Before Vantage', k: 200, sp: 50, hit_pct: null });
+    expect(career).toMatchObject({ k: 230, sp: 60 });
+  });
+  it('nothing played = empty', () => expect(buildCareerTable([], null)).toEqual({ rows: [], career: null }));
+});
+
+describe('#2 seasonHighs', () => {
+  const rows = [
+    { _key: 1, opp: 'A', date: '9/1', k: 8, ace: 0, dig: 12, ast: null, blks: 1, hit_pct: 0.5, ta: 6 },
+    { _key: 2, opp: 'B', date: '9/8', k: 15, ace: 3, dig: 4, ast: 2, blks: 0, hit_pct: 0.3, ta: 30 },
+  ];
+  it('best single match per stat, hit % needs 10 attacks', () => {
+    const h = Object.fromEntries(seasonHighs(rows).map((x) => [x.label, x]));
+    expect(h.Kills).toMatchObject({ value: 15, opp: 'B', matchId: 2 });
+    expect(h.Digs).toMatchObject({ value: 12, opp: 'A' });
+    expect(h['Hitting %']).toMatchObject({ value: 0.3, opp: 'B' }); // .500 on 6 attacks doesn't count
+    expect(h.Aces.value).toBe(3);
+  });
+  it('zero-only stats are left out', () => expect(seasonHighs([{ _key: 1, k: 0 }])).toEqual([]));
+});
+
+describe('#3 splits', () => {
+  const matches = [
+    { id: 1, date: '2026-09-01', location: 'home', our_sets_won: 3, opp_sets_won: 0 },
+    { id: 2, date: '2026-09-05', location: 'away', our_sets_won: 1, opp_sets_won: 3 },
+    { id: 3, date: '2026-09-09', location: 'home' }, // in progress
+  ];
+  it('groups matches by place / result / recent', () => {
+    const g = Object.fromEntries(splitGroups(matches).map((x) => [x.label, x.ids]));
+    expect(g.Home).toEqual([1, 3]); expect(g.Away).toEqual([2]);
+    expect(g.Wins).toEqual([1]); expect(g.Losses).toEqual([2]);
+    expect(g['Last 5']).toEqual([1, 2, 3]);
+  });
+  it('uses only this player’s contacts and skips empty splits', () => {
+    const contacts = [
+      { player_id: 7, match_id: 1, set_id: 10, rotation_num: 1 }, { player_id: 7, match_id: 2, set_id: 20, rotation_num: 4 },
+      { player_id: 8, match_id: 2, set_id: 20, rotation_num: 2 },
+    ];
+    const statsFor = (cs) => (cs.length ? { sp: new Set(cs.map((c) => c.set_id)).size, k: cs.length } : null);
+    const rows = computeSplits(contacts, matches, 7, statsFor);
+    const by = Object.fromEntries(rows.map((r) => [r.label, r]));
+    expect(by.Season.row.k).toBe(2);
+    expect(by.Home.row.k).toBe(1);
+    expect(by.Neutral).toBeUndefined();
+    expect(Object.keys(by).filter((l) => l.startsWith('Rotation'))).toEqual(['Rotation 1', 'Rotation 4']);
+    expect(by['Rotation 1'].perSet).toBe(false);
+  });
+});
+
+describe('#4 achievementsFeed', () => {
+  const tiers = { k: [100, 250], ace: [25] };
+  const lines = [
+    { matchId: 2, opp: 'B', date: '2026-09-08', stats: { k: 12, ace: 1, dig: 11 } },
+    { matchId: 1, opp: 'A', date: '2026-09-01', stats: { k: 9, ace: 2, dig: 3 } },
+  ];
+  it('career milestones counted from typed-in totals, firsts, double-double, awards — newest first', () => {
+    const feed = achievementsFeed(lines, tiers, { pre_vbstat_k: 95 }, [{ type: { name: 'Team MVP' }, winners: [{ year: '2025' }] }]);
+    const texts = feed.map((f) => f.text);
+    expect(texts).toContain('Reached 100 career kills');
+    expect(feed.find((f) => f.text === 'Reached 100 career kills')).toMatchObject({ matchId: 1, opp: 'A' }); // 95 + 9 = 104 in match 1
+    expect(texts).toContain('First 10+ kills match (12)');
+    expect(texts).toContain('First 10+ digs match (11)');
+    expect(texts).toContain('First double-double');
+    expect(texts).not.toContain('First triple-double');
+    expect(texts).toContain('Team MVP (2025)');
+    expect(feed[feed.length - 1].text).toBe('Team MVP (2025)'); // oldest last
+  });
+  it('no lines, no awards = empty', () => expect(achievementsFeed([], tiers, null)).toEqual([]));
+});
+
+import { fmtDate } from '../playerProfile';
+describe('fmtDate', () => {
+  it('ISO → m/d/yy without timezone shift', () => {
+    expect(fmtDate('2026-09-08')).toBe('9/8/26');
+    expect(fmtDate('2026-09-08T12:00:00.000Z')).toBe('9/8/26');
+    expect(fmtDate(null)).toBe('—');
+  });
+});
