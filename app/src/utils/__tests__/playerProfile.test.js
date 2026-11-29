@@ -171,8 +171,8 @@ describe('schoolNameLayout', () => {
   it('stacks words so the block is as tall as the jersey number', () => {
     const a = schoolNameLayout('Lincoln High School');
     expect(a.lines).toEqual(['LINCOLN', 'HIGH', 'SCHOOL']);
-    expect(a.fontSize).toMatch(/^min\(3\.000rem, /);           // 3 lines × 3rem = 9rem
-    expect(schoolNameLayout('Lincoln').fontSize).toMatch(/^min\(9\.000rem, /);
+    expect(a.fontSize).toMatch(/^min\(2\.400rem, /);           // 3 lines × 2.4rem = 7.2rem
+    expect(schoolNameLayout('Lincoln').fontSize).toMatch(/^min\(7\.200rem, /);
   });
   it('never more than 3 lines; long names share lines', () => {
     const l = schoolNameLayout('Saint Mary of the Lake Academy').lines;
@@ -181,7 +181,7 @@ describe('schoolNameLayout', () => {
   });
   it('wide words shrink to fit the screen', () => {
     const fs = schoolNameLayout('Barrington').fontSize; // 10 letters
-    expect(fs).toBe(`min(9.000rem, ${(52 / (10 * 0.62)).toFixed(3)}vw)`);
+    expect(fs).toBe(`min(7.200rem, ${(41.6 / (10 * 0.62)).toFixed(3)}vw)`);
   });
   it('blank = none', () => expect(schoolNameLayout('  ')).toBe(null));
 });

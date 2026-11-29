@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { db } from '../../db/schema';
 import { useUiStore } from '../../store/uiStore';
 import { clampOffset, coverScale, renderCrop, MAX_ZOOM } from '../../utils/photoCrop';
+import { TERMS_VERSION } from '../auth/TermsContent';
+import { photoConsentRecord } from '../../utils/photoConsent';
 
 const CameraIcon = ({ className = 'w-4 h-4' }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
@@ -36,12 +38,14 @@ export function PlayerAvatar({ player, initials, onEdit }) {
 // Step 2: full-screen round crop — drag to move, pinch or slider to zoom.
 // Portaled to <body> so position:fixed is never trapped by the page's
 // animated (transformed) wrapper.
-export function PlayerPhotoEditor({ player, onClose }) {
+export function PlayerPhotoEditor({ player, user = null, onClose }) {
   const [src, setSrc] = useState(null);        // object URL of the chosen file
   const [busy, setBusy] = useState(false);
   const cameraRef = useRef(null);
   const libraryRef = useRef(null);
   const showToast = useUiStore((s) => s.showToast);
+  // Coach must confirm permission + photo rules before every new photo.
+  const [agreed, setAgreed] = useState(false);
 
   useEffect(() => () => { if (src) URL.revokeObjectURL(src); }, [src]);
 
@@ -56,7 +60,9 @@ export function PlayerPhotoEditor({ player, onClose }) {
   const save = async (photo_data) => {
     setBusy(true);
     try {
-      await db.players.update(player.id, { photo_data });
+      // Keep a record of who confirmed permission and when (proof for the coach and us).
+      const consent = photo_data ? { photo_consent: photoConsentRecord(user, TERMS_VERSION) } : {};
+      await db.players.update(player.id, { photo_data, ...consent });
       showToast(photo_data ? 'Profile photo saved' : 'Profile photo removed', 'success');
       onClose();
     } catch {
@@ -78,8 +84,23 @@ export function PlayerPhotoEditor({ player, onClose }) {
               </span>
               <p className="text-sm font-bold text-white">{player?.photo_data ? 'Change profile photo' : 'Add profile photo'}</p>
             </div>
-            <SheetRow onClick={() => cameraRef.current?.click()}>📷&nbsp; Take photo</SheetRow>
-            <SheetRow onClick={() => libraryRef.current?.click()}>🖼️&nbsp; Choose from library</SheetRow>
+            <div className="px-5 py-3 border-b border-slate-800 space-y-2">
+              <p className="text-[11px] font-black uppercase tracking-wide text-slate-400">Photo rules</p>
+              <ul className="text-xs text-slate-300 space-y-0.5 list-disc list-inside">
+                <li>Headshot, team or uniform photo only</li>
+                <li>Just this player — no one else in the photo</li>
+                <li>Fully clothed; no swimsuit, locker room or private photos</li>
+              </ul>
+              <label className="flex items-start gap-2.5 pt-1 cursor-pointer">
+                <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)}
+                  className="mt-0.5 w-5 h-5 shrink-0 accent-primary" />
+                <span className="text-xs text-slate-200 leading-snug">
+                  I have permission from this player — and a parent/guardian if they are under 18 — to add this photo, and it follows the photo rules and the <a href="/terms" target="_blank" rel="noreferrer" className="text-primary underline">Terms</a>.
+                </span>
+              </label>
+            </div>
+            <SheetRow disabled={!agreed} onClick={() => cameraRef.current?.click()}>📷&nbsp; Take photo</SheetRow>
+            <SheetRow disabled={!agreed} onClick={() => libraryRef.current?.click()}>🖼️&nbsp; Choose from library</SheetRow>
             {player?.photo_data && <SheetRow danger disabled={busy} onClick={() => save(null)}>Remove current photo</SheetRow>}
             <div className="px-3 pt-2">
               <button className="w-full py-3 rounded-xl bg-slate-800 text-white text-sm font-bold" onClick={onClose}>Cancel</button>

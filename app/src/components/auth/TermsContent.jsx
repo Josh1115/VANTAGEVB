@@ -1,4 +1,4 @@
-export const TERMS_VERSION = 'November 8, 2026';
+export const TERMS_VERSION = 'November 29, 2026';
 
 const Section = ({ title, children }) => (
   <section className="mb-8">
@@ -91,7 +91,7 @@ export function TermsContent() {
           We do not sell, rent, or share your personal data or coaching data with third parties, except as required by law or to operate the App (Supabase for auth/storage, Stripe for payments).
         </p>
         <p>
-          <span className="text-white font-semibold">Student data:</span> When recording statistics involving minors (e.g., high school athletes), you are responsible for ensuring your use complies with all applicable laws — including FERPA, COPPA, and your institution's data policies — regarding student data. We do not knowingly collect data about individual students; player names and jersey numbers are entered by you and stored under your account.
+          <span className="text-white font-semibold">Student data:</span> Player names, jersey numbers, statistics and photos you enter are stored on your device and in your account's private cloud backup. You are responsible for having permission to enter them and for following all applicable laws — including FERPA, COPPA, and your school's or institution's data policies — regarding student data.
         </p>
       </Section>
 
@@ -120,7 +120,19 @@ export function TermsContent() {
         </ul>
       </Section>
 
-      <Section title="8. Data Loss and Backup">
+      <Section title="8. Photos and Player Content">
+        <p>
+          You may add photos of players only if you have permission from the player and, for anyone under 18, a parent or guardian. Photos must be appropriate: a headshot, team or uniform photo of that player only. No nudity, swimwear, locker-room, private or sexual content of any kind.
+        </p>
+        <p>
+          You are responsible for all content you add, and you agree to cover any costs or claims that come from content you add without permission or in breach of these Terms. We may remove any content and suspend or close any account, without refund, if we believe these rules were broken.
+        </p>
+        <p>
+          We report suspected child sexual abuse material to the National Center for Missing &amp; Exploited Children (NCMEC) and law enforcement, as the law requires.
+        </p>
+      </Section>
+
+      <Section title="9. Data Loss and Backup">
         <p>
           Local device data can be lost due to events outside our control, including browser data being cleared, device failure, app reinstallation, or storage quota being exceeded. Cloud backups reduce this risk but are not a guarantee against all loss scenarios.
         </p>
@@ -132,7 +144,7 @@ export function TermsContent() {
         </p>
       </Section>
 
-      <Section title="9. Disclaimer of Warranties">
+      <Section title="10. Disclaimer of Warranties">
         <p>
           THE APP IS PROVIDED "AS IS" AND "AS AVAILABLE" WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. TO THE FULLEST EXTENT PERMITTED BY LAW, THE DEVELOPERS DISCLAIM ALL WARRANTIES, INCLUDING BUT NOT LIMITED TO:
         </p>
@@ -147,7 +159,7 @@ export function TermsContent() {
         </p>
       </Section>
 
-      <Section title="10. Limitation of Liability">
+      <Section title="11. Limitation of Liability">
         <p>
           TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE DEVELOPERS SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, INCLUDING BUT NOT LIMITED TO:
         </p>
@@ -163,7 +175,7 @@ export function TermsContent() {
         </p>
       </Section>
 
-      <Section title="11. Third-Party Services">
+      <Section title="12. Third-Party Services">
         <p>
           Vantage integrates with the following third-party services, each governed by their own terms of service and privacy policies:
         </p>
@@ -174,7 +186,7 @@ export function TermsContent() {
         </ul>
       </Section>
 
-      <Section title="12. Changes to These Terms">
+      <Section title="13. Changes to These Terms">
         <p>
           We reserve the right to update or modify these Terms at any time. Changes will be reflected by an updated "Last updated" date at the top of this page. For material changes, we will make reasonable efforts to notify registered users via email or an in-app notice.
         </p>
@@ -183,13 +195,13 @@ export function TermsContent() {
         </p>
       </Section>
 
-      <Section title="13. Governing Law">
+      <Section title="14. Governing Law">
         <p>
           These Terms shall be governed by and construed in accordance with the laws of the State of Illinois, United States, without regard to conflict of law principles. Any disputes arising from these Terms or your use of the App shall be subject to the exclusive jurisdiction of the courts of competent jurisdiction in Illinois.
         </p>
       </Section>
 
-      <Section title="14. Contact">
+      <Section title="15. Contact">
         <p>
           If you have questions about these Terms, your account, billing, or data deletion requests, contact us at:
         </p>

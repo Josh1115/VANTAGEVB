@@ -23,6 +23,8 @@ import { exportTeamLabel, exportHint, exportFilename } from '../utils/exportLabe
 import { gamesFromRecord } from '../utils/gamesFromRecord';
 import { HistorySection } from '../components/history/HistorySection';
 import { commitsSummary, awardsSummary, programSummary } from '../utils/historySummary';
+import { SCHOOL_YEARS, yearOptions, schoolYearFor, rosterChoices } from '../utils/awardWinners';
+import { availableAwardPresets, suggestAwardPresets, isPresetAward, compareAwardPrestige } from '../utils/awardPresets';
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -650,20 +652,26 @@ function CommitCard({ entry, onEdit, onDelete }) {
 
 // ── Individual Awards ─────────────────────────────────────────────────────────
 
-const SCHOOL_YEARS = ['Freshman', 'Sophomore', 'Junior', 'Senior'];
 const EMPTY_AWARD_TYPE = { name: '' };
 const EMPTY_WINNER = { player_name: '', year: '', school_year: '', times_won: '1' };
 
-function AwardTypeModal({ teamId, onClose, editId, initialData }) {
+function AwardTypeModal({ teamId, onClose, editId, initialData, existingNames = [] }) {
   const [form, setForm] = useState(initialData ?? EMPTY_AWARD_TYPE);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   const inp = 'w-full bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-primary';
   const lbl = 'block text-xs font-semibold text-slate-400 mb-1';
+  const presets = editId ? [] : availableAwardPresets(existingNames);
+  const typed = (form.name ?? '').trim();
+  const others = existingNames.filter(n => !editId || n !== initialData?.name);
+  const typedSuggestions = typed && !isPresetAward(typed) ? suggestAwardPresets(typed, { limit: 4, exclude: others }) : [];
 
   async function handleSave() {
     const name = (form.name ?? '').trim();
+    if (others.some(n => String(n ?? '').trim().toLowerCase() === name.toLowerCase())) {
+      setError('This award already exists.'); return;
+    }
     if (!name) { setError('Award name is required.'); return; }
     setSaving(true);
     try {
@@ -676,20 +684,56 @@ function AwardTypeModal({ teamId, onClose, editId, initialData }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
-      <div className="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4" onClick={e => e.stopPropagation()}>
+      <div className="w-full max-w-sm max-h-[90vh] overflow-y-auto bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-slate-100">{editId ? 'Rename Award' : 'New Award'}</h2>
           <button onClick={onClose} aria-label="Close" className="text-slate-400 hover:text-white text-xl leading-none">✕</button>
         </div>
+        {presets.length > 0 && (
+          <div className="space-y-3 max-h-[45vh] overflow-y-auto pr-1">
+            <p className="text-xs text-slate-400">Tap an award, or type your own below.</p>
+            {presets.map(g => (
+              <div key={g.group}>
+                <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-1.5">{g.group}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {g.awards.map(a => {
+                    const on = (form.name ?? '').trim() === a;
+                    return (
+                      <button key={a} type="button"
+                        onClick={() => { setForm(f => ({ ...f, name: a })); setError(''); }}
+                        className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${on ? 'bg-primary border-primary text-white' : 'bg-slate-800 border-slate-600 text-slate-200'}`}>
+                        {a}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
         <div>
-          <label className={lbl}>Award Name *</label>
+          <label className={lbl}>{presets.length > 0 ? 'Award Name * (or type a custom one)' : 'Award Name *'}</label>
           <input
             className={inp}
             placeholder="ex: All Conference"
             value={form.name}
             onChange={e => { setForm(f => ({ ...f, name: e.target.value })); setError(''); }}
-            autoFocus
+            autoFocus={!!editId}
           />
+          {typedSuggestions.length > 0 && (
+            <div className="mt-2">
+              <p className="text-[11px] text-slate-400 mb-1">Did you mean:</p>
+              <div className="flex flex-wrap gap-1.5">
+                {typedSuggestions.map(a => (
+                  <button key={a} type="button"
+                    onClick={() => { setForm(f => ({ ...f, name: a })); setError(''); }}
+                    className="px-2.5 py-1 rounded-full text-xs font-semibold border border-primary/60 bg-primary/15 text-slate-100">
+                    {a}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
         {error && <p className="text-xs text-red-400">{error}</p>}
         <button onClick={handleSave} disabled={saving} className="w-full py-2.5 rounded-xl bg-primary text-white text-sm font-bold active:scale-95 disabled:opacity-50">
@@ -700,31 +744,81 @@ function AwardTypeModal({ teamId, onClose, editId, initialData }) {
   );
 }
 
-function AwardWinnerModal({ teamId, typeId, onClose, editId, initialData }) {
-  const [form, setForm] = useState(initialData ?? EMPTY_WINNER);
+function AwardWinnerModal({ teamId, typeId, onClose, editId, initialData, awardTypes, onSaved }) {
+  const init = initialData ?? EMPTY_WINNER;
+  const [pickedTypeId, setPickedTypeId] = useState(typeId ?? awardTypes?.[0]?.id ?? null);
+  const players = useLiveQuery(() => db.players.where('team_id').equals(teamId).toArray(), [teamId]);
+  const seasons = useLiveQuery(() => db.seasons.where('team_id').equals(teamId).toArray(), [teamId]);
+  const latestYear = useMemo(() => {
+    const ys = (seasons ?? []).map(s => Number(s.year)).filter(Number.isFinite);
+    return ys.length ? Math.max(...ys) : new Date().getFullYear();
+  }, [seasons]);
+  // picks = chosen winners: { key, name, uid|null, grade, gradeYear }
+  const [picks, setPicks] = useState(() => init.player_name
+    ? [{ key: init.player_uid || `name:${init.player_name}`, name: init.player_name, uid: init.player_uid || null }]
+    : []);
+  const [query, setQuery] = useState('');
+  const [year, setYear] = useState(init.year || '');
+  const [schoolYear, setSchoolYear] = useState(init.school_year || '');
+  const [timesWon, setTimesWon] = useState(init.times_won || '1');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const multi = !editId;
 
-  function set(field, val) { setForm(f => ({ ...f, [field]: val })); setError(''); }
+  // Default the year to the newest season once seasons load.
+  useEffect(() => { if (!year && seasons) setYear(String(latestYear)); }, [seasons, latestYear]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const inp = 'w-full bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-primary';
   const lbl = 'block text-xs font-semibold text-slate-400 mb-1';
 
+  const choices = rosterChoices(players, query).filter(p => !picks.some(k => k.key === (p.uid || `name:${p.name}`)));
+  const typedName = query.trim();
+  const typedIsRoster = typedName && (players ?? []).some(p => !p.removed && String(p.name).trim().toLowerCase() === typedName.toLowerCase());
+  const autoSchoolYear = (p) => p.uid || p.grade != null ? schoolYearFor(p.grade, p.gradeYear ?? latestYear, year) : '';
+
+  function addPick(p) {
+    const next = { key: p.uid || `name:${p.name}`, name: p.name, uid: p.uid || null, grade: p.year, gradeYear: p.grade_year ?? null };
+    setPicks(cur => multi ? [...cur, next] : [next]);
+    if (!multi || picks.length === 0) setSchoolYear(schoolYearFor(next.grade, next.gradeYear ?? latestYear, year));
+    setQuery(''); setError('');
+  }
+  function addTyped() {
+    if (!typedName) return;
+    const next = { key: `name:${typedName}`, name: typedName, uid: null };
+    setPicks(cur => multi ? [...cur.filter(k => k.key !== next.key), next] : [next]);
+    setQuery(''); setError('');
+  }
+  const removePick = (key) => setPicks(cur => cur.filter(k => k.key !== key));
+
   async function handleSave() {
-    if (!form.player_name.trim()) { setError('Player name is required.'); return; }
-    if (!form.year.trim())        { setError('Year won is required.'); return; }
+    if (pickedTypeId == null) { setError('Pick an award.'); return; }
+    if (picks.length === 0)   { setError(typedName ? 'Tap the name to add it.' : 'Pick at least one player.'); return; }
+    if (!String(year).trim()) { setError('Year won is required.'); return; }
     setSaving(true);
-    const fields = {
-      type_id:     typeId,
-      team_id:     teamId,
-      player_name: form.player_name.trim(),
-      year:        form.year.trim(),
-      school_year: form.school_year || null,
-      times_won:   form.times_won ? Number(form.times_won) : 1,
-    };
     try {
-      if (editId) { await db.accolade_winners.update(editId, fields); }
-      else        { await db.accolade_winners.add(fields); }
+      const one = picks.length === 1;
+      const rows = picks.map(p => ({
+        type_id:     pickedTypeId,
+        team_id:     teamId,
+        player_name: p.name.trim(),
+        player_uid:  p.uid || null,
+        year:        String(year).trim(),
+        school_year: (one ? schoolYear : autoSchoolYear(p)) || null,
+        times_won:   one && timesWon ? Number(timesWon) : 1,
+      }));
+      if (editId) {
+        await db.accolade_winners.update(editId, rows[0]);
+      } else {
+        // Skip anyone already listed for this award + year.
+        const existing = await db.accolade_winners.where('type_id').equals(pickedTypeId).toArray();
+        const dup = (r) => existing.some(w => String(w.year).trim() === r.year && (
+          (r.player_uid && w.player_uid === r.player_uid) ||
+          String(w.player_name ?? '').trim().toLowerCase() === r.player_name.toLowerCase()));
+        const fresh = rows.filter(r => !dup(r));
+        if (fresh.length === 0) { setError('Already listed for this award and year.'); setSaving(false); return; }
+        await db.accolade_winners.bulkAdd(fresh);
+      }
+      onSaved?.(pickedTypeId);
       onClose();
     } catch { setError('Failed to save. Please try again.'); }
     finally  { setSaving(false); }
@@ -732,36 +826,95 @@ function AwardWinnerModal({ teamId, typeId, onClose, editId, initialData }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
-      <div className="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4" onClick={e => e.stopPropagation()}>
+      <div className="w-full max-w-sm max-h-[90vh] overflow-y-auto bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-100">{editId ? 'Edit Winner' : 'Add Winner'}</h2>
+          <h2 className="text-base font-bold text-slate-100">{editId ? 'Edit Winner' : 'Add Winners'}</h2>
           <button onClick={onClose} aria-label="Close" className="text-slate-400 hover:text-white text-xl leading-none">✕</button>
         </div>
+        {awardTypes && awardTypes.length === 0 ? (
+          <p className="text-sm text-slate-300">Add an award first — tap <b>+ Award</b>, then add winners to it.</p>
+        ) : (<>
         <div className="space-y-3">
-          <div>
-            <label className={lbl}>Player Name *</label>
-            <input className={inp} placeholder="Jane Smith" value={form.player_name} onChange={e => set('player_name', e.target.value)} />
-          </div>
+          {awardTypes && (
+            <div>
+              <label className={lbl}>Which award? *</label>
+              <select className={inp} value={pickedTypeId ?? ''} onChange={e => { setPickedTypeId(Number(e.target.value)); setError(''); }}>
+                {awardTypes.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+            </div>
+          )}
           <div>
             <label className={lbl}>Year Won *</label>
-            <input className={inp} placeholder="2024-25" value={form.year} onChange={e => set('year', e.target.value)} />
-          </div>
-          <div>
-            <label className={lbl}>Year in School</label>
-            <select className={inp} value={form.school_year} onChange={e => set('school_year', e.target.value)}>
-              <option value="">— Select —</option>
-              {SCHOOL_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
+            <select className={inp} value={year} onChange={e => {
+              const y = e.target.value; setYear(y); setError('');
+              if (picks.length === 1 && picks[0].grade != null) setSchoolYear(schoolYearFor(picks[0].grade, picks[0].gradeYear ?? latestYear, y));
+            }}>
+              {yearOptions(new Date().getFullYear(), init.year).map(y => <option key={y} value={y}>{y}</option>)}
             </select>
           </div>
           <div>
-            <label className={lbl}>Times Won</label>
-            <input className={inp} type="number" min="1" placeholder="1" value={form.times_won} onChange={e => set('times_won', e.target.value)} />
+            <label className={lbl}>{multi ? 'Players * (pick one or more)' : 'Player *'}</label>
+            {picks.length > 0 && (
+              <div className="space-y-1 mb-2">
+                {picks.map(p => (
+                  <div key={p.key} className="flex items-center justify-between rounded-lg bg-primary/15 border border-primary/50 px-3 py-1.5">
+                    <span className="text-sm font-semibold text-slate-100 truncate">
+                      {p.name}
+                      {!p.uid && <span className="ml-1.5 text-[11px] font-normal text-slate-400">(not on roster)</span>}
+                      {picks.length > 1 && autoSchoolYear(p) && <span className="ml-1.5 text-[11px] font-normal text-slate-400">· {autoSchoolYear(p)}</span>}
+                    </span>
+                    <button type="button" onClick={() => removePick(p.key)} aria-label={`Remove ${p.name}`} className="text-slate-400 hover:text-white ml-2">✕</button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {(multi || picks.length === 0) && (<>
+              <input className={inp} placeholder="Search your roster…" value={query}
+                onChange={e => { setQuery(e.target.value); setError(''); }}
+                onKeyDown={e => { if (e.key === 'Enter' && typedName && !typedIsRoster) addTyped(); }} />
+              <div className="mt-1.5 max-h-40 overflow-y-auto rounded-lg border border-slate-700 divide-y divide-slate-800">
+                {choices.slice(0, 50).map(p => (
+                  <button key={p.uid || p.id} type="button" onClick={() => addPick(p)}
+                    className="w-full flex items-center justify-between px-3 py-1.5 text-left text-sm text-slate-200 hover:bg-slate-800">
+                    <span className="truncate">{p.jersey_number ? <span className="text-slate-500 mr-1.5">#{p.jersey_number}</span> : null}{p.name}</span>
+                    <span className="text-[11px] text-slate-500 shrink-0 ml-2">{p.past ? 'Past' : (p.year || '')}</span>
+                  </button>
+                ))}
+                {typedName && !typedIsRoster && (
+                  <button type="button" onClick={addTyped} className="w-full px-3 py-1.5 text-left text-sm text-primary font-semibold hover:bg-slate-800">
+                    + Add "{typedName}" (not on roster)
+                  </button>
+                )}
+                {choices.length === 0 && !typedName && (
+                  <p className="px-3 py-2 text-xs text-slate-500">No players to show. Type a name to add someone not on your roster.</p>
+                )}
+              </div>
+            </>)}
+            {!multi && picks.length > 0 && (
+              <button type="button" onClick={() => setPicks([])} className="mt-1 text-xs text-primary font-semibold">Change player</button>
+            )}
           </div>
+          {picks.length <= 1 ? (<>
+            <div>
+              <label className={lbl}>Year in School</label>
+              <select className={inp} value={schoolYear} onChange={e => setSchoolYear(e.target.value)}>
+                <option value="">— Select —</option>
+                {SCHOOL_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className={lbl}>Times Won</label>
+              <input className={inp} type="number" min="1" placeholder="1" value={timesWon} onChange={e => setTimesWon(e.target.value)} />
+            </div>
+          </>) : (
+            <p className="text-[11px] text-slate-400">Year in school is filled in from each player's grade. Edit a winner later to change it.</p>
+          )}
         </div>
         {error && <p className="text-xs text-red-400">{error}</p>}
         <button onClick={handleSave} disabled={saving} className="w-full py-2.5 rounded-xl bg-primary text-white text-sm font-bold active:scale-95 disabled:opacity-50">
-          {saving ? 'Saving…' : editId ? 'Save Changes' : 'Add Winner'}
+          {saving ? 'Saving…' : editId ? 'Save Changes' : picks.length > 1 ? `Add ${picks.length} Winners` : 'Add Winner'}
         </button>
+        </>)}
       </div>
     </div>
   );
@@ -1209,7 +1362,7 @@ export function HistoryPage() {
   const [activeAwardId,  setActiveAwardId]  = useState(null);
   const [showAddAward,   setShowAddAward]   = useState(false);
   const [editAward,      setEditAward]      = useState(null);
-  const [showAddWinner,  setShowAddWinner]  = useState(false);
+  const [showAddWinnerPick, setShowAddWinnerPick] = useState(false);
   const [editWinner,     setEditWinner]     = useState(null);
   const [confirmDeleteEntry,     setConfirmDeleteEntry]     = useState(null);
   const [confirmDeleteAwardType, setConfirmDeleteAwardType] = useState(null);
@@ -1367,7 +1520,7 @@ export function HistoryPage() {
   // Auto-select first award type when the list loads or team changes
   useEffect(() => {
     if (!awardTypes) return;
-    const sorted = [...awardTypes].sort((a, b) => a.sort_order - b.sort_order);
+    const sorted = [...awardTypes].sort((a, b) => compareAwardPrestige(a.name, b.name));
     if (sorted.length > 0 && (activeAwardId == null || !sorted.find(t => t.id === activeAwardId))) {
       setActiveAwardId(sorted[0].id);
     } else if (sorted.length === 0) {
@@ -1434,7 +1587,7 @@ export function HistoryPage() {
   );
 
   const sortedAwardTypes = useMemo(
-    () => [...(awardTypes ?? [])].sort((a, b) => a.sort_order - b.sort_order),
+    () => [...(awardTypes ?? [])].sort((a, b) => compareAwardPrestige(a.name, b.name)),
     [awardTypes]
   );
   // Every winner on this team — only for the Individual Awards summary line.
@@ -2031,6 +2184,8 @@ export function HistoryPage() {
                   onToggle={() => setAwardsOpen(o => { const next = !o; localStorage.setItem(STORAGE_KEYS.HISTORY_AWARDS_OPEN, String(next)); return next; })}
                   addLabel="+ Award"
                   onAdd={() => setShowAddAward(true)}
+                  add2Label="+ Winner"
+                  onAdd2={() => setShowAddWinnerPick(true)}
                 >
 
                   {awardTypes !== undefined && (
@@ -2065,12 +2220,30 @@ export function HistoryPage() {
                           })}
                         </div>
 
+                        {/* Suggest a standard name for a custom-typed award */}
+                        {(() => {
+                          const t = sortedAwardTypes.find(x => x.id === activeAwardId);
+                          if (!t || t.suggest_dismissed || isPresetAward(t.name)) return null;
+                          const sugg = suggestAwardPresets(t.name, { limit: 3, exclude: sortedAwardTypes.filter(x => x.id !== t.id).map(x => x.name) });
+                          if (sugg.length === 0) return null;
+                          return (
+                            <div className="mt-2 rounded-lg border border-primary/40 bg-primary/10 p-2.5">
+                              <p className="text-xs text-slate-200 mb-1.5">Did you mean one of these? Tap to rename "{t.name}" — winners stay attached.</p>
+                              <div className="flex flex-wrap gap-1.5">
+                                {sugg.map(a => (
+                                  <button key={a} type="button" onClick={() => db.accolade_types.update(t.id, { name: a })}
+                                    className="px-2.5 py-1 rounded-full text-xs font-semibold bg-primary text-white">{a}</button>
+                                ))}
+                                <button type="button" onClick={() => db.accolade_types.update(t.id, { suggest_dismissed: true })}
+                                  className="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-700 text-slate-300">Keep mine</button>
+                              </div>
+                            </div>
+                          );
+                        })()}
+
                         {/* Winner list for active award */}
                         {activeAwardId != null && (
                           <div className="mt-2 space-y-2">
-                            <button onClick={() => setShowAddWinner(true)} className="w-full py-1.5 rounded-lg border border-dashed border-slate-600 text-xs text-slate-400 hover:text-white hover:border-slate-400 transition-colors">
-                              + Winner
-                            </button>
                             {awardWinners === undefined ? null : sortedAwardWinners.length === 0 ? (
                               <p className="text-xs text-slate-500 italic">No winners recorded yet.</p>
                             ) : (() => {
@@ -2392,7 +2565,7 @@ export function HistoryPage() {
       )}
 
       {showAddAward && teamId && (
-        <AwardTypeModal teamId={teamId} onClose={() => setShowAddAward(false)} />
+        <AwardTypeModal teamId={teamId} existingNames={(awardTypes ?? []).map(t => t.name)} onClose={() => setShowAddAward(false)} />
       )}
 
       {editAward && teamId && (
@@ -2400,15 +2573,18 @@ export function HistoryPage() {
           teamId={teamId}
           editId={editAward.id}
           initialData={{ name: editAward.name ?? '' }}
+          existingNames={(awardTypes ?? []).map(t => t.name)}
           onClose={() => setEditAward(null)}
         />
       )}
 
-      {showAddWinner && teamId && activeAwardId != null && (
+      {showAddWinnerPick && teamId && (
         <AwardWinnerModal
           teamId={teamId}
           typeId={activeAwardId}
-          onClose={() => setShowAddWinner(false)}
+          awardTypes={sortedAwardTypes}
+          onSaved={(id) => { setActiveAwardId(id); setAwardsOpen(true); localStorage.setItem(STORAGE_KEYS.HISTORY_AWARDS_OPEN, 'true'); }}
+          onClose={() => setShowAddWinnerPick(false)}
         />
       )}
 
@@ -2419,6 +2595,7 @@ export function HistoryPage() {
           editId={editWinner.id}
           initialData={{
             player_name: editWinner.player_name ?? '',
+            player_uid:  editWinner.player_uid  ?? null,
             year:        editWinner.year        ?? '',
             school_year: editWinner.school_year ?? '',
             times_won:   editWinner.times_won   != null ? String(editWinner.times_won) : '1',

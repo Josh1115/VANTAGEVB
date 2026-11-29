@@ -7,7 +7,7 @@ import { useUiStore } from '../../store/uiStore';
 // Instagram-portrait share card (540×675 drawn, saved at 2× = 1080×1350).
 // Rendered off-screen and turned into a PNG with html2canvas.
 const ShareCardBody = forwardRef(function ShareCardBody(
-  { player, teamName, schoolName, seasonLabel, commit, keyStats = [], highs = [], awardCount = 0 }, ref,
+  { player, teamName, schoolName, seasonLabel, commit, keyStats = [], highs = [], awardCount = 0, topAward = null }, ref,
 ) {
   const parts = String(player?.name ?? '').trim().split(/\s+/);
   const first = parts.length > 1 ? parts.slice(0, -1).join(' ') : '';
@@ -51,7 +51,7 @@ const ShareCardBody = forwardRef(function ShareCardBody(
 
       {keyStats.length > 0 && (
         <div className="relative mt-5">
-          <p className="text-xs font-black uppercase tracking-wider text-slate-400 mb-2">{seasonLabel ? `${seasonLabel} Season` : 'Season'}</p>
+          <p className="text-xs font-black uppercase tracking-wider text-slate-400 mb-2">{seasonLabel || 'Season Stats'}</p>
           <div className="grid grid-cols-4 rounded-xl overflow-hidden border border-white/10 bg-slate-900/80 divide-x divide-white/10">
             {keyStats.map((s) => (
               <div key={s.label} className="py-4 text-center">
@@ -79,7 +79,12 @@ const ShareCardBody = forwardRef(function ShareCardBody(
       )}
 
       <div className="relative mt-auto flex items-end justify-between">
-        <span className="text-sm font-bold text-slate-300">{awardCount > 0 ? `🏅 ${awardCount} achievement${awardCount === 1 ? '' : 's'}` : ''}</span>
+        <span className="min-w-0 pr-3">
+          {topAward && (
+            <span className="block text-base font-black text-white truncate">🏆 {topAward.name}{topAward.year ? ` · ${topAward.year}` : ''}</span>
+          )}
+          <span className="block text-sm font-bold text-slate-300">{awardCount > 0 ? `🏅 ${awardCount} achievement${awardCount === 1 ? '' : 's'}` : ''}</span>
+        </span>
         <span className="text-sm font-black tracking-wide text-white/80">vantagevb.net</span>
       </div>
     </div>

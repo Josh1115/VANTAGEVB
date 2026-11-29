@@ -1,0 +1,117 @@
+// Pre-made individual award names a coach can pick from in the History
+// page "New Award" pop-up. Custom names can still be typed in.
+
+export const AWARD_PRESETS = [
+  { group: 'Team', awards: [
+    'Team MVP', 'Offensive Player of the Year', 'Defensive Player of the Year',
+    'Most Improved Player', "Coach's Award", 'Newcomer / Rookie of the Year',
+    'Best Teammate (Heart & Hustle)', 'Unsung Hero', 'Team Captain',
+  ] },
+  { group: 'Conference', awards: [
+    'All-Conference', 'All-Conference (1st Team)', 'All-Conference (2nd Team)', 'All-Conference (3rd Team)',
+    'All-Conference Honorable Mention', 'All-Conference Player of the Year',
+  ] },
+  { group: 'County', awards: [
+    'All-County (1st Team)', 'All-County (2nd Team)', 'All-County (3rd Team)',
+    'All-County Honorable Mention', 'All-County Player of the Year', 'All-County Team Captain',
+  ] },
+  { group: 'District', awards: [
+    'All-District', 'All-District (1st Team)', 'All-District (2nd Team)',
+    'All-District (3rd Team)', 'All-District Honorable Mention',
+  ] },
+  { group: 'Area & Newspaper', awards: [
+    'All-Area Team', 'All-Area Captain', 'All-Area Player of the Year', 'Player of the Week',
+  ] },
+  { group: 'Tournament', awards: ['All-Tournament Team', 'Tournament MVP'] },
+  { group: 'State', awards: [
+    'All-State', 'All-State (1st Team)', 'All-State (2nd Team)', 'All-State (3rd Team)',
+    'All-State Honorable Mention', 'State Player of the Year', 'Gatorade State Player of the Year',
+  ] },
+  { group: 'AVCA / National', awards: [
+    'AVCA All-State (1st Team)', 'AVCA All-State (2nd Team)', 'AVCA All-State (3rd Team)',
+    'AVCA All-State Honorable Mention', 'AVCA All-Region (1st Team)', 'AVCA All-Region (2nd Team)',
+    'AVCA Phenom List', 'All-American (1st Team)', 'All-American (2nd Team)',
+    'All-American (3rd Team)', 'All-American Honorable Mention',
+  ] },
+  { group: 'Academic', awards: ['Academic All-Conference', 'Academic All-State (1st Team)', 'Academic All-State (2nd Team)',
+    'Academic All-State (3rd Team)', 'Academic All-State Honorable Mention', 'Scholar Athlete'] },
+];
+
+const norm = (s) => String(s ?? '').trim().toLowerCase();
+
+// Presets minus names the team already has (case/space-insensitive).
+// Groups that end up empty are dropped.
+export function availableAwardPresets(existingNames = []) {
+  const taken = new Set(existingNames.map(norm));
+  return AWARD_PRESETS
+    .map(g => ({ group: g.group, awards: g.awards.filter(a => !taken.has(norm(a))) }))
+    .filter(g => g.awards.length > 0);
+}
+
+// ── Suggestions ──────────────────────────────────────────────────────────────
+// Turns a name into comparable words: lowercase, no punctuation,
+// first/second/third → 1st/2nd/3rd, HM → honorable mention.
+const WORD_MAP = { first: '1st', second: '2nd', third: '3rd', one: '1st', two: '2nd', three: '3rd',
+  hm: 'honorable mention', hon: 'honorable', allstate: 'all state', allconference: 'all conference',
+  allamerican: 'all american', mvp: 'mvp', '1': '1st', '2': '2nd', '3': '3rd', avca: 'avca' };
+export function awardWords(s) {
+  return String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/)
+    .filter(Boolean).flatMap(w => (WORD_MAP[w] ?? w).split(' '));
+}
+const ALL_PRESETS = AWARD_PRESETS.flatMap(g => g.awards);
+export const isPresetAward = (name) => ALL_PRESETS.some(a => norm(a) === norm(name));
+
+// Presets that match what was typed. Every typed word must appear in the
+// preset (the last one may be partly typed, e.g. "conf"). Best matches first.
+// `exclude` = names to leave out (awards the team already has).
+export function suggestAwardPresets(text, { limit = 5, exclude = [] } = {}) {
+  const q = awardWords(text);
+  if (q.length === 0) return [];
+  const taken = new Set(exclude.map(norm));
+  const scored = [];
+  for (const a of ALL_PRESETS) {
+    if (taken.has(norm(a))) continue;
+    const words = awardWords(a);
+    const ok = q.every((w, i) => (i === q.length - 1 ? words.some(x => x.startsWith(w)) : words.includes(w)));
+    if (!ok) continue;
+    // fewer extra words = closer match; ties keep list order
+    scored.push({ a, extra: words.length - q.length, i: scored.length });
+  }
+  return scored.sort((x, y) => x.extra - y.extra || x.i - y.i).slice(0, limit).map(s => s.a);
+}
+
+// ── Prestige ranking ─────────────────────────────────────────────────────────
+// Highest first. Based on how many players compete for the award.
+export const AWARD_PRESTIGE = [
+  'All-American (1st Team)', 'All-American (2nd Team)', 'All-American (3rd Team)',
+  'All-American Honorable Mention', 'AVCA Phenom List',
+  'Gatorade State Player of the Year', 'State Player of the Year',
+  'AVCA All-Region (1st Team)', 'All-State (1st Team)', 'AVCA All-State (1st Team)', 'All-State',
+  'AVCA All-Region (2nd Team)', 'All-State (2nd Team)', 'AVCA All-State (2nd Team)',
+  'All-State (3rd Team)', 'AVCA All-State (3rd Team)',
+  'All-State Honorable Mention', 'AVCA All-State Honorable Mention',
+  'All-Area Player of the Year', 'All-County Player of the Year', 'All-Conference Player of the Year',
+  'All-Area Captain', 'All-Area Team', 'All-County Team Captain',
+  'All-County (1st Team)', 'All-District (1st Team)', 'All-District',
+  'All-Conference (1st Team)', 'All-Conference',
+  'All-County (2nd Team)', 'All-District (2nd Team)', 'All-Conference (2nd Team)',
+  'All-County (3rd Team)', 'All-District (3rd Team)', 'All-Conference (3rd Team)',
+  'All-County Honorable Mention', 'All-District Honorable Mention', 'All-Conference Honorable Mention',
+  'Tournament MVP', 'All-Tournament Team', 'Player of the Week',
+  'Team MVP', 'Offensive Player of the Year', 'Defensive Player of the Year', 'Team Captain',
+  "Coach's Award", 'Most Improved Player', 'Newcomer / Rookie of the Year',
+  'Best Teammate (Heart & Hustle)', 'Unsung Hero',
+  'Academic All-State (1st Team)', 'Academic All-State (2nd Team)', 'Academic All-State (3rd Team)',
+  'Academic All-State Honorable Mention', 'Academic All-Conference', 'Scholar Athlete',
+];
+const PRESTIGE_INDEX = new Map(AWARD_PRESTIGE.map((a, i) => [norm(a), i]));
+// Custom (typed-in) awards sit just above the team awards.
+const CUSTOM_RANK = AWARD_PRESTIGE.indexOf('Team MVP') - 0.5;
+
+// Lower number = more prestigious.
+export const awardRank = (name) => PRESTIGE_INDEX.get(norm(name)) ?? CUSTOM_RANK;
+
+// Sort helper: most prestigious first, then A→Z.
+export function compareAwardPrestige(a, b) {
+  return awardRank(a) - awardRank(b) || String(a ?? '').localeCompare(String(b ?? ''));
+}

@@ -1,4 +1,4 @@
-export const PRIVACY_VERSION = 'November 8, 2026';
+export const PRIVACY_VERSION = 'November 29, 2026';
 
 const Section = ({ title, children }) => (
   <section className="mb-8">
@@ -42,6 +42,11 @@ export function PrivacyPolicyContent() {
         <p className="text-white font-semibold mt-2">Coaching Data You Enter</p>
         <p>
           All team names, player names, jersey numbers, match statistics, rotation configurations, and related coaching data are entered by you. This data is stored locally on your device (in your browser's IndexedDB storage) and is automatically synced to Supabase servers when you are signed in, so it can be backed up and shared across your devices. We do not sell this data or use it for advertising. We only access it when needed to fix a problem with your account or when you ask us to.
+        </p>
+
+        <p className="text-white font-semibold mt-2">Player Photos</p>
+        <p>
+          Player photos you choose to add, and a record of when and by which account permission was confirmed for each photo. Photos are cropped on your device, which removes hidden location data, before they are saved.
         </p>
 
         <p className="text-white font-semibold mt-2">Subscription and Billing Information</p>
@@ -97,6 +102,13 @@ export function PrivacyPolicyContent() {
         </p>
         <p>
           We do not independently identify, contact, or process data about individual student athletes. You are responsible for ensuring your use of the App complies with all applicable laws and institutional policies governing student data, including FERPA (Family Educational Rights and Privacy Act) and any applicable state privacy laws.
+        </p>
+        <p>
+          Photos are visible only to the account that added them. We never open accounts or photos except to respond to a safety report, a removal request, or a legal requirement.
+        </p>
+        <p>
+          A player, parent or guardian can ask for a photo to be removed by emailing{' '}
+          <a href="mailto:vantagevb@gmail.com" className="text-orange-400 underline">vantagevb@gmail.com</a>. We will remove it within 48 hours.
         </p>
         <p>
           We recommend using jersey numbers rather than full names where possible.

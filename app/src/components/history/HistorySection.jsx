@@ -1,7 +1,7 @@
 // One look for every History page section (Commits, Awards, Program History):
 // orange left stripe, icon, bold title, one-line summary (readable while
 // closed), the same "+ Add" button, and the contents inside the same card.
-export function HistorySection({ icon, title, summary, open, onToggle, addLabel, onAdd, children }) {
+export function HistorySection({ icon, title, summary, open, onToggle, addLabel, onAdd, add2Label, onAdd2, children }) {
   return (
     <section className="rounded-xl bg-surface border border-slate-700/70 border-l-4 border-l-primary overflow-hidden">
       <div
@@ -17,6 +17,14 @@ export function HistorySection({ icon, title, summary, open, onToggle, addLabel,
           <h3 className="text-base font-black uppercase tracking-wider text-white leading-tight">{title}</h3>
           {summary && <p className="text-xs text-slate-300 mt-0.5 truncate">{summary}</p>}
         </div>
+        {onAdd2 && (
+          <button
+            onClick={(e) => { e.stopPropagation(); onAdd2(); }}
+            className="shrink-0 px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-bold hover:brightness-110 active:scale-95 transition"
+          >
+            {add2Label}
+          </button>
+        )}
         {onAdd && (
           <button
             onClick={(e) => { e.stopPropagation(); onAdd(); }}

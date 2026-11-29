@@ -58,14 +58,16 @@ export function HelpRecordsAwardsPage() {
   return (
     <GuidePage
       title="Records, Awards & History"
-      intro="Every match you stat feeds your program's record book. This guide covers the Records and History tabs and each player's Awards tab — all filled in automatically."
+      intro="Every match you stat feeds your program's record book. This guide covers the Records and History tabs and each player's Awards tab. Stats and records fill in automatically; honors like All-Conference are added by you."
       steps={[
         ['Records tab', 'Tap Records in the bottom bar for single-match, season and career leaders in kills, aces, blocks, assists, digs and more. Records you track from before Vantage can be typed in too.'],
         ['History tab', 'Tap History for every season\'s card: record, finish, titles (🏆 on championship rounds won), and top-3 season records. Pills at the top show program bests like Most Wins, Best Win %, Longest Playoff Run and Biggest Turnaround.'],
         ['Player Awards tab', 'Open any player → Awards. Filter by All, Awards, Records, Career or Milestones. Medals show the records a player holds; Career Club tracks totals (Kills, Digs and Assists from 100 to 1,000; Aces and Blocks from 25 to 200); Milestones count double-doubles, triple-doubles and 10+ games.'],
+        ['Individual Awards', 'History → Individual Awards. Tap + Award and pick from the list (Team, Conference, County, District, Area, Tournament, State, AVCA / National, Academic) or type your own. Then tap + Winner, choose the award and year, and pick one or more players from your roster. Awards are listed most prestigious first, and a player\'s best award shows on their Share Card.'],
         ['All-time ranks', 'Once a season ends, the dashboard\'s SRV%, ACE% and HIT% boxes show where that season ranks all-time.'],
       ]}
       tips={[
+        ['Pick from the roster', 'Choose winners from your roster instead of typing names, so the award always shows on the right player\'s profile. Players who were never on your roster in Vantage can still be typed in.'],
         ['Back it up', 'The Records and History pages each have a CSV export at the bottom.'],
         ['End seasons properly', 'Ending a season (see How to End a Season) is what moves it into History and locks in its finish.'],
       ]}

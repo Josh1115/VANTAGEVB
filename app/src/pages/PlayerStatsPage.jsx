@@ -43,7 +43,10 @@ import { PlayerOverview } from '../components/player/PlayerOverview';
 import { PlayerSplits } from '../components/player/PlayerSplits';
 import { PlayerPhotoEditor } from '../components/player/PlayerPhotoEditor';
 import { PlayerShareButton } from '../components/player/PlayerShareCard';
-import { keyStatsFor, statValue, teamRank, formatStat, lastGames, buildCareerTable, seasonHighs, computeSplits, achievementsFeed } from '../utils/playerProfile';
+import { useAuth } from '../contexts/AuthContext';
+import { compareAwardPrestige } from '../utils/awardPresets';
+import { winnerIsPlayer } from '../utils/awardWinners';
+import { lastGames, seasonSnapshot, buildCareerTable, seasonHighs, computeSplits, achievementsFeed } from '../utils/playerProfile';
 import { VER_TIERS } from '../components/stats/VERBadge';
 
 
@@ -536,6 +539,7 @@ export function PlayerStatsPage() {
   const [stats,     setStats]     = useState(null); // { playerRow, trends, matches }
 
   const player = useLiveQuery(() => db.players.get(pid), [pid]);
+  const { session: authSession } = useAuth() ?? {};
 
   const awardTypes = useLiveQuery(
     () => db.accolade_types.where('team_id').equals(tid).toArray(),
@@ -721,19 +725,18 @@ export function PlayerStatsPage() {
 
   const playerAwardGroups = useMemo(() => {
     if (!allTeamWinners?.length || !player?.name || !awardTypes?.length) return [];
-    const normalized = player.name.trim().toLowerCase();
     const typeMap = Object.fromEntries(awardTypes.map(t => [t.id, t]));
     const groups = {};
     for (const w of allTeamWinners) {
-      if (w.player_name?.trim().toLowerCase() !== normalized) continue;
+      if (!winnerIsPlayer(w, player)) continue;
       if (!groups[w.type_id]) groups[w.type_id] = { type: typeMap[w.type_id], winners: [] };
       groups[w.type_id].winners.push(w);
     }
     return Object.values(groups)
       .filter(g => g.type)
-      .sort((a, b) => (a.type.sort_order ?? 0) - (b.type.sort_order ?? 0))
+      .sort((a, b) => compareAwardPrestige(a.type.name, b.type.name))
       .map(g => ({ ...g, winners: [...g.winners].sort((a, b) => String(b.year).localeCompare(String(a.year))) }));
-  }, [allTeamWinners, player?.name, awardTypes]);
+  }, [allTeamWinners, player, awardTypes]);
 
   // All-time records boards (same lists as the Records page), loaded only when
   // the Awards tab is opened, for this player's record medals.
@@ -774,14 +777,6 @@ export function PlayerStatsPage() {
     const rows = await db.player_commits.where('team_id').equals(tid).toArray();
     return rows.find((c) => c.player_name?.trim().toLowerCase() === name) ?? null;
   }, [tid, player?.name]);
-  const heroStats = useMemo(() => {
-    if (!stats?.playerRow) return [];
-    return keyStatsFor(player?.position).map((s) => ({
-      label: s.label,
-      value: formatStat(statValue(stats.playerRow, s), s.fmt),
-      rank: teamRank(stats.byId, pid, s),
-    }));
-  }, [stats, player?.position, pid]);
   const overviewGames = useMemo(() => lastGames(byGameRows, matches), [byGameRows, matches]);
   const navigate = useNavigate();
   const [photoOpen, setPhotoOpen] = useState(false);
@@ -813,6 +808,17 @@ export function PlayerStatsPage() {
     return () => { cancelled = true; };
   }, [mainTab, careerData, seasonsWithGames, tid, pid]);
   const careerTable = useMemo(() => (careerData ? buildCareerTable(careerData.seasonRows, player) : null), [careerData, player]);
+  // Header "Season Stats" box. Falls back to last season (from the career
+  // rows) when this season has no sets yet.
+  const snapshot = useMemo(() => {
+    const done = (matches ?? []).filter((m) => m.our_sets_won != null && m.opp_sets_won != null);
+    const record = { w: done.filter((m) => m.our_sets_won > m.opp_sets_won).length, l: done.filter((m) => m.opp_sets_won > m.our_sets_won).length };
+    return seasonSnapshot({
+      position: player?.position, pid,
+      current: { year: season?.year, row: stats?.playerRow ?? null, byId: stats?.byId, matchesPlayed: byGameRows.length, record },
+      pastRows: careerData?.seasonRows ?? [],
+    });
+  }, [matches, player?.position, pid, season?.year, stats, byGameRows, careerData]);
   const feed = useMemo(
     () => achievementsFeed(careerData?.lines ?? [], CAREER_CLUB_TIERS, player, playerAwardGroups),
     [careerData, player, playerAwardGroups]
@@ -839,13 +845,12 @@ export function PlayerStatsPage() {
         player={player}
         teamName={team?.name}
         schoolName={school?.name}
-        seasonLabel={season?.year}
         commit={commit}
-        keyStats={heroStats}
+        snapshot={snapshot}
         graduated={isSeniorYear(player.year) && player.is_active === false && !player.removed}
         onEditPhoto={() => setPhotoOpen(true)}
       />
-      {photoOpen && <PlayerPhotoEditor player={player} onClose={() => setPhotoOpen(false)} />}
+      {photoOpen && <PlayerPhotoEditor player={player} user={authSession?.user} onClose={() => setPhotoOpen(false)} />}
 
       <div className="flex">
         <div className="flex-1 min-w-0">
@@ -863,8 +868,9 @@ export function PlayerStatsPage() {
         />
         </div>
         <div className="shrink-0 flex items-center pl-2 pr-3 border-b border-slate-700">
-          <PlayerShareButton player={player} teamName={team?.name} schoolName={school?.name} seasonLabel={season?.year}
-            commit={commit} keyStats={heroStats} highs={overviewHighs} awardCount={feed?.length ?? 0} />
+          <PlayerShareButton player={player} teamName={team?.name} schoolName={school?.name} seasonLabel={snapshot?.title}
+            commit={commit} keyStats={snapshot?.stats ?? []} highs={overviewHighs} awardCount={feed?.length ?? 0}
+            topAward={playerAwardGroups[0] ? { name: playerAwardGroups[0].type.name, year: playerAwardGroups[0].winners[0]?.year } : null} />
         </div>
       </div>
 

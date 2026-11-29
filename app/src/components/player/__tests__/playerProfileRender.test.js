@@ -7,13 +7,22 @@ import { PlayerOverview } from '../PlayerOverview';
 const clean = (s) => s.replace(/<!-- -->/g, '');
 
 describe('PlayerHero renders', () => {
-  it('name, info line, key stats + ranks, commit', () => {
+  it('name, bio line, season stats box + ranks, commit', () => {
     const html = clean(renderToString(h(PlayerHero, {
-      player: { name: 'Jane Q Smith', jersey_number: 12, position: 'OH', year: 'Jr.' },
-      teamName: 'Varsity', seasonLabel: '2026', commit: { college: 'Ohio State', logo_data: 'data:image/png;base64,AA' },
-      keyStats: [{ label: 'KILLS/SET', value: '3.4', rank: 1 }, { label: 'HIT %', value: '+0.285', rank: 2 }, { label: 'ACES/SET', value: '0.6', rank: null }, { label: 'DIGS/SET', value: '2.9', rank: 4 }],
+      player: { name: 'Jane Q Smith', jersey_number: 12, position: 'OH', year: 'Jr.', height_ft: 6, height_in: 1, is_captain: true },
+      teamName: 'Varsity', commit: { college: 'Ohio State', logo_data: 'data:image/png;base64,AA' },
+      snapshot: { title: '2026 Season Stats', last: false, sub: '18 MP · 52 SETS · TEAM 14-4',
+        stats: [{ label: 'KILLS', value: '186', rank: 1 }, { label: 'HIT %', value: '+0.285', rank: 2 }, { label: 'ACES', value: '22', rank: null }, { label: 'DIGS', value: '140', rank: 4 }] },
     })));
-    for (const s of ['Jane Q', 'Smith', '#12 · OH · Jr. · Varsity', '2026 season', 'KILLS/SET', '1st on team', '2nd on team', '4th on team', 'Ohio State', 'JQ']) expect(html).toContain(s);
+    for (const s of ['Jane Q', 'Smith', '#12 · OH · 6&#x27;1&quot;', 'Jr. · Varsity · Captain', 'Committed', 'Ohio State',
+      '2026 Season Stats', '18 MP · 52 SETS · TEAM 14-4', 'KILLS', '186', '1st on team', '2nd on team', '4th on team', 'JQ']) expect(html).toContain(s);
+    expect(html).not.toContain('Last season');
+  });
+  it('season stats box marks a last-season fallback', () => {
+    const html = clean(renderToString(h(PlayerHero, { player: { name: 'Jane Smith' },
+      snapshot: { title: '2025 Season Stats', last: true, sub: '40 SETS', stats: [{ label: 'KILLS', value: '90', rank: null }] } })));
+    expect(html).toContain('2025 Season Stats');
+    expect(html).toContain('Last season');
   });
   it('avatar: camera badge + initials with no photo, photo when saved', () => {
     const none = clean(renderToString(h(PlayerHero, { player: { name: 'Jane Smith' } })));

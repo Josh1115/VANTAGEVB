@@ -214,10 +214,10 @@ export function fmtDate(d) {
 }
 
 // Faded school name in the player header: stack the words (max 3 lines) so the
-// block is as tall as the 9rem jersey number, but shrink if the longest line
+// block is 7.2rem tall (jersey number is now smaller, 5.18rem), but shrink if the longest line
 // wouldn't fit in ~`maxVw` of the screen width (black uppercase ≈ 0.62em/char).
-export const HERO_NUMBER_REM = 9;
-export function schoolNameLayout(name, { maxVw = 52, charEm = 0.62 } = {}) {
+export const HERO_NUMBER_REM = 7.2;
+export function schoolNameLayout(name, { maxVw = 41.6, charEm = 0.62 } = {}) {
   const words = String(name ?? '').trim().toUpperCase().split(/\s+/).filter(Boolean);
   if (!words.length) return null;
   const n = Math.min(3, words.length);
@@ -231,7 +231,7 @@ export function schoolNameLayout(name, { maxVw = 52, charEm = 0.62 } = {}) {
   }
   lines.push(cur.join(' '));
   const longest = Math.max(...lines.map((l) => l.length));
-  const heightRem = HERO_NUMBER_REM / lines.length;     // leading 1 → stack = 9rem
+  const heightRem = HERO_NUMBER_REM / lines.length;     // leading 1 → stack = 7.2rem
   const widthVw = maxVw / (longest * charEm);
   return { lines, fontSize: `min(${heightRem.toFixed(3)}rem, ${widthVw.toFixed(3)}vw)` };
 }
@@ -258,4 +258,71 @@ export function bioParts(player, teamName) {
     teamName || null,
     p.is_captain ? 'Captain' : null,
   ].filter(Boolean);
+}
+
+// ── Header season snapshot (ESPN-style "2026 Season Stats" box) ─────────
+// Season TOTALS (rates stay rates), picked by position, with team rank.
+const SNAP = {
+  k:   { key: 'k',       label: 'KILLS',   fmt: 'int' },
+  hit: { key: 'hit_pct', label: 'HIT %',   fmt: 'hit', min: { field: 'ta', value: 10 } },
+  ace: { key: 'ace',     label: 'ACES',    fmt: 'int' },
+  dig: { key: 'dig',     label: 'DIGS',    fmt: 'int' },
+  ast: { key: 'ast',     label: 'ASSISTS', fmt: 'int' },
+  blk: { key: 'blk',     label: 'BLOCKS',  fmt: 'int' },
+  apr: { key: 'apr',     label: 'PASS',    fmt: 'dec2', min: { field: 'pa', value: 10 } },
+};
+
+export function snapshotStatsFor(position) {
+  const p = String(position ?? '').toUpperCase();
+  if (p === 'S')                return [SNAP.ast, SNAP.ace, SNAP.dig, SNAP.k];
+  if (p === 'L' || p === 'DS')  return [SNAP.dig, SNAP.apr, SNAP.ace, SNAP.ast];
+  if (p === 'MB' || p === 'MH') return [SNAP.k, SNAP.hit, SNAP.blk, SNAP.ace];
+  return [SNAP.k, SNAP.hit, SNAP.ace, SNAP.dig];
+}
+
+const fmtSnap = (v, fmt) => {
+  if (v == null || Number.isNaN(v)) return '—';
+  if (fmt === 'int') return Number.isInteger(v) ? String(v) : v.toFixed(1); // half blocks
+  return formatStat(v, fmt);
+};
+
+// current = { year, row, byId, matchesPlayed, record:{w,l} } for the open season.
+// pastRows = [{ year, row }] oldest→newest (career table input). When the
+// open season has no sets yet, falls back to the newest past season with
+// sets (no team ranks — teammates aren't loaded for it). null = nothing.
+export function seasonSnapshot({ position, pid, current, pastRows = [] }) {
+  const stats = snapshotStatsFor(position);
+  const has = (r) => (r?.sp ?? 0) > 0;
+  let src = has(current?.row) ? { ...current, last: false } : null;
+  if (!src) {
+    const prev = [...pastRows].reverse().find((s) => has(s.row) && String(s.year) !== String(current?.year ?? ''));
+    if (prev) src = { year: prev.year, row: prev.row, byId: null, last: true };
+  }
+  if (!src) return null;
+  const sub = [
+    src.matchesPlayed ? `${src.matchesPlayed} MP` : null,
+    `${src.row.sp} SETS`,
+    src.record && (src.record.w || src.record.l) ? `TEAM ${src.record.w}-${src.record.l}` : null,
+  ].filter(Boolean).join(' · ');
+  return {
+    title: `${src.year ? `${src.year} ` : ''}Season Stats`,
+    last: src.last,
+    sub,
+    stats: stats.map((s) => ({
+      label: s.label,
+      value: fmtSnap(statValue(src.row, s), s.fmt),
+      rank: src.byId ? teamRank(src.byId, pid, s) : null,
+    })),
+  };
+}
+
+// Header info as two lines under the name:
+// 1) #12 · OH/RS · 6'1"   2) Jr · Varsity · Captain. Empty lines dropped.
+export function bioLines(player, teamName, { graduated = false } = {}) {
+  const p = player ?? {};
+  const pos = [p.position, p.secondary_position].filter(Boolean).join('/');
+  const one = [p.jersey_number != null && p.jersey_number !== '' ? `#${p.jersey_number}` : null, pos || null, fmtHeight(p.height_ft, p.height_in)];
+  const year = p.year ? `${p.year}${graduated ? ' 🎓' : ''}` : (graduated ? '🎓' : null);
+  const two = [year, teamName || null, p.is_captain ? 'Captain' : null];
+  return [one, two].map((l) => l.filter(Boolean).join(' · ')).filter(Boolean);
 }
