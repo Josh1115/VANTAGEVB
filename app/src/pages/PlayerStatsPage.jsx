@@ -42,6 +42,7 @@ import { PlayerHero } from '../components/player/PlayerHero';
 import { PlayerOverview } from '../components/player/PlayerOverview';
 import { PlayerSplits } from '../components/player/PlayerSplits';
 import { PlayerPhotoEditor } from '../components/player/PlayerPhotoEditor';
+import { PlayerShareButton } from '../components/player/PlayerShareCard';
 import { keyStatsFor, statValue, teamRank, formatStat, lastGames, buildCareerTable, seasonHighs, computeSplits, achievementsFeed } from '../utils/playerProfile';
 import { VER_TIERS } from '../components/stats/VERBadge';
 
@@ -846,18 +847,26 @@ export function PlayerStatsPage() {
       />
       {photoOpen && <PlayerPhotoEditor player={player} onClose={() => setPhotoOpen(false)} />}
 
-      <TabBar
-        tabs={[
-          { value: 'overview',    label: 'Overview'     },
-          { value: 'season',      label: 'Stats'        },
-          { value: 'bygame',      label: 'Game Log'     },
-          { value: 'splits',      label: 'Splits'       },
-          { value: 'report_card', label: 'Report Card'   },
-          { value: 'awards',      label: 'Awards'        },
-        ]}
-        active={mainTab}
-        onChange={setMainTab}
-      />
+      <div className="flex">
+        <div className="flex-1 min-w-0">
+        <TabBar
+          tabs={[
+            { value: 'overview',    label: 'Overview'     },
+            { value: 'season',      label: 'Stats'        },
+            { value: 'bygame',      label: 'Game Log'     },
+            { value: 'splits',      label: 'Splits'       },
+            { value: 'report_card', label: 'Report Card'   },
+            { value: 'awards',      label: 'Awards'        },
+          ]}
+          active={mainTab}
+          onChange={setMainTab}
+        />
+        </div>
+        <div className="shrink-0 flex items-center pl-2 pr-3 border-b border-slate-700">
+          <PlayerShareButton player={player} teamName={team?.name} schoolName={school?.name} seasonLabel={season?.year}
+            commit={commit} keyStats={heroStats} highs={overviewHighs} awardCount={feed?.length ?? 0} />
+        </div>
+      </div>
 
       {loading ? (
         <div className="flex items-center justify-center h-48">

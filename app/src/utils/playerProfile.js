@@ -235,3 +235,27 @@ export function schoolNameLayout(name, { maxVw = 52, charEm = 0.62 } = {}) {
   const widthVw = maxVw / (longest * charEm);
   return { lines, fontSize: `min(${heightRem.toFixed(3)}rem, ${widthVw.toFixed(3)}vw)` };
 }
+
+// ── Bio line ─────────────────────────────────────────────────────────────
+// 6 ft 1 in → 6'1". null when no height was entered.
+export function fmtHeight(ft, inch) {
+  const f = ft === '' || ft == null ? null : Number(ft);
+  const i = inch === '' || inch == null ? null : Number(inch);
+  if ((f == null || Number.isNaN(f)) && (i == null || Number.isNaN(i))) return null;
+  return `${f || 0}'${i || 0}"`;
+}
+
+// ESPN-style info parts under the name: #12 · OH/RS · 6'1" · Jr · Varsity · Captain.
+// Blank fields are skipped.
+export function bioParts(player, teamName) {
+  const p = player ?? {};
+  const pos = [p.position, p.secondary_position].filter(Boolean).join('/');
+  return [
+    p.jersey_number != null && p.jersey_number !== '' ? `#${p.jersey_number}` : null,
+    pos || null,
+    fmtHeight(p.height_ft, p.height_in),
+    p.year || null,
+    teamName || null,
+    p.is_captain ? 'Captain' : null,
+  ].filter(Boolean);
+}

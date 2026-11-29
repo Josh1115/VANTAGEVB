@@ -1,5 +1,5 @@
 import { CollegeLogo } from '../shared/CollegeLogo';
-import { ordinal, schoolNameLayout } from '../../utils/playerProfile';
+import { ordinal, schoolNameLayout, bioParts } from '../../utils/playerProfile';
 import { PlayerAvatar } from './PlayerPhotoEditor';
 
 // Pro-style player header: team-color banner, big faded jersey number,
@@ -11,12 +11,7 @@ export function PlayerHero({ player, teamName, schoolName, seasonLabel, commit, 
   const first = parts.length > 1 ? parts.slice(0, -1).join(' ') : '';
   const last  = parts[parts.length - 1] ?? '';
   const initials = parts.filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
-  const info = [
-    player?.jersey_number != null && player.jersey_number !== '' ? `#${player.jersey_number}` : null,
-    player?.position || null,
-    player?.year || null,
-    teamName || null,
-  ].filter(Boolean).join(' · ');
+  const info = bioParts(player, teamName).join(' · ');
 
   return (
     <section className="border-b border-slate-800">
