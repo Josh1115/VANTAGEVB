@@ -21,6 +21,8 @@ import { recordsForYear } from '../utils/seasonRecords';
 import { exportSectionedCSV } from '../stats/export';
 import { exportTeamLabel, exportHint, exportFilename } from '../utils/exportLabel';
 import { gamesFromRecord } from '../utils/gamesFromRecord';
+import { HistorySection } from '../components/history/HistorySection';
+import { commitsSummary, awardsSummary, programSummary } from '../utils/historySummary';
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -1435,6 +1437,11 @@ export function HistoryPage() {
     () => [...(awardTypes ?? [])].sort((a, b) => a.sort_order - b.sort_order),
     [awardTypes]
   );
+  // Every winner on this team — only for the Individual Awards summary line.
+  const allTeamWinners = useLiveQuery(
+    () => (teamId ? db.accolade_winners.where('team_id').equals(teamId).toArray() : Promise.resolve([])),
+    [teamId]
+  );
 
   const sortedAwardWinners = useMemo(
     () => [...(awardWinners ?? [])].sort((a, b) => String(b.year).localeCompare(String(a.year))),
@@ -1988,34 +1995,16 @@ export function HistoryPage() {
                 />
 
                 {/* College Commits */}
-                <div>
-                  <button
-                    onClick={() => setCommitsOpen(o => { const next = !o; localStorage.setItem(STORAGE_KEYS.HISTORY_COMMITS_OPEN, String(next)); return next; })}
-                    className="w-full flex items-center justify-between bg-black rounded-xl px-4 py-3 border border-slate-800 hover:border-slate-700 transition-colors"
-                    style={{ marginBottom: commitsOpen ? '0.75rem' : '0' }}
-                  >
-                    <div className="text-left">
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-bold text-white">College Commits</h3>
-                        {sortedCommits.length > 0 && (
-                          <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-slate-700 text-slate-400">{sortedCommits.length}</span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-slate-500 mt-0.5">Player commitments &amp; signings</p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <div
-                        onClick={e => { e.stopPropagation(); setShowAddCommit(true); }}
-                        className="text-xs font-bold px-2.5 py-1.5 rounded-lg text-black bg-[#e8530b] hover:brightness-110 transition-all"
-                      >
-                        + Add
-                      </div>
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={`text-slate-500 transition-transform duration-200 ${commitsOpen ? 'rotate-90' : 'rotate-0'}`}>
-                        <path d="M9 18l6-6-6-6" />
-                      </svg>
-                    </div>
-                  </button>
-                  {commitsOpen && commits !== undefined && (
+                <HistorySection
+                  icon="🎓"
+                  title="College Commits"
+                  summary={commitsSummary(sortedCommits)}
+                  open={commitsOpen}
+                  onToggle={() => setCommitsOpen(o => { const next = !o; localStorage.setItem(STORAGE_KEYS.HISTORY_COMMITS_OPEN, String(next)); return next; })}
+                  addLabel="+ Commit"
+                  onAdd={() => setShowAddCommit(true)}
+                >
+                  {commits !== undefined && (
                     sortedCommits.length === 0 ? (
                       <button
                         onClick={() => setShowAddCommit(true)}
@@ -2031,38 +2020,20 @@ export function HistoryPage() {
                       </div>
                     )
                   )}
-                </div>
+                </HistorySection>
 
                 {/* Individual Awards */}
-                <div>
-                  <button
-                    onClick={() => setAwardsOpen(o => { const next = !o; localStorage.setItem(STORAGE_KEYS.HISTORY_AWARDS_OPEN, String(next)); return next; })}
-                    className="w-full flex items-center justify-between bg-black rounded-xl px-4 py-3 border border-slate-800 hover:border-slate-700 transition-colors"
-                    style={{ marginBottom: awardsOpen ? '0.75rem' : '0' }}
-                  >
-                    <div className="text-left">
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-bold text-white">Individual Awards</h3>
-                        {sortedAwardTypes.length > 0 && (
-                          <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-slate-700 text-slate-400">{sortedAwardTypes.length}</span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-slate-500 mt-0.5">All-conference, all-state &amp; team honors</p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <div
-                        onClick={e => { e.stopPropagation(); setShowAddAward(true); }}
-                        className="text-xs font-bold px-2.5 py-1.5 rounded-lg text-black bg-[#e8530b] hover:brightness-110 transition-all"
-                      >
-                        + Award
-                      </div>
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={`text-slate-500 transition-transform duration-200 ${awardsOpen ? 'rotate-90' : 'rotate-0'}`}>
-                        <path d="M9 18l6-6-6-6" />
-                      </svg>
-                    </div>
-                  </button>
+                <HistorySection
+                  icon="🏅"
+                  title="Individual Awards"
+                  summary={awardsSummary(sortedAwardTypes, allTeamWinners)}
+                  open={awardsOpen}
+                  onToggle={() => setAwardsOpen(o => { const next = !o; localStorage.setItem(STORAGE_KEYS.HISTORY_AWARDS_OPEN, String(next)); return next; })}
+                  addLabel="+ Award"
+                  onAdd={() => setShowAddAward(true)}
+                >
 
-                  {awardsOpen && awardTypes !== undefined && (
+                  {awardTypes !== undefined && (
                     sortedAwardTypes.length === 0 ? (
                       <p className="text-xs text-slate-500 italic">No awards created yet.</p>
                     ) : (
@@ -2126,31 +2097,18 @@ export function HistoryPage() {
                       </>
                     )
                   )}
-                </div>
+                </HistorySection>
 
-                {/* Program History header */}
-                <button
-                  onClick={() => setProgramHistoryOpen(o => { const next = !o; localStorage.setItem(STORAGE_KEYS.HISTORY_PROGRAM_OPEN, String(next)); return next; })}
-                  className="w-full flex items-center justify-between bg-black rounded-xl px-4 py-3 border border-slate-800 hover:border-slate-700 transition-colors"
+                {/* Program History */}
+                <HistorySection
+                  icon="📜"
+                  title="Program History"
+                  summary={programSummary(sortedHistory.length + (showLiveCard ? 1 : 0), programRecord)}
+                  open={programHistoryOpen}
+                  onToggle={() => setProgramHistoryOpen(o => { const next = !o; localStorage.setItem(STORAGE_KEYS.HISTORY_PROGRAM_OPEN, String(next)); return next; })}
+                  addLabel="+ Season"
+                  onAdd={() => setShowAdd(true)}
                 >
-                  <div className="text-left">
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-bold text-white">Program History</h3>
-                      {(sortedHistory.length + (showLiveCard ? 1 : 0)) > 0 && (
-                        <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-slate-700 text-slate-400">
-                          {sortedHistory.length + (showLiveCard ? 1 : 0)} seasons
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-slate-500 mt-0.5">All-time record, coaching staff &amp; season log</p>
-                  </div>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={`text-slate-500 transition-transform duration-200 shrink-0 ${programHistoryOpen ? 'rotate-90' : 'rotate-0'}`}>
-                    <path d="M9 18l6-6-6-6" />
-                  </svg>
-                </button>
-
-                {programHistoryOpen && (
-                  <>
                     {/* Program Overall Record + sparkline */}
                     {programRecord.total > 0 && (
                       <div className="bg-surface rounded-xl px-4 py-3">
@@ -2362,8 +2320,7 @@ export function HistoryPage() {
                         ))
                       )}
                     </div>
-                  </>
-                )}
+                </HistorySection>
               </>
             )}
           </>
