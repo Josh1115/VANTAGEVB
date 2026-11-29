@@ -15,6 +15,22 @@ describe('PlayerHero renders', () => {
     })));
     for (const s of ['Jane Q', 'Smith', '#12 · OH · Jr. · Varsity', '2026 season', 'KILLS/SET', '1st on team', '2nd on team', '4th on team', 'Ohio State', 'JQ']) expect(html).toContain(s);
   });
+  it('avatar: camera badge + initials with no photo, photo when saved', () => {
+    const none = clean(renderToString(h(PlayerHero, { player: { name: 'Jane Smith' } })));
+    expect(none).toContain('aria-label="Add profile photo"');
+    expect(none).toContain('JS');
+    const pic = clean(renderToString(h(PlayerHero, { player: { name: 'Jane Smith', photo_data: 'data:image/jpeg;base64,AAA' } })));
+    expect(pic).toContain('aria-label="Change profile photo"');
+    expect(pic).toContain('src="data:image/jpeg;base64,AAA"');
+  });
+  it('faded school name sits before the jersey number', () => {
+    const html = clean(renderToString(h(PlayerHero, { player: { name: 'Jane Smith', jersey_number: 7 }, schoolName: 'Lincoln High' })));
+    expect(html).toContain('>LINCOLN<');
+    expect(html).toContain('>HIGH<');
+    expect(html).toMatch(/>#<\/span><span>7</);                            // small # right before the big number
+    expect(html.indexOf('>LINCOLN<')).toBeLessThan(html.indexOf('>#</span><span>7')); // school comes first
+    expect(clean(renderToString(h(PlayerHero, { player: { name: 'Jane Smith' } })))).not.toContain('aria-hidden="true" class="pointer-events-none select-none absolute inset-y-0');
+  });
   it('one-word name, no number, no stats', () => {
     const html = clean(renderToString(h(PlayerHero, { player: { name: 'Pele' } })));
     expect(html).toContain('Pele');

@@ -212,3 +212,26 @@ export function fmtDate(d) {
   const [y, m, day] = String(d ?? '').slice(0, 10).split('-');
   return y && m && day ? `${Number(m)}/${Number(day)}/${y.slice(2)}` : '—';
 }
+
+// Faded school name in the player header: stack the words (max 3 lines) so the
+// block is as tall as the 9rem jersey number, but shrink if the longest line
+// wouldn't fit in ~`maxVw` of the screen width (black uppercase ≈ 0.62em/char).
+export const HERO_NUMBER_REM = 9;
+export function schoolNameLayout(name, { maxVw = 52, charEm = 0.62 } = {}) {
+  const words = String(name ?? '').trim().toUpperCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return null;
+  const n = Math.min(3, words.length);
+  // Greedy split into n lines with roughly even character counts.
+  const target = words.join(' ').length / n;
+  const lines = [];
+  let cur = [];
+  for (const w of words) {
+    if (cur.length && lines.length < n - 1 && (cur.join(' ').length + 1 + w.length) > target * 1.15) { lines.push(cur.join(' ')); cur = []; }
+    cur.push(w);
+  }
+  lines.push(cur.join(' '));
+  const longest = Math.max(...lines.map((l) => l.length));
+  const heightRem = HERO_NUMBER_REM / lines.length;     // leading 1 → stack = 9rem
+  const widthVw = maxVw / (longest * charEm);
+  return { lines, fontSize: `min(${heightRem.toFixed(3)}rem, ${widthVw.toFixed(3)}vw)` };
+}

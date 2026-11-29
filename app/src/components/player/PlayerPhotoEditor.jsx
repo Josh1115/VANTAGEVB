@@ -1,0 +1,193 @@
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { db } from '../../db/schema';
+import { useUiStore } from '../../store/uiStore';
+import { clampOffset, coverScale, renderCrop, MAX_ZOOM } from '../../utils/photoCrop';
+
+const CameraIcon = ({ className = 'w-4 h-4' }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+    <circle cx="12" cy="13" r="4" />
+  </svg>
+);
+
+// Round profile picture with a camera badge (Instagram-style). Tap it to edit.
+export function PlayerAvatar({ player, initials, onEdit }) {
+  return (
+    <button
+      type="button"
+      onClick={onEdit}
+      aria-label={player?.photo_data ? 'Change profile photo' : 'Add profile photo'}
+      className="relative shrink-0 w-20 h-20 rounded-full active:scale-95 transition-transform"
+    >
+      <span className="absolute inset-0 rounded-full overflow-hidden bg-slate-800 border-2 border-primary flex items-center justify-center shadow-lg">
+        {player?.photo_data
+          ? <img src={player.photo_data} alt="" className="w-full h-full object-cover" />
+          : <span className="text-2xl font-black text-white/70">{initials || '?'}</span>}
+      </span>
+      <span className="absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full bg-primary text-white border-2 border-bg flex items-center justify-center shadow">
+        <CameraIcon className="w-3.5 h-3.5" />
+      </span>
+    </button>
+  );
+}
+
+// Step 1: bottom sheet (Take photo / Choose from library / Remove / Cancel).
+// Step 2: full-screen round crop — drag to move, pinch or slider to zoom.
+// Portaled to <body> so position:fixed is never trapped by the page's
+// animated (transformed) wrapper.
+export function PlayerPhotoEditor({ player, onClose }) {
+  const [src, setSrc] = useState(null);        // object URL of the chosen file
+  const [busy, setBusy] = useState(false);
+  const cameraRef = useRef(null);
+  const libraryRef = useRef(null);
+  const showToast = useUiStore((s) => s.showToast);
+
+  useEffect(() => () => { if (src) URL.revokeObjectURL(src); }, [src]);
+
+  const pick = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { showToast('That file isn’t a photo.', 'error'); return; }
+    setSrc(URL.createObjectURL(file));
+  };
+
+  const save = async (photo_data) => {
+    setBusy(true);
+    try {
+      await db.players.update(player.id, { photo_data });
+      showToast(photo_data ? 'Profile photo saved' : 'Profile photo removed', 'success');
+      onClose();
+    } catch {
+      showToast('Couldn’t save the photo. Check device storage.', 'error');
+      setBusy(false);
+    }
+  };
+
+  return createPortal(
+    src
+      ? <CropScreen src={src} busy={busy} onCancel={() => setSrc(null)} onDone={save} />
+      : (
+        <div className="fixed inset-0 z-[80] bg-black/60 flex items-end justify-center" onClick={onClose}>
+          <div className="w-full max-w-md bg-slate-900 rounded-t-3xl pb-[calc(env(safe-area-inset-bottom)+0.75rem)] animate-slide-up-fade" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-center pt-2.5 pb-1"><span className="w-10 h-1 rounded-full bg-slate-600" /></div>
+            <div className="flex flex-col items-center gap-2 pt-2 pb-4 border-b border-slate-800">
+              <span className="w-16 h-16 rounded-full overflow-hidden bg-slate-800 flex items-center justify-center">
+                {player?.photo_data ? <img src={player.photo_data} alt="" className="w-full h-full object-cover" /> : <CameraIcon className="w-7 h-7 text-slate-400" />}
+              </span>
+              <p className="text-sm font-bold text-white">{player?.photo_data ? 'Change profile photo' : 'Add profile photo'}</p>
+            </div>
+            <SheetRow onClick={() => cameraRef.current?.click()}>📷&nbsp; Take photo</SheetRow>
+            <SheetRow onClick={() => libraryRef.current?.click()}>🖼️&nbsp; Choose from library</SheetRow>
+            {player?.photo_data && <SheetRow danger disabled={busy} onClick={() => save(null)}>Remove current photo</SheetRow>}
+            <div className="px-3 pt-2">
+              <button className="w-full py-3 rounded-xl bg-slate-800 text-white text-sm font-bold" onClick={onClose}>Cancel</button>
+            </div>
+            <input ref={cameraRef} type="file" accept="image/*" capture="user" className="hidden" onChange={pick} />
+            <input ref={libraryRef} type="file" accept="image/*" className="hidden" onChange={pick} />
+          </div>
+        </div>
+      ),
+    document.body,
+  );
+}
+
+function SheetRow({ children, onClick, danger = false, disabled = false }) {
+  return (
+    <button
+      disabled={disabled}
+      onClick={onClick}
+      className={`w-full px-5 py-3.5 text-left text-[15px] font-semibold border-b border-slate-800 hover:bg-slate-800/60 disabled:opacity-50 ${danger ? 'text-red-400' : 'text-white'}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function CropScreen({ src, busy, onCancel, onDone }) {
+  const imgRef = useRef(null);
+  const [nat, setNat] = useState(null);           // { w, h } once loaded
+  const [zoom, setZoom] = useState(1);
+  const [off, setOff] = useState({ dx: 0, dy: 0 });
+  const pointers = useRef(new Map());
+  const pinch = useRef(null);                      // { dist, zoom } at pinch start
+  const box = Math.min(typeof window !== 'undefined' ? window.innerWidth - 32 : 320, 360);
+
+  const apply = (z, dx, dy) => {
+    if (!nat) return;
+    const zz = Math.min(MAX_ZOOM, Math.max(1, z));
+    setZoom(zz);
+    setOff(clampOffset(nat.w, nat.h, box, zz, dx, dy));
+  };
+
+  const onDown = (e) => {
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()];
+      pinch.current = { dist: Math.hypot(a.x - b.x, a.y - b.y), zoom };
+    }
+  };
+  const onMove = (e) => {
+    const prev = pointers.current.get(e.pointerId);
+    if (!prev) return;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size === 2 && pinch.current) {
+      const [a, b] = [...pointers.current.values()];
+      apply(pinch.current.zoom * (Math.hypot(a.x - b.x, a.y - b.y) / pinch.current.dist), off.dx, off.dy);
+    } else if (pointers.current.size === 1) {
+      apply(zoom, off.dx + (e.clientX - prev.x), off.dy + (e.clientY - prev.y));
+    }
+  };
+  const onUp = (e) => {
+    pointers.current.delete(e.pointerId);
+    if (pointers.current.size < 2) pinch.current = null;
+  };
+
+  const s = nat ? coverScale(nat.w, nat.h, box) * zoom : 1;
+  const w = nat ? nat.w * s : box, h = nat ? nat.h * s : box;
+
+  return (
+    <div className="fixed inset-0 z-[80] bg-black flex flex-col">
+      <div className="flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3">
+        <button className="text-white text-[15px] font-semibold" onClick={onCancel} disabled={busy}>Cancel</button>
+        <p className="text-white text-[15px] font-bold">Move and Scale</p>
+        <button
+          className="text-primary text-[15px] font-black disabled:opacity-40"
+          disabled={!nat || busy}
+          onClick={() => onDone(renderCrop(imgRef.current, box, zoom, off.dx, off.dy))}
+        >
+          {busy ? 'Saving…' : 'Done'}
+        </button>
+      </div>
+      <div className="flex-1 flex flex-col items-center justify-center gap-6">
+        <div
+          className="relative overflow-hidden touch-none select-none"
+          style={{ width: box, height: box }}
+          onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+          onWheel={(e) => apply(zoom * (e.deltaY < 0 ? 1.08 : 0.92), off.dx, off.dy)}
+        >
+          <img
+            ref={imgRef}
+            src={src}
+            alt=""
+            draggable={false}
+            onLoad={(e) => setNat({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
+            className="absolute max-w-none pointer-events-none"
+            style={{ width: w, height: h, left: box / 2 - w / 2 + off.dx, top: box / 2 - h / 2 + off.dy }}
+          />
+          {/* round window: darken everything outside the circle */}
+          <div className="absolute inset-0 rounded-full pointer-events-none" style={{ boxShadow: '0 0 0 9999px rgba(0,0,0,0.65)', outline: '1.5px solid rgba(255,255,255,0.7)' }} />
+        </div>
+        <input
+          type="range" min="1" max={MAX_ZOOM} step="0.01" value={zoom}
+          onChange={(e) => apply(Number(e.target.value), off.dx, off.dy)}
+          aria-label="Zoom"
+          className="w-[min(80vw,320px)] accent-primary"
+        />
+        <p className="text-xs text-slate-400">Drag to move · pinch or slide to zoom</p>
+      </div>
+    </div>
+  );
+}

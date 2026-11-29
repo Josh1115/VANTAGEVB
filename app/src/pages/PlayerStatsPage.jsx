@@ -41,6 +41,7 @@ import { ServeReticlePlot } from '../components/stats/ServeReticlePlot';
 import { PlayerHero } from '../components/player/PlayerHero';
 import { PlayerOverview } from '../components/player/PlayerOverview';
 import { PlayerSplits } from '../components/player/PlayerSplits';
+import { PlayerPhotoEditor } from '../components/player/PlayerPhotoEditor';
 import { keyStatsFor, statValue, teamRank, formatStat, lastGames, buildCareerTable, seasonHighs, computeSplits, achievementsFeed } from '../utils/playerProfile';
 import { VER_TIERS } from '../components/stats/VERBadge';
 
@@ -764,6 +765,7 @@ export function PlayerStatsPage() {
 
   // ── Pro-style profile: header, key stat strip, Overview tab ───────────
   const team = useLiveQuery(() => db.teams.get(tid), [tid]);
+  const school = useLiveQuery(() => (team?.org_id ? db.organizations.get(team.org_id) : Promise.resolve(null)), [team?.org_id]);
   const commit = useLiveQuery(async () => {
     const name = player?.name?.trim().toLowerCase();
     if (!name || !tid) return null;
@@ -780,6 +782,7 @@ export function PlayerStatsPage() {
   }, [stats, player?.position, pid]);
   const overviewGames = useMemo(() => lastGames(byGameRows, matches), [byGameRows, matches]);
   const navigate = useNavigate();
+  const [photoOpen, setPhotoOpen] = useState(false);
   const openMatch = (matchId) => matchId && navigate(`/matches/${matchId}/summary`);
   const overviewHighs = useMemo(() => seasonHighs(byGameRows), [byGameRows]);
 
@@ -833,11 +836,14 @@ export function PlayerStatsPage() {
       <PlayerHero
         player={player}
         teamName={team?.name}
+        schoolName={school?.name}
         seasonLabel={season?.year}
         commit={commit}
         keyStats={heroStats}
         graduated={isSeniorYear(player.year) && player.is_active === false && !player.removed}
+        onEditPhoto={() => setPhotoOpen(true)}
       />
+      {photoOpen && <PlayerPhotoEditor player={player} onClose={() => setPhotoOpen(false)} />}
 
       <TabBar
         tabs={[
