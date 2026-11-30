@@ -20,7 +20,9 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { SwipeableMatchCard } from '../components/ui/SwipeableMatchCard';
 import { PostSeasonModal } from '../components/shared/PostSeasonModal';
-import { applyInferredSeasonFinish, snapshotSeasonRoster, allTimeRank } from '../utils/seasonUtils';
+import { SeasonInfoCard } from '../components/shared/SeasonInfoCard';
+import { useAllTimeRanks, allTimeLabel } from '../hooks/useAllTimeRanks';
+import { applyInferredSeasonFinish, snapshotSeasonRoster } from '../utils/seasonUtils';
 import { useOurSeed } from '../hooks/useOurSeed';
 import { ScheduleImportModal } from '../components/match/ScheduleImportModal';
 import { usePlan } from '../hooks/usePlan';
@@ -132,43 +134,7 @@ export function SeasonDetailPage() {
     };
   }, [id]);
 
-  // "#N All Time" tags: where this season's leaders and team totals sit on the
-  // Records page's own Season / Team Season top-10 lists (same as the dashboard).
-  const [allTimeRanks, setAllTimeRanks] = useState(null);
-  useEffect(() => {
-    if (!seasonStats?.teamId) return undefined;
-    let cancelled = false;
-    (async () => {
-      try {
-        const season = await db.seasons.get(id);
-        const { computeLeaderboards } = await import('./RecordsPage');
-        const [playerBoards, teamBoards] = await Promise.all([
-          computeLeaderboards('season', seasonStats.teamId),
-          computeLeaderboards('team_season', seasonStats.teamId),
-        ]);
-        const thisYear = (r) => String(r.year) === String(season?.year);
-        const playerRank = (statKey, leader) =>
-          leader?.id ? allTimeRank(playerBoards[statKey], r => thisYear(r) && r.player_id === leader.id) : null;
-        const L = seasonStats.leaders;
-        if (cancelled) return;
-        setAllTimeRanks({
-          players: {
-            kills: playerRank('k', L.kills), aces: playerRank('ace', L.aces), blocks: playerRank('blk', L.blocks),
-            digs: playerRank('dig', L.digs), assists: playerRank('ast', L.assists),
-          },
-          team: Object.fromEntries(
-            ['k', 'ace', 'blk', 'dig', 'ast', 'hit_pct', 'si_pct', 'ace_pct'].map(k => [k, allTimeRank(teamBoards[k], thisYear)])
-          ),
-        });
-      } catch {
-        if (!cancelled) setAllTimeRanks(null); // no tags is better than a broken page
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [seasonStats, id]);
-  const allTimeLabel = (rank) => rank != null && (
-    <span className="text-[8px] font-bold leading-tight text-amber-400 text-center">#{rank} All Time</span>
-  );
+  const allTimeRanks = useAllTimeRanks(id, seasonStats);
 
   // Schedule-game modal state (must be before early return)
   const [confirmDelete, setConfirmDelete] = useState(null);
@@ -226,10 +192,6 @@ export function SeasonDetailPage() {
   );
   const { season, team, matches, playerNames, playerJerseys } = data;
 
-  const classification = season.classification ?? null;
-  const classRank      = historyEntry?.class_rank   ?? null;
-  const stateRank      = historyEntry?.state_rank    ?? null;
-  const nationalRank   = historyEntry?.national_rank ?? null;
 
   async function handleMaxPreps(e, matchId) {
     e.stopPropagation();
@@ -391,117 +353,14 @@ export function SeasonDetailPage() {
   const completedNonExhib = matches.filter(
     (m) => m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition'
   );
-  const wins   = completedNonExhib.filter((m) => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)).length;
-  const losses = completedNonExhib.filter((m) => (m.our_sets_won ?? 0) < (m.opp_sets_won ?? 0)).length;
 
-  function splitRecord(arr) {
-    const w = arr.filter((m) => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)).length;
-    const l = arr.filter((m) => (m.our_sets_won ?? 0) < (m.opp_sets_won ?? 0)).length;
-    return { w, l, any: w + l > 0 };
-  }
-  const homeRec    = splitRecord(completedNonExhib.filter((m) => m.location === 'home'));
-  const awayRec    = splitRecord(completedNonExhib.filter((m) => m.location === 'away'));
-  const neutRec    = splitRecord(completedNonExhib.filter((m) => m.location === 'neutral'));
-  const confRec    = splitRecord(completedNonExhib.filter((m) => m.conference === 'conference'));
-  const tourneyRec = splitRecord(completedNonExhib.filter((m) => m.match_type === 'tourney'));
-  const last5      = completedNonExhib.slice(0, 5);
 
   return (
     <div>
       <PageHeader title={season.name ?? String(season.year)} backTo="/seasons" />
 
       <div className="p-4 md:p-6 space-y-4">
-        {/* Season info card — same layout as the dashboard's season box, without its animations */}
-        {(() => {
-          const setsW = completedNonExhib.reduce((a, m) => a + (m.our_sets_won ?? 0), 0);
-          const setsL = completedNonExhib.reduce((a, m) => a + (m.opp_sets_won ?? 0), 0);
-          const winPct = completedNonExhib.length ? wins / completedNonExhib.length : null;
-          const last5W = last5.filter((m) => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)).length;
-          const ranks = [
-            { label: classification ? `CLASS ${classification}` : 'CLASS', cur: classRank },
-            { label: team.state ?? 'STATE', cur: stateRank },
-            { label: 'NATIONAL', cur: nationalRank },
-          ].filter((r) => r.cur != null && r.cur !== '');
-          const doneCount = matches.filter((m) => m.status === MATCH_STATUS.COMPLETE).length;
-          const rec = (r, label) => (
-            <span className="text-white font-semibold">
-              {r.w}–{r.l} <span className="text-orange-500">{label}</span>
-            </span>
-          );
-          const dot = <span className="text-blue-400 font-black">·</span>;
-          return (
-            <div className="bg-surface rounded-xl overflow-hidden">
-              {/* Header: team · season, then rankings */}
-              <div className="px-4 py-2 border-b border-slate-700/60 text-center">
-                <div className="flex items-center justify-center gap-2 flex-wrap">
-                  <span className="text-[17.5px] font-black tracking-widest text-white uppercase" style={{ fontFamily: "'Orbitron', sans-serif" }}>
-                    {team?.name ?? '—'}
-                  </span>
-                  <span className="text-white font-black text-xl">·</span>
-                  <span className="text-[15px] text-white font-semibold uppercase">{season.name ?? season.year}</span>
-                </div>
-                {ranks.length > 0 ? (
-                  <div className="mt-0.5 flex items-center justify-center flex-wrap gap-x-2">
-                    {ranks.map((r, idx) => (
-                      <span key={r.label} className="flex items-center">
-                        {idx > 0 && <span className="text-slate-600 mr-2">·</span>}
-                        <span className="text-[15px] font-black text-amber-400 tracking-wide">{r.label}: #{r.cur}</span>
-                      </span>
-                    ))}
-                  </div>
-                ) : classification ? (
-                  <div className="mt-0.5 text-[15px] font-black text-amber-400 tracking-wide">CLASS {classification}</div>
-                ) : null}
-              </div>
-
-              {/* W / L numbers */}
-              <div className="grid grid-cols-2 divide-x divide-slate-700/60">
-                <div className="py-5 text-center">
-                  <div className="text-[72px] font-black text-emerald-400 tabular-nums leading-none tracking-[0.15em]" style={{ fontFamily: "'Orbitron', sans-serif" }}>{wins}</div>
-                  <div className="text-[15px] font-black tracking-[0.2em] text-emerald-700 mt-2">WINS</div>
-                </div>
-                <div className="py-5 text-center">
-                  <div className="text-[72px] font-black text-red-400 tabular-nums leading-none tracking-[0.15em]" style={{ fontFamily: "'Orbitron', sans-serif" }}>{losses}</div>
-                  <div className="text-[15px] font-black tracking-[0.2em] text-red-800 mt-2">LOSSES</div>
-                </div>
-              </div>
-
-              {/* Sets row */}
-              <div className="px-4 py-2 border-t border-slate-700/60 flex flex-col items-center justify-center gap-0.5 text-xs">
-                <span className="font-black tracking-[0.2em] text-white">SETS</span>
-                <span className="font-black tabular-nums tracking-[0.15em]">
-                  <span className="text-emerald-400">{setsW}</span>
-                  <span className="text-slate-400">–</span>
-                  <span className="text-red-400">{setsL}</span>
-                </span>
-              </div>
-
-              {/* Record splits */}
-              <div className="px-4 py-2.5 border-t border-slate-700/60 flex items-center justify-center gap-3 flex-wrap text-xs">
-                <span className="font-black text-primary">{fmtPct(winPct)} MATCH WIN</span>
-                {dot}{rec(homeRec, 'HOME')}
-                {dot}{rec(awayRec, 'AWAY')}
-                {dot}{rec(neutRec, 'NEUT')}
-                {dot}{rec(confRec, 'CONF')}
-                {dot}{rec(tourneyRec, 'TOURN')}
-                {dot}{rec({ w: last5W, l: last5.length - last5W }, `LAST ${last5.length || 5}`)}
-              </div>
-
-              {/* Season progress (static) */}
-              {season.status !== 'ended' && matches.length > 0 && (
-                <div className="px-4 pt-2 pb-3 border-t border-slate-700/60">
-                  <div className="flex justify-between text-[10px] font-bold tracking-[0.15em] text-white mb-1.5">
-                    <span>SEASON PROGRESS · {Math.round((doneCount / matches.length) * 100)}%</span>
-                    <span>{doneCount} / {matches.length}</span>
-                  </div>
-                  <div className="h-1.5 bg-slate-700 rounded-full overflow-hidden">
-                    <div className="h-full bg-primary rounded-full" style={{ width: `${(doneCount / matches.length) * 100}%` }} />
-                  </div>
-                </div>
-              )}
-            </div>
-          );
-        })()}
+        <SeasonInfoCard season={season} team={team} matches={matches} historyEntry={historyEntry} />
 
         {/* Season Leaders + Team stat boxes */}
         {seasonStats && (() => {

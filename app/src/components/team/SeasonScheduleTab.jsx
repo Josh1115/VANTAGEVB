@@ -18,6 +18,8 @@ import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { getMaxPrepsTeamId, maxPrepsProblems } from '../../utils/maxPreps';
 import { SwipeableMatchCard } from '../ui/SwipeableMatchCard';
 import { PostSeasonModal } from '../shared/PostSeasonModal';
+import { SeasonInfoCard } from '../shared/SeasonInfoCard';
+import { useAllTimeRanks, allTimeLabel } from '../../hooks/useAllTimeRanks';
 import { applyInferredSeasonFinish, snapshotSeasonRoster, nextPlayoffRound } from '../../utils/seasonUtils';
 import { useOurSeed } from '../../hooks/useOurSeed';
 import { PlayoffRoundPicker } from '../shared/PlayoffRoundPicker';
@@ -114,6 +116,7 @@ export function SeasonScheduleTab({ seasonId }) {
       },
     };
   }, [seasonId]);
+  const allTimeRanks = useAllTimeRanks(seasonId, seasonStats);
 
   const [confirmDelete,    setConfirmDelete]    = useState(null);
   const [confirmEndSeason, setConfirmEndSeason] = useState(false);
@@ -142,11 +145,6 @@ export function SeasonScheduleTab({ seasonId }) {
   if (!data) return null;
   const { season, matches, playerNames, playerJerseys } = data;
 
-  const classification = season.classification ?? null;
-  const classRank      = historyEntry?.class_rank   ?? null;
-  const stateRank      = historyEntry?.state_rank    ?? null;
-  const nationalRank   = historyEntry?.national_rank ?? null;
-  const hasRankings    = classification || classRank != null || stateRank != null || nationalRank != null;
 
   // Same pre-download check as the match summary: this team's MaxPreps ID +
   // every player in the file has a jersey number.
@@ -308,106 +306,12 @@ export function SeasonScheduleTab({ seasonId }) {
   const completedNonExhib = matches.filter(
     m => m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition'
   );
-  const wins   = completedNonExhib.filter(m => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)).length;
-  const losses = completedNonExhib.filter(m => (m.our_sets_won ?? 0) < (m.opp_sets_won ?? 0)).length;
 
-  function splitRecord(arr) {
-    const w = arr.filter(m => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)).length;
-    const l = arr.filter(m => (m.our_sets_won ?? 0) < (m.opp_sets_won ?? 0)).length;
-    return { w, l, any: w + l > 0 };
-  }
-  const homeRec    = splitRecord(completedNonExhib.filter(m => m.location === 'home'));
-  const awayRec    = splitRecord(completedNonExhib.filter(m => m.location === 'away'));
-  const neutRec    = splitRecord(completedNonExhib.filter(m => m.location === 'neutral'));
-  const confRec    = splitRecord(completedNonExhib.filter(m => m.conference === 'conference'));
-  const tourneyRec = splitRecord(completedNonExhib.filter(m => m.match_type === 'tourney'));
-  const last5      = completedNonExhib.slice(0, 5);
 
   return (
     <div className="p-4 md:p-6 space-y-4">
 
-      {/* Record / rankings card */}
-      <div className="bg-surface rounded-xl px-4 py-3">
-        <div className="flex flex-col items-center gap-2">
-          {completedNonExhib.length > 0 && (
-            <div className="text-center">
-              <div className="text-xs text-slate-400">W–L</div>
-              <div className="font-mono font-bold text-lg">{wins}–{losses}</div>
-            </div>
-          )}
-
-          {hasRankings && (
-            <div className="flex flex-wrap gap-x-4 gap-y-1 items-center justify-center">
-              {classification && (
-                <span className="text-sm font-bold text-slate-200">
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500 mr-1">Class</span>
-                  {classification}{classRank ? ` #${classRank}` : ''}
-                </span>
-              )}
-              {stateRank != null && (
-                <span className="text-sm font-bold text-slate-200">
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500 mr-1">State</span>
-                  #{stateRank}
-                </span>
-              )}
-              {nationalRank != null && (
-                <span className="text-sm font-bold text-slate-200">
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500 mr-1">Natl</span>
-                  #{nationalRank}
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-
-        {completedNonExhib.length > 0 && (
-          <div className="mt-2 pt-2 border-t border-slate-700/60 flex flex-wrap gap-x-4 gap-y-1.5 items-center justify-center">
-            {homeRec.any && (
-              <span className="text-xs font-semibold text-slate-300">
-                <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500 mr-1">Home</span>
-                {homeRec.w}–{homeRec.l}
-              </span>
-            )}
-            {awayRec.any && (
-              <span className="text-xs font-semibold text-slate-300">
-                <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500 mr-1">Away</span>
-                {awayRec.w}–{awayRec.l}
-              </span>
-            )}
-            {neutRec.any && (
-              <span className="text-xs font-semibold text-slate-300">
-                <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500 mr-1">Neut</span>
-                {neutRec.w}–{neutRec.l}
-              </span>
-            )}
-            {confRec.any && (
-              <span className="text-xs font-semibold text-slate-300">
-                <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500 mr-1">Conf</span>
-                {confRec.w}–{confRec.l}
-              </span>
-            )}
-            {tourneyRec.any && (
-              <span className="text-xs font-semibold text-slate-300">
-                <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500 mr-1">Tourn</span>
-                {tourneyRec.w}–{tourneyRec.l}
-              </span>
-            )}
-            {last5.length > 0 && (
-              <span className="flex items-center gap-1">
-                <span className="text-[10px] font-bold uppercase tracking-wide text-slate-500 mr-0.5">L5</span>
-                {last5.map((m, i) => {
-                  const won = (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0);
-                  return (
-                    <span key={i} className={`text-[10px] font-black px-1 py-0.5 rounded ${won ? 'bg-emerald-900/60 text-emerald-400' : 'bg-red-900/60 text-red-400'}`}>
-                      {won ? 'W' : 'L'}
-                    </span>
-                  );
-                })}
-              </span>
-            )}
-          </div>
-        )}
-      </div>
+      <SeasonInfoCard season={season} matches={matches} historyEntry={historyEntry} />
 
       {/* Season Leaders + Team Totals */}
       {seasonStats && (() => {
@@ -423,6 +327,27 @@ export function SeasonScheduleTab({ seasonId }) {
         const mc = completedNonExhib.length;
         return (
           <div className="space-y-2">
+            {(seasonStats.team.hit_pct != null || seasonStats.team.si_pct != null || seasonStats.team.ace_pct != null) && (
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { label: 'SRV%', val: fmtPct(seasonStats.team.si_pct),      stat: 'si_pct'  },
+                  { label: 'ACE%', val: fmtPct(seasonStats.team.ace_pct),     stat: 'ace_pct' },
+                  { label: 'HIT%', val: fmtHitting(seasonStats.team.hit_pct), stat: 'hit_pct' },
+                ].map(({ label, val, stat }) => (
+                  <button
+                    key={label}
+                    onClick={() => navigate(`/seasons/${seasonId}/team?stat=${stat}`)}
+                    className="bg-surface rounded-xl p-3 text-center active:scale-95 transition-transform"
+                  >
+                    <div className="text-xs font-black uppercase tracking-wider text-white">{label}</div>
+                    <div className="text-2xl font-black text-primary tabular-nums mt-0.5">{val}</div>
+                    {allTimeRanks?.team?.[stat] != null && (
+                      <div className="leading-none mt-0.5">{allTimeLabel(allTimeRanks.team[stat])}</div>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white px-0.5">Season Leaders</p>
             <div className="grid grid-cols-7 gap-2">
               {STATS.map(({ label, leaderKey, navKey, fmt }) => {
@@ -439,6 +364,7 @@ export function SeasonScheduleTab({ seasonId }) {
                       <>
                         <span className="text-xl font-black text-primary tabular-nums leading-none">{fmt ? fmt(leader.val) : leader.val}</span>
                         <span className="text-[10px] font-semibold text-slate-300 leading-tight text-center break-words w-full">{leader.name}</span>
+                        {allTimeLabel(allTimeRanks?.players?.[leaderKey])}
                       </>
                     ) : (
                       <span className="text-xl font-black text-slate-600 leading-none">—</span>
@@ -471,29 +397,12 @@ export function SeasonScheduleTab({ seasonId }) {
                         {fmtPM}<span className="text-white">/M</span>
                       </span>
                     )}
+                    {allTimeLabel(allTimeRanks?.team?.[ttKey])}
                   </button>
                 );
               })}
             </div>
 
-            {(seasonStats.team.hit_pct != null || seasonStats.team.si_pct != null || seasonStats.team.ace_pct != null) && (
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { label: 'HIT%', val: fmtHitting(seasonStats.team.hit_pct), stat: 'hit_pct' },
-                  { label: 'SRV%', val: fmtPct(seasonStats.team.si_pct),      stat: 'si_pct'  },
-                  { label: 'ACE%', val: fmtPct(seasonStats.team.ace_pct),     stat: 'ace_pct' },
-                ].map(({ label, val, stat }) => (
-                  <button
-                    key={label}
-                    onClick={() => navigate(`/seasons/${seasonId}/team?stat=${stat}`)}
-                    className="bg-surface rounded-xl p-3 text-center active:scale-95 transition-transform"
-                  >
-                    <div className="text-[10px] font-black uppercase tracking-wider text-white">{label}</div>
-                    <div className="text-xl font-black text-primary tabular-nums mt-0.5">{val}</div>
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
         );
       })()}
