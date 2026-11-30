@@ -3,8 +3,6 @@ import { CollegeLogo } from '../components/shared/CollegeLogo';
 import { loadColleges, searchColleges, findCollege, imageFileToLogoDataUrl } from '../utils/collegeLogos';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, ReferenceLine } from 'recharts';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { db } from '../db/schema';
 import { COLLEGE_DIVISIONS, MATCH_STATUS, SCHOOL_YEAR_CLS } from '../constants';
 import { STORAGE_KEYS, getIntStorage, getStorageItem } from '../utils/storage';
@@ -18,7 +16,6 @@ import { PostSeasonModal } from '../components/shared/PostSeasonModal';
 import { applyInferredSeasonFinish, snapshotSeasonRoster, prunedPlayoffRounds, seasonTitles, withPlayoffSetScores, readSetScores, resolveSeasonFinish, seasonPlayoffRounds, seasonRecordPills, furthestPlayoffRank } from '../utils/seasonUtils';
 import { PlayoffRoundsList, SetScoresInput } from '../components/shared/PlayoffSetScores';
 import { recordsForYear } from '../utils/seasonRecords';
-import { exportSectionedCSV } from '../stats/export';
 import { exportTeamLabel, exportHint, exportFilename } from '../utils/exportLabel';
 import { gamesFromRecord } from '../utils/gamesFromRecord';
 import { HistorySection } from '../components/history/HistorySection';
@@ -1983,6 +1980,7 @@ export function HistoryPage() {
   const exportNote  = exportHint(gender, genderTeams, 'history');
 
   async function exportHistoryCSV() {
+    const { exportSectionedCSV } = await import('../stats/export');
     if (!teamId || exportingCsv) return;
     setExportingCsv(true);
     try {
@@ -2035,7 +2033,9 @@ export function HistoryPage() {
   }
 
   // ── PDF export (item 14) ──────────────────────────────────────────────────
-  function exportHistoryPDF() {
+  // PDF libraries load only when the button is tapped.
+  async function exportHistoryPDF() {
+    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
     const name = orgName || 'Program';
     const genderLabel = currentTeam?.gender === 'F' ? 'Girls' : currentTeam?.gender === 'M' ? 'Boys' : '';

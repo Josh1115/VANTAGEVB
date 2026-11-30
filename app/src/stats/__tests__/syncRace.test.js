@@ -3,8 +3,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const mem = {};
 globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
 
+const snaps = [];
 const table = () => ({ toArray: async () => [], count: async () => 1, toCollection: () => ({ toArray: async () => [] }) });
-vi.mock('../../db/schema', () => ({ db: new Proxy({}, { get: (_, k) => (k === 'tables' ? [] : table()) }) }));
+const autoBackups = {
+  add: async (r) => { snaps.push({ ...r, id: snaps.length + 1 }); },
+  orderBy: () => ({ toArray: async () => [...snaps] }),
+  bulkDelete: async (ids) => { for (const id of ids) snaps.splice(snaps.findIndex((b) => b.id === id), 1); },
+};
+vi.mock('../../db/schema', () => ({ db: new Proxy({}, { get: (_, k) => (k === 'tables' ? [] : k === 'auto_backups' ? autoBackups : table()) }) }));
 vi.mock('../../utils/supabase', () => ({ supabase: {} }));
 vi.mock('../merge', () => ({
   parseMergePreviewFromData: vi.fn(async () => ({ valid: true, conflicts: [] })),
@@ -16,7 +22,7 @@ vi.mock('../merge', () => ({
 }));
 vi.mock('../queries', () => ({ cascadeDeleteMatchRow: vi.fn() }));
 
-const { syncWithCloud, SYNC_RACE_MESSAGE } = await import('../backup');
+const { syncWithCloud, SYNC_RACE_MESSAGE, saveLocalSnapshot } = await import('../backup');
 const { executeMerge } = await import('../merge');
 
 // Fake Supabase `backups` table holding one row; `bumpOnRead` simulates another
@@ -80,5 +86,21 @@ describe('syncWithCloud optimistic lock', () => {
     const { client, state } = fakeSupabase({ row: null });
     await syncWithCloud(client, session);
     expect(state.writes).toEqual(['insert']);
+  });
+});
+
+describe('safety snapshot before sync', () => {
+  it('takes a BEFORE SYNC copy once per sync, even when retrying', async () => {
+    snaps.length = 0;
+    const { client } = fakeSupabase({ row: { payload: { a: 1 }, created_at: 't1' }, bumpOnRead: 1 });
+    await syncWithCloud(client, session);
+    expect(snaps.map((b) => b.label)).toEqual(['before_sync']);
+  });
+  it('keeps only the newest 2 safety copies and never prunes match-end saves for them', async () => {
+    snaps.length = 0;
+    for (let i = 0; i < 5; i++) await saveLocalSnapshot('match_end');
+    for (let i = 0; i < 4; i++) await saveLocalSnapshot('before_sync');
+    expect(snaps.filter((b) => b.label === 'match_end')).toHaveLength(5);
+    expect(snaps.filter((b) => b.label === 'before_sync')).toHaveLength(2);
   });
 });

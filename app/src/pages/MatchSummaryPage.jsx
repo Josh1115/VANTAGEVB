@@ -12,7 +12,8 @@ import { computeMatchStats,
          aggregateXKTeamStats, computeWinCorrelation, pickMetricVal,
          computeTimeoutEffectiveness } from '../stats/engine';
 import { getRalliesForMatch, getRalliesForMatches, findOrCreateOpponent } from '../stats/queries';
-import { exportMatchCSV, exportMaxPrepsCSV, maxPrepsFilename, exportBoxScorePDF, boxScoreFilename, addPageHeader } from '../stats/export';
+// Export code (PDF/CSV libraries) loads only when a download is tapped.
+const loadExport = () => import('../stats/export');
 import { fmtHitting, fmtPassRating, fmtPct, fmtCount, fmtDate } from '../stats/formatters';
 import { ROTATION_COLS, ROTATION_STAT_KEYS, withMinMax, SERVING_COLS, TAB_COLUMNS, ISOOS_COLS, ISOOS_STAT_KEYS, TRANS_COLS, TRANS_STAT_KEYS, RUN_COLS, RUN_STAT_KEYS } from '../stats/columns';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -1416,6 +1417,7 @@ export function MatchSummaryPage() {
     try {
       const html2canvas = html2canvasRef.current ?? (await import('html2canvas')).default;
       const { jsPDF } = await import('jspdf');
+      const { addPageHeader } = await loadExport();
       const PAGE_WIDTH = 210; // mm, A4 width
       const MARGIN = 8;
       const HEADER_H = 30;
@@ -1456,13 +1458,15 @@ export function MatchSummaryPage() {
     }
   }
 
-  function handleCSV() {
+  async function handleCSV() {
+    const { exportMatchCSV } = await loadExport();
     if (!stats) return;
     exportMatchCSV(stats.players, playerNames, `match-${id}-stats.csv`);
   }
 
   const maxPrepsIdRef = useRef('');
-  function downloadMaxPreps() {
+  async function downloadMaxPreps() {
+    const { exportMaxPrepsCSV, maxPrepsFilename } = await loadExport();
     exportMaxPrepsCSV(stats.players, playerNames, playerJerseys, stats.setsPlayed, maxPrepsIdRef.current, maxPrepsFilename(match));
   }
 
@@ -1484,6 +1488,7 @@ export function MatchSummaryPage() {
   // Media-ready one-page box score PDF: active roster (by jersey #) + team totals,
   // always the full match regardless of any on-screen per-set filter.
   async function handleBoxScore() {
+    const { exportBoxScorePDF, boxScoreFilename } = await loadExport();
     if (!stats || !match) return;
     const roster = playerList
       .filter((p) => p.is_active)

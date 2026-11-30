@@ -16,7 +16,6 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { toTitleArr, ordinal, titlePriority } from '../utils/historyUtils';
 import { ChampionshipBannersSection } from '../components/shared/ChampionshipBanner';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
-import { exportRecordsCSV } from '../stats/export';
 import { exportTeamLabel, exportHint, exportFilename } from '../utils/exportLabel';
 
 const RECORD_STATS = [
@@ -1535,6 +1534,7 @@ export function RecordsPage() {
           boards: await computeLeaderboards(t.value, teamId),
         });
       }
+      const { exportRecordsCSV } = await import('../stats/export');
       exportRecordsCSV(sections, tourneyEntries ?? [], exportFilename('Records', orgName, currentTeam?.name));
     } catch (err) {
       console.error('Records export failed', err);

@@ -328,13 +328,14 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
           <div className="flex flex-col gap-1.5">
             {autoBackups.map((b) => {
               const isMatchEnd = b.label === 'match_end';
+              const safety = { before_sync: 'BEFORE SYNC', before_restore: 'BEFORE RESTORE' }[b.label];
               let dateStr = '';
               try { dateStr = new Date(b.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch { dateStr = '—'; }
               return (
                 <div key={b.id} className="flex items-center justify-between bg-bg rounded-lg px-3 py-2 border border-slate-700">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full shrink-0 ${isMatchEnd ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-slate-700 text-slate-400'}`}>
-                      {isMatchEnd ? 'MATCH END' : 'APP OPEN'}
+                    <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full shrink-0 ${isMatchEnd ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : safety ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-slate-700 text-slate-400'}`}>
+                      {isMatchEnd ? 'MATCH END' : safety ?? 'APP OPEN'}
                     </span>
                     <span className="text-[10px] text-slate-500 truncate">{dateStr}</span>
                   </div>

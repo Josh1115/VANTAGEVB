@@ -7,7 +7,6 @@ import OpponentSuggestions, { OPPONENT_LIST_ID } from '../shared/OpponentSuggest
 import { MATCH_STATUS } from '../../constants';
 import { fmtDate, fmtHitting, fmtPct } from '../../stats/formatters';
 import { computeMatchStats, computeTeamStats, computePlayerStats } from '../../stats/engine';
-import { exportMaxPrepsCSV, maxPrepsFilename } from '../../stats/export';
 import { STORAGE_KEYS, getPlayoffLabel } from '../../utils/storage';
 import { matchDateISO } from '../../utils/matchDate';
 import { deleteMatch } from '../../stats/queries';
@@ -153,7 +152,11 @@ export function SeasonScheduleTab({ seasonId }) {
     const uuid = getMaxPrepsTeamId(data.team);
     const stats = await computeMatchStats(matchId);
     const match = matches.find((m) => m.id === matchId);
-    const download = () => exportMaxPrepsCSV(stats.players, playerNames, playerJerseys, stats.setsPlayed, uuid, maxPrepsFilename(match));
+    // Export code (PDF/CSV libraries) loads only when a download is tapped.
+    const download = async () => {
+      const { exportMaxPrepsCSV, maxPrepsFilename } = await import('../../stats/export');
+      exportMaxPrepsCSV(stats.players, playerNames, playerJerseys, stats.setsPlayed, uuid, maxPrepsFilename(match));
+    };
     const problems = maxPrepsProblems(uuid, Object.keys(stats.players), playerNames, playerJerseys);
     if (problems.length) { setMaxPrepsWarn({ message: `${problems.join(' ')} MaxPreps may reject this file.`, download }); return; }
     download();

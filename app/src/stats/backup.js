@@ -218,16 +218,36 @@ export async function exportBackup() {
 // ── Auto-save ─────────────────────────────────────────────────────────────────
 
 const MAX_AUTO_BACKUPS = 5;
+// Safety copies taken right before a cloud sync / restore changes local data.
+// Kept separately (newest 2) so frequent syncs never push out match-end saves.
+export const SAFETY_LABELS = ['before_sync', 'before_restore'];
+const MAX_SAFETY_BACKUPS = 2;
 
-export async function autoSaveBackup(label = 'auto', { session, teamsAllowed, matchLimit, isMaster } = {}) {
+// Local snapshot of the whole database into auto_backups, then prune.
+export async function saveLocalSnapshot(label) {
   const data = await collectBackupData();
   await db.auto_backups.add({ created_at: new Date().toISOString(), label, data });
-
   const all = await db.auto_backups.orderBy('created_at').toArray();
-  if (all.length > MAX_AUTO_BACKUPS) {
-    const toDelete = all.slice(0, all.length - MAX_AUTO_BACKUPS).map((b) => b.id);
-    await db.auto_backups.bulkDelete(toDelete);
+  const safety = all.filter((b) => SAFETY_LABELS.includes(b.label));
+  const regular = all.filter((b) => !SAFETY_LABELS.includes(b.label));
+  const toDelete = [
+    ...safety.slice(0, Math.max(0, safety.length - MAX_SAFETY_BACKUPS)),
+    ...regular.slice(0, Math.max(0, regular.length - MAX_AUTO_BACKUPS)),
+  ].map((b) => b.id);
+  if (toDelete.length) await db.auto_backups.bulkDelete(toDelete);
+}
+
+// Never let a failed safety copy (e.g. storage full) block the sync itself.
+async function safetySnapshot(label) {
+  try {
+    if ((await db.teams.count()) > 0) await saveLocalSnapshot(label);
+  } catch (e) {
+    console.warn(`[backup] ${label} snapshot failed`, e);
   }
+}
+
+export async function autoSaveBackup(label = 'auto', { session, teamsAllowed, matchLimit, isMaster } = {}) {
+  await saveLocalSnapshot(label);
 
   // Automatic sync is disabled while cloud sync is being diagnosed. The local
   // auto-backup above still runs; cloud sync now only happens on an explicit
@@ -368,6 +388,8 @@ export async function restoreFromCloud(supabase, { teamsAllowed = Infinity, matc
   const over = matchLimitOverage(payload, matchLimit);
   if (over) throw matchLimitError(over, matchLimit, 'restoring');
 
+  // Undo point: a local copy of this device's data before the cloud copy replaces it.
+  await safetySnapshot('before_restore');
   await applyBackupData(payload);
 
   // A cloud payload written by a device from before the placeholder-dedup fix
@@ -400,6 +422,10 @@ export async function syncWithCloud(supabase, session, { teamsAllowed = Infinity
     await restoreFromCloud(supabase, { session, teamsAllowed, matchLimit });
     return;
   }
+
+  // Undo point: a local copy before the cloud merge changes anything here
+  // (Settings → Auto-Saves → BEFORE SYNC).
+  await safetySnapshot('before_sync');
 
   // Pull → merge → upload, but the upload only lands if no other device
   // uploaded in between (otherwise it would erase that device's new data).
