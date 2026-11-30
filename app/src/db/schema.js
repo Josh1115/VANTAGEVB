@@ -1,6 +1,7 @@
 import Dexie from 'dexie';
 import { normalizeMatchDate } from '../utils/matchDate';
 import { repairServerPlayerIds } from '../stats/serverRepair';
+import { markContactsChanged } from './contactCacheMarks';
 
 function getDbName() {
   try {
@@ -61,6 +62,14 @@ db.version(26).stores({
   } catch (err) {
     console.warn('[VBStat] server_player_id repair (v26) skipped:', err);
   }
+});
+
+// v27: `contact_cache` — one saved copy of each finished match's taps, so pages
+// that add up whole seasons/careers read ~1 row per match instead of every tap.
+// Local only: never synced or backed up (backups use ALL_TABLES). See
+// stats/contactCache.js; the hooks below mark a match's copy out of date.
+db.version(27).stores({
+  contact_cache: 'match_id',
 });
 
 // v25: normalize match `date` to a timezone-proof calendar day.
@@ -573,6 +582,14 @@ for (const name of UID_TRACKED_TABLES) {
     return { updated_at: new Date().toISOString() };
   });
 }
+
+// Any change to a tap marks that match's saved copy out of date.
+db.contacts.hook('creating', (_key, obj) => { markContactsChanged(obj?.match_id); });
+db.contacts.hook('updating', (mods, _key, obj) => {
+  markContactsChanged(obj?.match_id);
+  if (mods && 'match_id' in mods) markContactsChanged(mods.match_id);
+});
+db.contacts.hook('deleting', (_key, obj) => { markContactsChanged(obj?.match_id); });
 
 // When another page/tab needs to upgrade the DB to a newer version, close
 // this connection immediately so the upgrade isn't blocked indefinitely.

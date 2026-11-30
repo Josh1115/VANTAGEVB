@@ -13,7 +13,7 @@ import { computeMatchStats, computeTeamStats, computePlayerStats } from '../stat
 import { STORAGE_KEYS, getPlayoffLabel } from '../utils/storage';
 import { getMaxPrepsTeamId, maxPrepsProblems } from '../utils/maxPreps';
 import { matchDateISO } from '../utils/matchDate';
-import { deleteMatch, deleteSeason } from '../stats/queries';
+import { deleteMatch, deleteSeason, getContactsForMatches } from '../stats/queries';
 import { DeleteSeasonDialog } from '../components/shared/DeleteSeasonDialog';
 import { clearMatchTombstone } from '../stats/merge';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -97,7 +97,7 @@ export function SeasonDetailPage() {
     if (!completedMatches.length) return null;
     const matchIds = completedMatches.map((m) => m.id);
     const [contacts, players] = await Promise.all([
-      db.contacts.where('match_id').anyOf(matchIds).toArray(),
+      getContactsForMatches(matchIds),
       db.players.where('team_id').equals(season.team_id).toArray(),
     ]);
     const nameMap = Object.fromEntries(players.map((p) => [p.id, p.name ?? `#${p.jersey_number}`]));

@@ -12,7 +12,7 @@ import { fmtDate, fmtHitting, fmtPct } from '../../stats/formatters';
 import { computeMatchStats, computeTeamStats, computePlayerStats } from '../../stats/engine';
 import { STORAGE_KEYS, getPlayoffLabel } from '../../utils/storage';
 import { matchDateISO } from '../../utils/matchDate';
-import { deleteMatch } from '../../stats/queries';
+import { deleteMatch, getContactsForMatches } from '../../stats/queries';
 import { clearMatchTombstone } from '../../stats/merge';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
@@ -92,7 +92,7 @@ export function SeasonScheduleTab({ seasonId }) {
     if (!completedMatches.length) return null;
     const matchIds = completedMatches.map(m => m.id);
     const [contacts, players] = await Promise.all([
-      db.contacts.where('match_id').anyOf(matchIds).toArray(),
+      getContactsForMatches(matchIds),
       db.players.where('team_id').equals(season.team_id).toArray(),
     ]);
     const nameMap = Object.fromEntries(players.map(p => [p.id, p.name ?? `#${p.jersey_number}`]));

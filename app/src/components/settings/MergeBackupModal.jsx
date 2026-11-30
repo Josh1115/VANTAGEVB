@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import { parseMergePreview, executeMerge } from '../../stats/merge';
+import { resetContactCache } from '../../stats/contactCache';
 import { usePlan } from '../../hooks/usePlan';
 
 function fmtDate(d) {
@@ -104,6 +105,7 @@ export function MergeBackupModal({ onClose, onSuccess }) {
     setPhase('executing');
     try {
       const res = await executeMerge(preview, decisions, { isMaster, matchLimit });
+      await resetContactCache();
       setResult(res);
       setPhase('done');
     } catch (err) {

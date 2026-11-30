@@ -10,7 +10,7 @@ import { fmtDate, fmtHitting, fmtPct } from '../stats/formatters';
 import { currentStreak, seasonOpener, sortByDateTime } from '../utils/seasonSummary';
 import { allTimeRank, resolveSeasonFinish, seasonTitles } from '../utils/seasonUtils';
 import { computePlayerStats, computeTeamStats } from '../stats/engine';
-import { deleteMatch } from '../stats/queries';
+import { deleteMatch, getContactsForMatches } from '../stats/queries';
 import { useUiStore, selectShowToast } from '../store/uiStore';
 import { useAuth } from '../contexts/AuthContext';
 import { usePlan } from '../hooks/usePlan';
@@ -796,7 +796,7 @@ export function HomePage() {
     const lastMatchId = matches[matches.length - 1].id;
     const matchIds = matches.map(m => m.id);
     const [contacts, players] = await Promise.all([
-      db.contacts.where('match_id').anyOf(matchIds).toArray(),
+      getContactsForMatches(matchIds),
       db.players.where('team_id').equals(defaultTeamId).toArray(),
     ]);
     const nameMap = Object.fromEntries(players.map(p => [p.id, p.name ?? `#${p.jersey_number}`]));

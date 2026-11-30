@@ -4,6 +4,7 @@ import { raiseTrialCreatedFloor } from '../utils/trialMatchCount';
 import { supabase } from '../utils/supabase';
 import { parseMergePreviewFromData, executeMerge, autoSyncDecision, tombstoneKeyForMatch, isMatchTombstoneOutdated, dedupeLocalMatches } from './merge';
 import { cascadeDeleteMatchRow } from './queries';
+import { resetContactCache } from './contactCache';
 import { TRIAL_MATCH_LIMIT, AUTO_SYNC_ENABLED } from '../constants';
 
 const BACKUP_VERSION = 1;
@@ -327,6 +328,7 @@ export async function importBackup(file, { teamsAllowed = Infinity, matchLimit =
   if (over) throw matchLimitError(over, matchLimit, 'importing');
 
   await applyBackupData(data);
+  await resetContactCache();
 }
 
 // ── Cloud sync ────────────────────────────────────────────────────────────────
@@ -391,6 +393,7 @@ export async function restoreFromCloud(supabase, { teamsAllowed = Infinity, matc
   // Undo point: a local copy of this device's data before the cloud copy replaces it.
   await safetySnapshot('before_restore');
   await applyBackupData(payload);
+  await resetContactCache();
 
   // A cloud payload written by a device from before the placeholder-dedup fix
   // can itself contain duplicate scheduled entries — clean them up on the way in.
@@ -460,6 +463,7 @@ async function syncOnce(supabase, session, user, { matchLimit, isMaster }) {
     const decisions = {};
     for (const c of preview.conflicts) decisions[c.importedId] = autoSyncDecision(c);
     await executeMerge(preview, decisions, { isMaster, matchLimit });
+    await resetContactCache();
   }
 
   // Collapse duplicate / left-over "scheduled" placeholder matches (e.g. the

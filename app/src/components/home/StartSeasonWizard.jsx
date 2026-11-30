@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
+import { getContactsForMatches } from '../../stats/queries';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { STORAGE_KEYS, setStorageItem, getIntStorage } from '../../utils/storage';
@@ -68,7 +69,7 @@ export function StartSeasonWizard({ onClose, onDone }) {
     if (team.latest) {
       const matchIds = (await db.matches.where('season_id').equals(team.latest.id).toArray()).map(m => m.id);
       if (matchIds.length) {
-        const contacts = await db.contacts.where('match_id').anyOf(matchIds).toArray();
+        const contacts = await getContactsForMatches(matchIds);
         statIds = new Set(contacts.map(c => c.player_id).filter(Boolean));
       }
     }

@@ -10,7 +10,7 @@ import { Badge } from '../components/ui/Badge';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Modal } from '../components/ui/Modal';
-import { deleteSeason } from '../stats/queries';
+import { deleteSeason, getContactsForMatches } from '../stats/queries';
 import { DeleteSeasonDialog } from '../components/shared/DeleteSeasonDialog';
 import { TabBar } from '../components/ui/Tab';
 import { RotationFormationEditor } from '../components/match/RotationFormationEditor';
@@ -260,7 +260,7 @@ export function TeamDetailPage() {
       rosterPlayers.forEach(add);
       if (matches.length) {
         const matchIds = matches.map(m => m.id);
-        const contacts = await db.contacts.where('match_id').anyOf(matchIds).toArray();
+        const contacts = await getContactsForMatches(matchIds);
         const contactIds = [...new Set(contacts.map(c => c.player_id).filter(Boolean))];
         const contactPlayers = await db.players.bulkGet(contactIds);
         contactPlayers.forEach(add);

@@ -61,10 +61,8 @@ export const getRalliesForMatch = async (matchId) => {
 
 // ── Multi-match queries (season / report view) ──────────────────────────────
 
-export const getContactsForMatches = (matchIds) =>
-  matchIds.length
-    ? db.contacts.where('match_id').anyOf(matchIds).toArray()
-    : Promise.resolve([]);
+// Saved per-match lists (stats/contactCache.js); same rows/order as anyOf().
+export { getContactsForMatches } from './contactCache';
 
 export const getMatchesForSeason = (seasonId) =>
   db.matches.where('season_id').equals(seasonId).toArray();

@@ -11,7 +11,7 @@ import { computeMatchStats,
          computePQ, computeSetWinProb, computeMatchWinProb,
          aggregateXKTeamStats, computeWinCorrelation, pickMetricVal,
          computeTimeoutEffectiveness } from '../stats/engine';
-import { getRalliesForMatch, getRalliesForMatches, findOrCreateOpponent } from '../stats/queries';
+import { getRalliesForMatch, getRalliesForMatches, findOrCreateOpponent, getContactsForMatches } from '../stats/queries';
 // Export code (PDF/CSV libraries) loads only when a download is tapped.
 const loadExport = () => import('../stats/export');
 import { fmtHitting, fmtPassRating, fmtPct, fmtCount, fmtDate } from '../stats/formatters';
@@ -862,7 +862,7 @@ export function MatchSummaryPage() {
       .toArray();
     if (!seasonMatches.length) return null;
     const matchIds = seasonMatches.map(m => m.id);
-    const contacts = await db.contacts.where('match_id').anyOf(matchIds).toArray();
+    const contacts = await getContactsForMatches(matchIds);
     if (!contacts.length) return null;
     const numSets = seasonMatches.reduce((s, m) => s + ((m.our_sets_won ?? 0) + (m.opp_sets_won ?? 0)), 0) || 1;
     const ts = computeTeamStats(contacts, numSets);
@@ -900,7 +900,7 @@ export function MatchSummaryPage() {
       .toArray();
     if (!seasonMatches.length) return null;
     const matchIds = seasonMatches.map(m => m.id);
-    const contacts = await db.contacts.where('match_id').anyOf(matchIds).toArray();
+    const contacts = await getContactsForMatches(matchIds);
     if (!contacts.length) return null;
     const season = await db.seasons.get(match.season_id);
     const posMap = {};
