@@ -28,7 +28,8 @@ export function PlayerHero({ player, teamName, schoolName, commit, snapshot = nu
 
   return (
     <section className="border-b border-slate-800">
-      <div className="relative overflow-hidden bg-gradient-to-br from-primary/45 via-slate-900 to-bg px-4 pt-5 pb-4">
+      {/* Height matches ESPN player headers (measured: 340px phone, 161px desktop incl. border); content centered. */}
+      <div className="relative overflow-hidden bg-gradient-to-br from-primary/45 via-slate-900 to-bg px-4 pt-5 pb-4 min-h-[339px] md:min-h-[160px] flex flex-col justify-center">
         {/* Faded background: school name, then the big jersey number, on the right */}
         {(school || (player?.jersey_number != null && player.jersey_number !== '')) && (
           <div ref={wmRef} aria-hidden="true" className="pointer-events-none select-none absolute inset-y-0 right-0 flex items-center gap-2 max-w-[78%]">
@@ -47,13 +48,16 @@ export function PlayerHero({ player, teamName, schoolName, commit, snapshot = nu
           </div>
         )}
         <div
-          className={`relative flex flex-col md:flex-row md:items-center gap-4 ${snapshot ? 'md:pr-[var(--wm-w)]' : ''}`}
+          // Scaled up by the same ratio the header grew to match ESPN (241→340px phone,
+          // 131→161px desktop). zoom (not transform) so the layout grows with it; the
+          // reserved space for the faded school name is divided back out (it isn't zoomed).
+          className={`relative flex flex-col md:flex-row md:items-center gap-4 [zoom:1.15] md:[zoom:1.23] ${snapshot ? 'md:pr-[calc(var(--wm-w)/1.23)]' : ''}`}
           style={snapshot ? { '--wm-w': `${wmWidth}px` } : undefined}
         >
           <div className="flex items-center gap-4 min-w-0">
             <PlayerAvatar player={player} initials={initials} onEdit={onEditPhoto} />
             <div className="min-w-0">
-              {first && <p className="text-sm font-semibold uppercase tracking-wider text-slate-300 truncate">{first}</p>}
+              {first && <p className="text-base font-semibold uppercase tracking-wider text-slate-300 truncate">{first}</p>}
               <h1 className="text-3xl font-black uppercase tracking-tight text-white leading-none truncate">
                 {last}
               </h1>

@@ -3,6 +3,7 @@ import { CollegeLogo } from '../shared/CollegeLogo';
 import { ordinal, bioParts } from '../../utils/playerProfile';
 import { fmtHitting } from '../../stats/formatters';
 import { useUiStore } from '../../store/uiStore';
+import { reportError } from '../../utils/errorReporting';
 
 // Instagram-portrait share card (540×675 drawn, saved at 2× = 1080×1350).
 // Rendered off-screen and turned into a PNG with html2canvas.
@@ -115,7 +116,14 @@ export function PlayerShareButton(props) {
     setBusy(true);
     try {
       const html2canvas = h2cRef.current ?? (await import('html2canvas')).default;
-      const canvas = await html2canvas(ref.current, { backgroundColor: '#020617', scale: 2, useCORS: true, logging: false });
+      const card = ref.current;
+      // Copy only the card (plus page styles), not the whole player page — other
+      // page content (charts, images) could break the copy, and it's faster.
+      const KEEP = new Set(['HEAD', 'STYLE', 'LINK', 'META', 'TITLE']);
+      const canvas = await html2canvas(card, {
+        backgroundColor: '#020617', scale: 2, useCORS: true, logging: false,
+        ignoreElements: (el) => !(KEEP.has(el.tagName) || el === card || el.contains(card) || card.contains(el)),
+      });
       const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
       if (!blob) throw new Error('no image');
       const name = `${String(props.player?.name ?? 'player').trim().replace(/\s+/g, '-').toLowerCase()}-vantage.png`;
@@ -132,7 +140,9 @@ export function PlayerShareButton(props) {
       }
     } catch (e) {
       console.error('Player share card failed:', e);
-      showToast('Could not make the player card. Try again.', 'error');
+      const why = String(e?.name && e.name !== 'Error' ? e.name : e?.message || e || '').slice(0, 60);
+      reportError({ message: `Share card: ${e?.message ?? e}`, stack: e?.stack, kind: 'share-card' });
+      showToast(`Could not make the player card${why ? ` (${why})` : ''}. Try again.`, 'error');
     } finally {
       setBusy(false);
     }
