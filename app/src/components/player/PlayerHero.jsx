@@ -92,6 +92,11 @@ export function PlayerHero({ player, teamName, schoolName, commit, snapshot = nu
                     <div className="text-[9px] font-bold uppercase tracking-wide text-slate-400">{st.label}</div>
                     <div className="mt-0.5 text-[1.35rem] font-black text-white tabular-nums leading-none">{st.value}</div>
                     <div className="mt-1 h-3 text-[9px] font-bold text-primary">{st.rank ? `${ordinal(st.rank)} on team` : ''}</div>
+                    {snapshot.stats.some((x) => x.change) && (
+                      <div className={`mt-0.5 h-3 text-[9px] font-bold tabular-nums whitespace-nowrap ${st.change?.up ? 'text-green-400' : 'text-red-400'}`}>
+                        {st.change ? `${st.change.up ? '▲' : '▼'} ${st.change.text}` : ''}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

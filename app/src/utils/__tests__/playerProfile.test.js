@@ -213,3 +213,24 @@ describe('splitGroups postseason', () => {
     expect(g.map(x => [x.label, x.ids])).toEqual([['Regular Season', [1, 2]], ['Postseason', [3]]]);
   });
 });
+
+import { statChange, seasonSnapshot } from '../playerProfile';
+describe('statChange vs last season', () => {
+  const K = { key: 'k', fmt: 'int' };
+  const HIT = { key: 'hit_pct', fmt: 'hit', min: { field: 'ta', value: 10 } };
+  it('counting stats compared per set', () => {
+    expect(statChange({ k: 40, sp: 10 }, { k: 60, sp: 20 }, K)).toEqual({ up: true, text: '+1.0/set' });
+    expect(statChange({ k: 20, sp: 10 }, { k: 60, sp: 20 }, K)).toEqual({ up: false, text: '-1.0/set' });
+  });
+  it('hit % format, min attempts, and no change hidden', () => {
+    expect(statChange({ hit_pct: 0.3, ta: 50, sp: 5 }, { hit_pct: 0.255, ta: 50, sp: 5 }, HIT)).toEqual({ up: true, text: '+.045' });
+    expect(statChange({ hit_pct: 0.3, ta: 5, sp: 5 }, { hit_pct: 0.2, ta: 50, sp: 5 }, HIT)).toBeNull();
+    expect(statChange({ k: 30, sp: 10 }, { k: 30, sp: 10 }, K)).toBeNull();
+  });
+  it('snapshot only compares to an earlier season and needs 6+ sets', () => {
+    const past = [{ year: 2025, row: { k: 50, sp: 25 } }, { year: 2026, row: { k: 30, sp: 10 } }];
+    const snap = (sp) => seasonSnapshot({ position: 'OH', pid: 1, current: { year: 2026, row: { k: 3 * sp, sp }, byId: null }, pastRows: past });
+    expect(snap(10).stats[0].change).toEqual({ up: true, text: '+1.0/set' });
+    expect(snap(5).stats[0].change).toBeNull();
+  });
+});

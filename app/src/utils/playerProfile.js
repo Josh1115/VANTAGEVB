@@ -321,6 +321,25 @@ const fmtSnap = (v, fmt) => {
 // pastRows = [{ year, row }] oldest→newest (career table input). When the
 // open season has no sets yet, falls back to the newest past season with
 // sets (no team ranks — teammates aren't loaded for it). null = nothing.
+// Change vs last season: { up, text } or null. Counting stats per set
+// ("+0.8/set"), HIT% as "+.045", PASS as "+0.15". Too small to show = null.
+export function statChange(cur, prev, stat) {
+  if (!cur || !prev || !qualifies(cur, stat) || !qualifies(prev, stat)) return null;
+  const rate = (r) => {
+    if (stat.fmt !== 'int') return statValue(r, stat);
+    const sp = r.sp ?? 0;
+    return sp > 0 ? (r[stat.key] ?? 0) / sp : null;
+  };
+  const a = rate(cur), b = rate(prev);
+  if (a == null || b == null) return null;
+  const d = a - b;
+  const digits = stat.fmt === 'hit' ? 3 : stat.fmt === 'dec2' ? 2 : 1;
+  const shown = Math.abs(d).toFixed(digits);
+  if (Number(shown) === 0) return null;
+  const num = stat.fmt === 'hit' ? shown.replace(/^0/, '') : shown;
+  return { up: d > 0, text: `${d > 0 ? '+' : '-'}${num}${stat.fmt === 'int' ? '/set' : ''}` };
+}
+
 export function seasonSnapshot({ position, pid, current, pastRows = [] }) {
   const stats = snapshotStatsFor(position);
   const has = (r) => (r?.sp ?? 0) > 0;
@@ -335,6 +354,11 @@ export function seasonSnapshot({ position, pid, current, pastRows = [] }) {
     `${src.row.sp} SETS`,
     src.record && (src.record.w || src.record.l) ? `TEAM ${src.record.w}-${src.record.l}` : null,
   ].filter(Boolean).join(' · ');
+  // Last season (newest earlier season with sets) for the ▲/▼ change line.
+  // Totals are compared per set so a half-finished season isn't always ▼.
+  const prev = !src.last && (src.row.sp ?? 0) >= 6
+    ? [...pastRows].reverse().find((r) => has(r.row) && Number(r.year) < Number(src.year))
+    : null;
   return {
     title: `${src.year ? `${src.year} ` : ''}Season Stats`,
     last: src.last,
@@ -343,6 +367,7 @@ export function seasonSnapshot({ position, pid, current, pastRows = [] }) {
       label: s.label,
       value: fmtSnap(statValue(src.row, s), s.fmt),
       rank: src.byId ? teamRank(src.byId, pid, s) : null,
+      change: prev ? statChange(src.row, prev.row, s) : null,
     })),
   };
 }
