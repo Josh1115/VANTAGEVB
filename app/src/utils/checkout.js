@@ -6,7 +6,14 @@
 // up. Read once a real session exists, then cleared.
 export const PENDING_PLAN_KEY = 'vantage_pending_plan';
 
-export async function startPlanCheckout(session, planKey) {
+// sessionStorage key: the plan end date before checkout, so the Upgrade page can
+// tell when the payment has landed even if the profile refreshed first.
+export const EXPIRY_BEFORE_CHECKOUT_KEY = 'vantage_expiry_before_checkout';
+
+export async function startPlanCheckout(session, planKey, expiresBefore) {
+  if (expiresBefore !== undefined) {
+    try { sessionStorage.setItem(EXPIRY_BEFORE_CHECKOUT_KEY, JSON.stringify(expiresBefore ?? null)); } catch { /* private mode */ }
+  }
   const res = await fetch(
     `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/create-checkout`,
     {

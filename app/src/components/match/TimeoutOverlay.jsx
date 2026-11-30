@@ -202,7 +202,7 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
       }
     }
     return data;
-  }, [committedRallies, format, serveSide]);
+  }, [committedRallies, format, serveSide, historicalPQ]);
 
   const currentWinProbs = useMemo(() => {
     const setsToWin = format === FORMAT.BEST_OF_5 ? 3 : 2;

@@ -5,7 +5,7 @@ import { supabase } from '../utils/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { PLAN_PRICES, PLAN_LABELS, usePlan } from '../hooks/usePlan';
 import { ALL_FEATURES } from '../utils/planLimits';
-import { startPlanCheckout } from '../utils/checkout';
+import { startPlanCheckout, EXPIRY_BEFORE_CHECKOUT_KEY } from '../utils/checkout';
 
 const PLANS = [
   { key: '1_team',      teams: 1,  highlight: false },
@@ -36,7 +36,10 @@ export function UpgradePage() {
     let attempts = 0;
     const MAX_ATTEMPTS = 10;
     // A renewal keeps the same plan name, so only a new end date proves the payment landed.
-    const expiryBefore = profile?.plan_expires_at ?? null;
+    // Saved at checkout start; the profile may already show the new date by now.
+    let saved;
+    try { saved = sessionStorage.getItem(EXPIRY_BEFORE_CHECKOUT_KEY); } catch { saved = null; }
+    const expiryBefore = saved != null ? JSON.parse(saved) : (profile?.plan_expires_at ?? null);
 
     async function checkPlan() {
       if (cancelled) return;
@@ -47,6 +50,7 @@ export function UpgradePage() {
         .single();
       const landed = data?.plan === successPlan && (data?.plan_expires_at ?? null) !== expiryBefore;
       if (landed || attempts >= MAX_ATTEMPTS) {
+        try { sessionStorage.removeItem(EXPIRY_BEFORE_CHECKOUT_KEY); } catch { /* ignore */ }
         if (!cancelled) refreshProfile();
       } else {
         attempts++;
@@ -63,7 +67,7 @@ export function UpgradePage() {
     setLoadingPlan(planKey);
     try {
       if (!session) throw new Error('Not signed in');
-      await startPlanCheckout(session, planKey);
+      await startPlanCheckout(session, planKey, profile?.plan_expires_at ?? null);
     } catch (err) {
       setError(err.message);
       setLoadingPlan(null);

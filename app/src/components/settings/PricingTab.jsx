@@ -76,7 +76,7 @@ export function PricingTab() {
   async function handlePlanCheckout(planKey) {
     setCheckoutPlan(planKey);
     try {
-      await startPlanCheckout(session, planKey);
+      await startPlanCheckout(session, planKey, profile?.plan_expires_at ?? null);
     } catch (e) {
       showToast(e.message ?? 'Checkout failed', 'error');
       setCheckoutPlan(null);

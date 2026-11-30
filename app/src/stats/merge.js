@@ -271,7 +271,6 @@ export async function parseMergePreviewFromData(data) {
   const exOrgById     = new Map(exOrgs.map(o    => [o.id, o]));
   const exTeamById    = new Map(exTeams.map(t   => [t.id, t]));
   const exSeasonById  = new Map(exSeasons.map(s => [s.id, s]));
-  const tombstoneSet  = new Set(exTombstones.map(t => `${t.type}::${t.key}`));
   const matchTombByKey = new Map(exTombstones.filter(t => t.type === 'match').map(t => [t.key, t]));
   const matchUidTombByKey = new Map(exTombstones.filter(t => t.type === 'match-uid').map(t => [t.key, t]));
 

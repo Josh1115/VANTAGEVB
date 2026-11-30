@@ -81,7 +81,7 @@ const MIGRATION_TABLES = [
 // Auto-merging that in is exactly how duplicates were getting created — so
 // leave it untouched instead; a coach who wants it can bring it in
 // deliberately via Merge from Backup, which shows a review screen first.
-async function migrateSharedDb(session) {
+async function migrateSharedDb() {
   try {
     if (localStorage.getItem(MIGRATED_KEY)) return;
 
@@ -266,7 +266,7 @@ export function AuthProvider({ children }) {
         setSession(initialSession);
         fetchProfile(initialSession.user.id);
         maybeStartPendingCheckout(initialSession);
-        Promise.all([migrateSharedDb(initialSession), backfillLiberoSwapPositions()]).then(() => autoSync(initialSession));
+        Promise.all([migrateSharedDb(), backfillLiberoSwapPositions()]).then(() => autoSync(initialSession));
       } else {
         setSession(null);
       }
@@ -305,7 +305,7 @@ export function AuthProvider({ children }) {
         fetchProfile(session.user.id);
         maybeStartPendingCheckout(session);
         if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
-          Promise.all([migrateSharedDb(session), backfillLiberoSwapPositions()]).then(() => autoSync(session));
+          Promise.all([migrateSharedDb(), backfillLiberoSwapPositions()]).then(() => autoSync(session));
         }
       } else {
         setProfile(null);
