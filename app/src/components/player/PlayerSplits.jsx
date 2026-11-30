@@ -1,7 +1,7 @@
 import { fmtHitting } from '../../stats/formatters';
 
 const COLS = [['mp', 'MP'], ['sp', 'SP'], ['k', 'K'], ['kps', 'K/S'], ['hit_pct', 'HIT%'], ['ace', 'ACE'], ['dig', 'DIG'], ['ast', 'AST'], ['blk', 'BLK']];
-const GROUP_TITLE = { Season: 'Overall', Recent: 'Overall', Location: 'Home / Away', Result: 'Wins / Losses', Rotation: 'By Rotation' };
+const GROUP_TITLE = { Season: 'Overall', Recent: 'Overall', Location: 'Home / Away', Result: 'Wins / Losses', Postseason: 'Regular Season / Postseason', Rotation: 'By Rotation' };
 const n = (v) => (v == null ? '—' : Number.isInteger(v) ? v : Math.round(v * 10) / 10);
 
 function cell(split, key) {

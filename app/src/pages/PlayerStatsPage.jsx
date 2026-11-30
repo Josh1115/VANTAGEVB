@@ -447,7 +447,7 @@ function buildByGameRows(trends, wpaByMatch = {}, pid) {
     const dateStr  = d ? `${d.getMonth() + 1}/${d.getDate()}` : '—';
     const opp      = m.opponentName || '—';
     const oppAbbr  = m.opponentAbbr || m.opponentName?.slice(0, 4).toUpperCase() || dateStr;
-    const wpaFields = { wpa: wpa?.wpa ?? null, wpa_pos: wpa?.wpa_pos ?? null, wpa_neg: wpa?.wpa_neg ?? null };
+    const wpaFields = { wpa: wpa?.wpa ?? null, wpa_pos: wpa?.wpa_pos ?? null, wpa_neg: wpa?.wpa_neg ?? null, playoff: m.matchType === 'ihsa-playoffs' };
     if (!row) return { _key: m.id, date: dateStr, opp, oppAbbr, si_pct: null, ace: null, se: null, k: null, ae: null, hit_pct: null, blks: null, dig: null, ast: null, ver: null, ...wpaFields };
     return { _key: m.id, date: dateStr, opp, oppAbbr, ...row, blks: (row.bs ?? 0) + (row.ba ?? 0), ...wpaFields };
   });
@@ -661,7 +661,7 @@ export function PlayerStatsPage() {
   }, [seasons]);
   const byGameSel = byGameSeason ?? season?.id;
   useEffect(() => {
-    if (mainTab !== 'bygame' || !seasonsWithGames || !season) return;
+    if ((mainTab !== 'bygame' && mainTab !== 'overview') || !seasonsWithGames || !season) return;
     // Load every season (not just the one shown) so career-high tags are right.
     const want = seasonsWithGames.map(s => s.id).filter(id => id !== season.id);
     const missing = want.filter(id => !(id in pastGameRows));
@@ -677,8 +677,15 @@ export function PlayerStatsPage() {
     .map(s => ({ season: s, rows: rowsForSeason(s.id) }));
   const byGameLoading = byGameGroups.some(g => g.rows === undefined);
   const byGameVisible = byGameGroups.filter(g => g.rows?.length);
-  const allGameGroups = (seasonsWithGames ?? []).map(s => ({ rows: rowsForSeason(s.id) }));
-  const highTags = allGameGroups.some(g => g.rows === undefined) ? {} : gameHighTags(allGameGroups);
+  const allGameGroups = (seasonsWithGames ?? []).map(s => ({ season: s, rows: rowsForSeason(s.id) }));
+  const allGamesLoaded = !allGameGroups.some(g => g.rows === undefined);
+  const highTags = allGamesLoaded ? gameHighTags(allGameGroups) : {};
+  // Overview "Career Highs": only when 2+ seasons have games (else same as Season Highs).
+  const careerHighs = allGamesLoaded && allGameGroups.filter(g => g.rows?.length).length > 1
+    ? seasonHighs(allGameGroups.flatMap(g => (g.rows ?? []).map(r => ({
+        ...r, date: g.season.year ? `${r.date}/${String(g.season.year).slice(-2)}` : r.date,
+      }))))
+    : [];
   // By Game column sort: null = date order. Tap stat: high→low, again: low→high, again: off.
   const [byGameSort, setByGameSort] = useState(null); // { key, dir: 'desc' | 'asc' }
   const tapByGameCol = (key) => {
@@ -883,7 +890,7 @@ export function PlayerStatsPage() {
         !stats?.playerRow ? (
           <EmptyState title="No stats yet" description="Record a match to see stats here." />
         ) : (
-          <PlayerOverview games={overviewGames} career={careerTable} highs={overviewHighs} feed={feed} onOpenTab={setMainTab} onOpenMatch={openMatch} />
+          <PlayerOverview games={overviewGames} career={careerTable} highs={overviewHighs} careerHighs={careerHighs} feed={feed} onOpenTab={setMainTab} onOpenMatch={openMatch} />
         )
       ) : mainTab === 'splits' ? (
         !stats?.playerRow ? (
@@ -989,7 +996,18 @@ export function PlayerStatsPage() {
                       <td colSpan={BY_GAME_COLS.length} className="px-2 py-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-white">{gs.year ? String(gs.year) : gs.name}</td>
                     </tr>
                   ),
-                  ...sortByGameRows(rows).map((row, i) => (
+                  ...sortByGameRows(rows).flatMap((row, i, list) => [
+                  !byGameSort && row.playoff && i > 0 && !list[i - 1].playoff && (
+                    <tr key={`post-${row._key}`}>
+                      <td colSpan={BY_GAME_COLS.length} className="px-2 py-1">
+                        <div className="flex items-center gap-2">
+                          <span className="flex-1 border-t-2 border-dotted border-slate-500" />
+                          <span className="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">Postseason</span>
+                          <span className="flex-1 border-t-2 border-dotted border-slate-500" />
+                        </div>
+                      </td>
+                    </tr>
+                  ),
                   <tr
                     key={row._key}
                     className={`border-b border-slate-800 ${i % 2 === 0 ? '' : 'bg-slate-900/40'}`}
@@ -1008,8 +1026,8 @@ export function PlayerStatsPage() {
                         </td>
                       );
                     })}
-                  </tr>
-                  )),
+                  </tr>,
+                  ]),
                 ])}
               </tbody>
             </table>

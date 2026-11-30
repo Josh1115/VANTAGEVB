@@ -10,7 +10,7 @@ const CAREER_COLS = [['sp', 'SP'], ['k', 'K'], ['kps', 'K/S'], ['hit_pct', 'HIT%
 const cell = (r, k) => (k === 'hit_pct' ? (r[k] == null ? '—' : fmtHitting(r[k])) : k === 'kps' ? (r[k] == null ? '—' : r[k].toFixed(1)) : n(r[k]));
 
 // Overview tab: recent matches, career by season, season highs, achievements.
-export function PlayerOverview({ games = [], career = null, highs = [], feed = [], onOpenTab, onOpenMatch }) {
+export function PlayerOverview({ games = [], career = null, highs = [], careerHighs = [], feed = [], onOpenTab, onOpenMatch }) {
   const [showAllFeed, setShowAllFeed] = useState(false);
   return (
     <div className="p-3 space-y-3">
@@ -80,11 +80,11 @@ export function PlayerOverview({ games = [], career = null, highs = [], feed = [
         </div>
       )}
 
-      {highs.length > 0 && (
-        <div className={box}>
-          <p className={`${head} mb-2`}>Season Highs</p>
+      {[['Season Highs', highs], ['Career Highs', careerHighs]].map(([title, list]) => list.length > 0 && (
+        <div key={title} className={box}>
+          <p className={`${head} mb-2`}>{title}</p>
           <ul className="divide-y divide-slate-800">
-            {highs.map((h) => (
+            {list.map((h) => (
               <li key={h.key}>
                 <button className="w-full flex items-center justify-between gap-2 py-1.5 text-left" onClick={() => onOpenMatch?.(h.matchId)}>
                   <span className="text-sm text-slate-300">{h.label}</span>
@@ -96,7 +96,7 @@ export function PlayerOverview({ games = [], career = null, highs = [], feed = [
             ))}
           </ul>
         </div>
-      )}
+      ))}
 
       {feed.length > 0 && (
         <div className={box}>

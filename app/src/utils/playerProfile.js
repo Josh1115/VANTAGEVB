@@ -170,6 +170,8 @@ export function splitGroups(matches) {
   const won = (m) => m.our_sets_won > m.opp_sets_won;
   const lost = (m) => m.opp_sets_won > m.our_sets_won;
   const sorted = [...(matches ?? [])].sort((a, b) => String(a.date ?? '').localeCompare(String(b.date ?? '')));
+  const isPost = (m) => m.match_type === 'ihsa-playoffs';
+  const playoffs = (matches ?? []).filter(isPost);
   return [
     { group: 'Season', label: 'Season', ids: (matches ?? []).map((m) => m.id) },
     { group: 'Recent', label: 'Last 5', ids: sorted.slice(-5).map((m) => m.id) },
@@ -178,6 +180,10 @@ export function splitGroups(matches) {
     { group: 'Location', label: 'Neutral', ids: (matches ?? []).filter((m) => m.location === 'neutral').map((m) => m.id) },
     { group: 'Result', label: 'Wins', ids: done.filter(won).map((m) => m.id) },
     { group: 'Result', label: 'Losses', ids: done.filter(lost).map((m) => m.id) },
+    ...(playoffs.length ? [
+      { group: 'Postseason', label: 'Regular Season', ids: (matches ?? []).filter((m) => !isPost(m)).map((m) => m.id) },
+      { group: 'Postseason', label: 'Postseason', ids: playoffs.map((m) => m.id) },
+    ] : []),
   ];
 }
 export function computeSplits(contacts, matches, pid, statsFor) {

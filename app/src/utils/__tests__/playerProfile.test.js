@@ -203,3 +203,13 @@ describe('gameHighTags', () => {
     expect(gameHighTags([{ rows: [{ _key: 1, k: 5 }, { _key: 2, k: 3 }] }])).toEqual({});
   });
 });
+
+import { splitGroups } from '../playerProfile';
+describe('splitGroups postseason', () => {
+  it('adds Regular Season / Postseason only when playoffs exist', () => {
+    const reg = [{ id: 1, match_type: 'reg-season' }, { id: 2, match_type: 'tourney' }];
+    expect(splitGroups(reg).some(g => g.group === 'Postseason')).toBe(false);
+    const g = splitGroups([...reg, { id: 3, match_type: 'ihsa-playoffs' }]).filter(x => x.group === 'Postseason');
+    expect(g.map(x => [x.label, x.ids])).toEqual([['Regular Season', [1, 2]], ['Postseason', [3]]]);
+  });
+});
