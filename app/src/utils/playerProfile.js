@@ -2,27 +2,6 @@ import { preAppTotal, comboClubs, clubLineValue } from './seasonRecords';
 // Pure helpers for the pro-style player profile (hero stat strip, team ranks,
 // last-5 games, season vs career). No React / DB so they can be unit-tested.
 
-// Which 4 headline numbers to show, by position. `key` = field on the
-// computePlayerStats row; `per` = per-set value built from a total; `min`
-// = teammates need at least this much volume to be ranked (hitting %).
-const STAT = {
-  kps:  { key: 'kps',     label: 'KILLS/SET',  fmt: 'dec1' },
-  hit:  { key: 'hit_pct', label: 'HIT %',      fmt: 'hit', min: { field: 'ta', value: 10 } },
-  aces: { key: 'aces_ps', label: 'ACES/SET',   fmt: 'dec1' },
-  dips: { key: 'dips',    label: 'DIGS/SET',   fmt: 'dec1' },
-  aps:  { key: 'aps',     label: 'ASSISTS/SET', fmt: 'dec1' },
-  bps:  { key: 'bps',     label: 'BLOCKS/SET', fmt: 'dec1' },
-  apr:  { key: 'apr',     label: 'PASS RATING', fmt: 'dec2', min: { field: 'pa', value: 10 } },
-};
-
-export function keyStatsFor(position) {
-  const p = String(position ?? '').toUpperCase();
-  if (p === 'S')               return [STAT.aps, STAT.aces, STAT.dips, STAT.kps];
-  if (p === 'L' || p === 'DS') return [STAT.dips, STAT.apr, STAT.aces, STAT.aps];
-  if (p === 'MB' || p === 'MH') return [STAT.kps, STAT.hit, STAT.bps, STAT.aces];
-  return [STAT.kps, STAT.hit, STAT.aces, STAT.dips];
-}
-
 // Adds derived fields the strip needs that computePlayerStats doesn't have.
 export function withDerived(row) {
   if (!row) return row;
@@ -76,16 +55,6 @@ export function lastGames(byGameRows, matches, n = 5) {
       const result = us == null || them == null || us === them ? null : us > them ? 'W' : 'L';
       return { ...r, result, score: result ? `${us}-${them}` : '' };
     });
-}
-
-// Season vs career totals. `past` = in-app past seasons + pre-app totals
-// (null/undefined = no career column, e.g. viewing an older season).
-export const TOTAL_KEYS = [['k', 'K'], ['ace', 'ACE'], ['blk', 'BLK'], ['ast', 'AST'], ['dig', 'DIG'], ['sp', 'SETS']];
-export function seasonCareerTotals(seasonRow, past) {
-  const season = Object.fromEntries(TOTAL_KEYS.map(([k]) => [k, seasonRow?.[k] ?? 0]));
-  if (past == null) return { season, career: null };
-  const career = Object.fromEntries(TOTAL_KEYS.map(([k]) => [k, (season[k] ?? 0) + (past[k] ?? 0)]));
-  return { season, career };
 }
 
 // ── #1 Career table: one row per season + career total ────────────────────

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { keyStatsFor, teamRank, ordinal, formatStat, lastGames, seasonCareerTotals, statValue } from '../playerProfile';
+import { teamRank, ordinal, formatStat, lastGames, statValue } from '../playerProfile';
 
 const byId = {
   10: { sp: 10, kps: 3.4, hit_pct: 0.285, ta: 80, ace: 6, dips: 2.9 },
@@ -7,17 +7,10 @@ const byId = {
   12: { sp: 8,  kps: 3.9, hit_pct: 0.150, ta: 60, ace: 2, dips: 1.0 },
   13: { sp: 0,  kps: 9.9 },                                              // never played
 };
-const [KPS, HIT, ACES, DIPS] = keyStatsFor('OH');
-
-describe('keyStatsFor', () => {
-  it('hitters / setters / liberos / middles get the right 4', () => {
-    expect(keyStatsFor('OH').map((s) => s.label)).toEqual(['KILLS/SET', 'HIT %', 'ACES/SET', 'DIGS/SET']);
-    expect(keyStatsFor('S')[0].label).toBe('ASSISTS/SET');
-    expect(keyStatsFor('L')[0].label).toBe('DIGS/SET');
-    expect(keyStatsFor('MB')[2].label).toBe('BLOCKS/SET');
-    expect(keyStatsFor(undefined)).toHaveLength(4);
-  });
-});
+const KPS  = { key: 'kps',     label: 'KILLS/SET', fmt: 'dec1' };
+const HIT  = { key: 'hit_pct', label: 'HIT %',     fmt: 'hit', min: { field: 'ta', value: 10 } };
+const ACES = { key: 'aces_ps', label: 'ACES/SET',  fmt: 'dec1' };
+const DIPS = { key: 'dips',    label: 'DIGS/SET',  fmt: 'dec1' };
 
 describe('teamRank', () => {
   it('ranks kills/set among teammates who played', () => {
@@ -60,15 +53,6 @@ describe('lastGames', () => {
   it('unfinished match = no W/L', () => {
     expect(lastGames([{ _key: 1, k: 2 }], [{ id: 1 }])[0].result).toBe(null);
   });
-});
-
-describe('seasonCareerTotals', () => {
-  it('career = season + past', () => {
-    const { season, career } = seasonCareerTotals({ k: 100, dig: 50, sp: 40 }, { k: 250, dig: 10, sp: 70 });
-    expect(season).toMatchObject({ k: 100, ace: 0, sp: 40 });
-    expect(career).toMatchObject({ k: 350, dig: 60, sp: 110, ace: 0 });
-  });
-  it('no past = no career column', () => expect(seasonCareerTotals({ k: 1 }, null).career).toBe(null));
 });
 
 import { buildCareerTable, seasonHighs, splitGroups, computeSplits, achievementsFeed } from '../playerProfile';
@@ -204,7 +188,6 @@ describe('gameHighTags', () => {
   });
 });
 
-import { splitGroups } from '../playerProfile';
 describe('splitGroups postseason', () => {
   it('adds Regular Season / Postseason only when playoffs exist', () => {
     const reg = [{ id: 1, match_type: 'reg-season' }, { id: 2, match_type: 'tourney' }];

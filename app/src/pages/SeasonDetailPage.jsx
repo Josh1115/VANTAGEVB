@@ -29,7 +29,6 @@ import { MATCHES_LOCKED_MESSAGE } from '../utils/planLimits';
 import { consumeMatchSlotStrict } from '../utils/supabase';
 import { readTrialCreated, noteTrialMatchCreated, raiseTrialCreatedFloor } from '../utils/trialMatchCount';
 import { ShotChartPanel } from '../components/stats/AttackShotChart';
-import { ServeReticlePlot } from '../components/stats/ServeReticlePlot';
 import { useUiStore, selectShowToast, selectShowUpgradeNudge } from '../store/uiStore';
 
 
@@ -459,14 +458,13 @@ export function SeasonDetailPage() {
                 })}
               </div>
 
-              {/* Season shot chart + serve placement (whole team, player pills) */}
+              {/* Season shot chart (whole team, player pills) */}
               {seasonStats.contacts.some((c) => c.action === 'attack' && c.from_x != null) && (
                 <div data-tip="season-shot-chart" className="bg-slate-900/60 border border-slate-700/60 rounded-xl p-3">
                   <p className="text-xs font-black uppercase tracking-wider text-white text-center mb-2">Shot Chart</p>
                   <ShotChartPanel contacts={seasonStats.contacts} playerNames={seasonStats.shotNames} />
                 </div>
               )}
-              <ServeReticlePlot contacts={seasonStats.contacts} serveType="all" playerNames={seasonStats.shotNames} />
 
             </div>
           );

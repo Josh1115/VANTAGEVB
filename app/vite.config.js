@@ -26,6 +26,7 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-') || id.includes('node_modules/victory-')) return 'charts';
+          if (id.includes('node_modules/clsx')) return 'clsx';  // tiny; keeps the 415 KB charts chunk off the startup preload
           if (id.includes('node_modules/dexie')) return 'dexie';
           if (id.includes('node_modules/react-dom')) return 'react-dom';
         },
@@ -63,6 +64,8 @@ export default defineConfig({
 
         // Pre-cache all built assets (content-hashed filenames handle versioning)
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // og-image.png is only for link previews (social sites fetch it themselves)
+        globIgnores: ['**/og-image.png'],
       },
     }),
   ],

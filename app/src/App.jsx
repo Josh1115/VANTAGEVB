@@ -1,11 +1,12 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, lazy, Suspense } from 'react';
 import { RouterProvider } from 'react-router-dom';
 import { router } from './router';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { TermsGate } from './components/auth/TermsGate';
-import { LoginPage } from './components/auth/LoginPage';
-import { SignupWizard } from './components/auth/SignupWizard';
-import { ResetPasswordPage } from './components/auth/ResetPasswordPage';
+// Only logged-out users see these, so they load on demand instead of at startup.
+const LoginPage         = lazy(() => import('./components/auth/LoginPage').then(m => ({ default: m.LoginPage })));
+const SignupWizard      = lazy(() => import('./components/auth/SignupWizard').then(m => ({ default: m.SignupWizard })));
+const ResetPasswordPage = lazy(() => import('./components/auth/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 
 // sessionStorage key marking "already redirected home this tab" — see the
@@ -43,28 +44,30 @@ function AppShell() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-        <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-      </div>
-    );
-  }
+  const spinner = (
+    <div className="min-h-screen bg-slate-950 flex items-center justify-center">
+      <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+    </div>
+  );
+
+  if (loading) return spinner;
 
   if (recoveryMode) {
-    return <ResetPasswordPage onDone={clearRecoveryMode} />;
+    return <Suspense fallback={spinner}><ResetPasswordPage onDone={clearRecoveryMode} /></Suspense>;
   }
 
   if (!session) {
     if (view === 'signup') {
       return (
-        <SignupWizard
-          onComplete={() => setView('login')}
-          onBack={() => setView('login')}
-        />
+        <Suspense fallback={spinner}>
+          <SignupWizard
+            onComplete={() => setView('login')}
+            onBack={() => setView('login')}
+          />
+        </Suspense>
       );
     }
-    return <LoginPage onSignup={() => setView('signup')} />;
+    return <Suspense fallback={spinner}><LoginPage onSignup={() => setView('signup')} /></Suspense>;
   }
 
   return (

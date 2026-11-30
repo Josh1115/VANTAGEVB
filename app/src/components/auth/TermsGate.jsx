@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { TermsContent, TERMS_VERSION } from './TermsContent';
+import { lazy, Suspense, useState } from 'react';
+import { TERMS_VERSION } from './termsVersion';
+
+const TermsContent = lazy(() => import('./TermsContent').then(m => ({ default: m.TermsContent })));
 
 export const TERMS_STORAGE_KEY = 'vbstat_terms_accepted';
 
@@ -47,7 +49,7 @@ export function TermsGate({ children }) {
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        <TermsContent />
+        <Suspense fallback={null}><TermsContent /></Suspense>
       </div>
 
       <div className="shrink-0 px-4 py-4 bg-slate-900 border-t border-slate-700">

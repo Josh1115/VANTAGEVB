@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { db } from '../../db/schema';
 import { useUiStore } from '../../store/uiStore';
 import { clampOffset, coverScale, renderCrop, MAX_ZOOM } from '../../utils/photoCrop';
-import { TERMS_VERSION } from '../auth/TermsContent';
+import { TERMS_VERSION } from '../auth/termsVersion';
 import { photoConsentRecord } from '../../utils/photoConsent';
 
 const CameraIcon = ({ className = 'w-4 h-4' }) => (

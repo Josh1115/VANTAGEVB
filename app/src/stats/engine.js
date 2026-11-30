@@ -1310,69 +1310,8 @@ export function computePQ(rallies, priorP = WP_FALLBACK_P, priorQ = WP_FALLBACK_
   return { p: pAlpha / (pAlpha + pBeta), q: qAlpha / (qAlpha + qBeta), pAlpha, pBeta, qAlpha, qBeta };
 }
 
-// Compute per-rotation Bayesian-blended SO%/BP% rates.
-// seasonRotation: output of computeRotationStats() from season history (prior).
-// liveRallies: rallies from the current set (evidence).
-// priorP/priorQ: global fallback rates when a rotation has no season history.
-export function computeRotationPQ(seasonRotation, liveRallies, priorP = WP_FALLBACK_P, priorQ = WP_FALLBACK_Q) {
-  const pp = priorP ?? WP_FALLBACK_P;
-  const pq = priorQ ?? WP_FALLBACK_Q;
-  const liveRot = computeRotationStats(liveRallies ?? []);
-  const byRotation = {};
-  for (let r = 1; r <= 6; r++) {
-    const szn  = seasonRotation?.rotations?.[r];
-    const live = liveRot?.rotations?.[r];
-    const seasonSo = szn?.so_pct ?? pp;
-    const seasonBp = szn?.bp_pct ?? pq;
-    const liveSoOpp = live?.so_opp ?? 0;
-    const liveSoWin = live?.so_win ?? 0;
-    const liveBpOpp = live?.bp_opp ?? 0;
-    const liveBpWin = live?.bp_win ?? 0;
-    byRotation[r] = {
-      so_pct: (seasonSo * ROT_BAYES_K + liveSoWin) / (ROT_BAYES_K + liveSoOpp),
-      bp_pct: (seasonBp * ROT_BAYES_K + liveBpWin) / (ROT_BAYES_K + liveBpOpp),
-    };
-  }
-  return byRotation;
-}
-
-// Rotation-aware set win probability.
-// rotationRates: { 1..6: { so_pct, bp_pct } } from computeRotationPQ.
-// startRot: the rotation number we are currently in (1–6).
-// State: (ourScore, oppScore, ourRotation, serveSide).
-// Our rotation advances only when we sideout (win on their serve).
-export function computeSetWinProbRotation(rotationRates, ourScore, oppScore, startRot, serveSide, isDecider = false) {
-  const target = isDecider ? 15 : 25;
-  const rot0   = startRot ?? 1;
-  const memo   = new Map();
-
-  function dp(s1, s2, rot, side) {
-    if (s1 >= target && s1 >= s2 + 2) return 1;
-    if (s2 >= target && s2 >= s1 + 2) return 0;
-    if (s1 > 50 || s2 > 50) return 0.5;
-    const key = `${s1},${s2},${rot},${side}`;
-    if (memo.has(key)) return memo.get(key);
-    const rates = rotationRates?.[rot] ?? rotationRates?.[1] ?? { so_pct: WP_FALLBACK_P, bp_pct: WP_FALLBACK_Q };
-    const w = side === 'them' ? rates.so_pct : rates.bp_pct;
-    let val;
-    if (side === 'them') {
-      // Sideout: our rotation advances, we serve next
-      const nextRot = (rot % 6) + 1;
-      val = w * dp(s1 + 1, s2, nextRot, 'us') + (1 - w) * dp(s1, s2 + 1, rot, 'them');
-    } else {
-      // Hold serve: rotation unchanged. Lose: they sideout, our rotation still unchanged
-      val = w * dp(s1 + 1, s2, rot, 'us') + (1 - w) * dp(s1, s2 + 1, rot, 'them');
-    }
-    memo.set(key, val);
-    return val;
-  }
-
-  const side = serveSide === 'us' ? 'us' : 'them';
-  return dp(ourScore, oppScore, rot0, side);
-}
-
 // Expected points scored by us when starting a set at 0–0 in a given rotation / serve side.
-// Uses the same rotation-cycling DP as computeSetWinProbRotation but returns E[our_score].
+// Rotation-cycling DP (our rotation advances only when we side out); returns E[our_score].
 export function computeExpectedPts(rotationRates, startRot, serveSide, isDecider = false) {
   const target = isDecider ? 15 : 25;
   const memo = new Map();

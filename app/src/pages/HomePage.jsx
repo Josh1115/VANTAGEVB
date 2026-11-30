@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
 import { PlayoffSeed } from '../components/ui/PlayoffSeed';
 import { supabase } from '../utils/supabase';
 import { STORAGE_KEYS, getStorageItem, setStorageItem, getIntStorage, getPlayoffLabel, getBoolStorage, setBoolStorage } from '../utils/storage';
@@ -9,7 +9,6 @@ import { MATCH_STATUS } from '../constants';
 import { fmtDate, fmtHitting, fmtPct } from '../stats/formatters';
 import { currentStreak, seasonOpener, sortByDateTime } from '../utils/seasonSummary';
 import { allTimeRank, resolveSeasonFinish, seasonTitles } from '../utils/seasonUtils';
-import { StartSeasonWizard } from '../components/home/StartSeasonWizard';
 import { computePlayerStats, computeTeamStats } from '../stats/engine';
 import { deleteMatch } from '../stats/queries';
 import { useUiStore, selectShowToast } from '../store/uiStore';
@@ -28,7 +27,10 @@ import { Spinner } from '../components/ui/Spinner';
 import { SeasonKickoffModal } from '../components/shared/SeasonKickoffModal';
 import { DashboardHeader } from '../components/home/DashboardHeader';
 import { RankEditModal } from '../components/home/RankEditModal';
-import { EditScheduledMatchModal } from '../components/home/EditScheduledMatchModal';
+
+// Dashboard pop-ups load the first time they open (not part of the startup download).
+const StartSeasonWizard = lazy(() => import('../components/home/StartSeasonWizard').then(m => ({ default: m.StartSeasonWizard })));
+const EditScheduledMatchModal = lazy(() => import('../components/home/EditScheduledMatchModal').then(m => ({ default: m.EditScheduledMatchModal })));
 
 // "5 minutes ago" / "3 hours ago" / "2 days ago" style relative timestamp,
 // for showing when the last cloud sync happened.
@@ -1996,10 +1998,10 @@ export function HomePage() {
       </div>
 
       {showNewSeason && (
-        <StartSeasonWizard
+        <Suspense fallback={null}><StartSeasonWizard
           onClose={() => setShowNewSeason(false)}
           onDone={() => { setShowNewSeason(false); bumpTeamSwitch((n) => n + 1); }}
-        />
+        /></Suspense>
       )}
 
       {showKickoffPopup && (
@@ -2053,11 +2055,11 @@ export function HomePage() {
       )}
 
       {editingMatch && (
-        <EditScheduledMatchModal
+        <Suspense fallback={null}><EditScheduledMatchModal
           match={editingMatch}
           onClose={() => setEditingMatch(null)}
           onDeleteRequested={(m) => { setEditingMatch(null); setConfirmDelete(m); }}
-        />
+        /></Suspense>
       )}
     </div>
   );

@@ -3,7 +3,7 @@ import { supabase } from '../../utils/supabase';
 import { TRIAL_MATCH_LIMIT } from '../../constants';
 import { TurnstileWidget, CAPTCHA_REQUIRED } from './TurnstileWidget';
 import { TERMS_STORAGE_KEY } from './TermsGate';
-import { TERMS_VERSION } from './TermsContent';
+import { TERMS_VERSION } from './termsVersion';
 
 const US_STATES = [
   'AL','AK','AZ','AR','CA','CO','CT','DE','FL','GA','HI','ID','IL','IN','IA',

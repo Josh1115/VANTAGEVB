@@ -1,4 +1,5 @@
-export const TERMS_VERSION = 'November 29, 2026';
+import { TERMS_VERSION } from './termsVersion';
+export { TERMS_VERSION };
 
 const Section = ({ title, children }) => (
   <section className="mb-8">
