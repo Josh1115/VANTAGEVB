@@ -75,10 +75,9 @@ export function PlayerPhotoEditor({ player, user = null, onClose }) {
     src
       ? <CropScreen src={src} busy={busy} onCancel={() => setSrc(null)} onDone={save} />
       : (
-        <div className="fixed inset-0 z-[80] bg-black/60 flex items-end justify-center" onClick={onClose}>
-          <div className="w-full max-w-md bg-slate-900 rounded-t-3xl pb-[calc(env(safe-area-inset-bottom)+0.75rem)] animate-slide-up-fade" onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-center pt-2.5 pb-1"><span className="w-10 h-1 rounded-full bg-slate-600" /></div>
-            <div className="flex flex-col items-center gap-2 pt-2 pb-4 border-b border-slate-800">
+        <div className="fixed inset-0 z-[80] bg-black/60 flex items-center justify-center p-4" onClick={onClose}>
+          <div className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-slate-900 rounded-3xl pb-3 animate-slide-up-fade" onClick={(e) => e.stopPropagation()}>
+            <div className="flex flex-col items-center gap-2 pt-5 pb-4 border-b border-slate-800">
               <span className="w-16 h-16 rounded-full overflow-hidden bg-slate-800 flex items-center justify-center">
                 {player?.photo_data ? <img src={player.photo_data} alt="" className="w-full h-full object-cover" /> : <CameraIcon className="w-7 h-7 text-slate-400" />}
               </span>

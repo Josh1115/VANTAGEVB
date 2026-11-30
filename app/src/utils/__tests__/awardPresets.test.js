@@ -71,3 +71,30 @@ describe('award prestige', () => {
     expect(awardRank(' all-state (1st team) ')).toBe(awardRank('All-State (1st Team)'));
   });
 });
+
+import { ordinal, leaderPlace, statLeaderName, awardRank as rank2 } from '../awardPresets';
+describe('stat leaders', () => {
+  it('ordinal', () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 101, 111].map(ordinal))
+      .toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '101st', '111th']);
+  });
+  it('place must be a whole number 1-999', () => {
+    expect(leaderPlace('3')).toBe(3);
+    expect([leaderPlace(''), leaderPlace('0'), leaderPlace('1.5'), leaderPlace('abc'), leaderPlace('1000')]).toEqual([null, null, null, null, null]);
+  });
+  it('builds the name', () => {
+    expect(statLeaderName('Kills', 'State', '1')).toBe('1st in State in Kills');
+    expect(statLeaderName('Digs', 'Conference', 2)).toBe('2nd in Conference in Digs');
+    expect(statLeaderName('Kills', '', '1')).toBe('');
+    expect(statLeaderName('Kills', 'State', '')).toBe('');
+  });
+  it('ranks: state > conference, lower place higher, below All-State 3rd team', () => {
+    const s1 = rank2('1st in State in Kills'), s2 = rank2('2nd in State in Kills'), c1 = rank2('1st in Conference in Kills');
+    expect(s1).toBeLessThan(s2);
+    expect(s2).toBeLessThan(c1);
+    expect(rank2('All-State (3rd Team)')).toBeLessThan(s1);
+    expect(s1).toBeLessThan(rank2('All-State Honorable Mention'));
+    expect(c1).toBeLessThan(rank2('All-Conference Honorable Mention'));
+    expect(c1).toBeLessThan(rank2('Team MVP'));
+  });
+});

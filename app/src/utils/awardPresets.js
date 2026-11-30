@@ -108,8 +108,45 @@ const PRESTIGE_INDEX = new Map(AWARD_PRESTIGE.map((a, i) => [norm(a), i]));
 // Custom (typed-in) awards sit just above the team awards.
 const CUSTOM_RANK = AWARD_PRESTIGE.indexOf('Team MVP') - 0.5;
 
+// ── Stat leaders ("1st in State in Kills") ──────────────────────────────────
+export const LEADER_STATS = ['Kills', 'Aces', 'Blocks', 'Assists', 'Digs'];
+export const LEADER_LEVELS = ['Conference', 'District', 'County', 'Area', 'State'];
+
+export function ordinal(n) {
+  const v = Math.trunc(Number(n));
+  const t = v % 100;
+  const suf = (t >= 11 && t <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[v % 10] ?? 'th');
+  return `${v}${suf}`;
+}
+
+// Whole number 1–999 or null.
+export function leaderPlace(raw) {
+  const n = Number(String(raw ?? '').trim());
+  return Number.isInteger(n) && n >= 1 && n <= 999 ? n : null;
+}
+
+export function statLeaderName(stat, level, place) {
+  const n = leaderPlace(place);
+  if (!n || !LEADER_STATS.includes(stat) || !LEADER_LEVELS.includes(level)) return '';
+  return `${ordinal(n)} in ${level} in ${stat}`;
+}
+
+const LEADER_RE = /^(\d+)(?:st|nd|rd|th) in (conference|district|county|area|state) in (kills|aces|blocks|assists|digs)$/;
+// Each level sits just above that level's Honorable Mention; lower place = higher.
+const LEADER_ANCHOR = {
+  state: 'All-State Honorable Mention', area: 'All-Area Team', county: 'All-County Honorable Mention',
+  district: 'All-District Honorable Mention', conference: 'All-Conference Honorable Mention',
+};
+function leaderRank(name) {
+  const m = LEADER_RE.exec(norm(name));
+  if (!m) return null;
+  const place = Number(m[1]);
+  if (place < 1 || place > 999) return null;
+  return AWARD_PRESTIGE.indexOf(LEADER_ANCHOR[m[2]]) - 0.5 + place / 1000;
+}
+
 // Lower number = more prestigious.
-export const awardRank = (name) => PRESTIGE_INDEX.get(norm(name)) ?? CUSTOM_RANK;
+export const awardRank = (name) => PRESTIGE_INDEX.get(norm(name)) ?? leaderRank(name) ?? CUSTOM_RANK;
 
 // Sort helper: most prestigious first, then A→Z.
 export function compareAwardPrestige(a, b) {

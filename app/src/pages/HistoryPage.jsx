@@ -24,7 +24,7 @@ import { gamesFromRecord } from '../utils/gamesFromRecord';
 import { HistorySection } from '../components/history/HistorySection';
 import { commitsSummary, awardsSummary, programSummary } from '../utils/historySummary';
 import { SCHOOL_YEARS, yearOptions, schoolYearFor, rosterChoices } from '../utils/awardWinners';
-import { availableAwardPresets, suggestAwardPresets, isPresetAward, compareAwardPrestige } from '../utils/awardPresets';
+import { availableAwardPresets, suggestAwardPresets, isPresetAward, compareAwardPrestige, LEADER_STATS, LEADER_LEVELS, statLeaderName } from '../utils/awardPresets';
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -666,6 +666,14 @@ function AwardTypeModal({ teamId, onClose, editId, initialData, existingNames = 
   const typed = (form.name ?? '').trim();
   const others = existingNames.filter(n => !editId || n !== initialData?.name);
   const typedSuggestions = typed && !isPresetAward(typed) ? suggestAwardPresets(typed, { limit: 4, exclude: others }) : [];
+  const [leader, setLeader] = useState({ stat: '', level: '', place: '' });
+  function setLeaderPart(part, value) {
+    const next = { ...leader, [part]: value };
+    setLeader(next);
+    const name = statLeaderName(next.stat, next.level, next.place);
+    if (name) { setForm(f => ({ ...f, name })); setError(''); }
+  }
+  const leaderPill = (on) => `px-2.5 py-1 rounded-full text-xs font-semibold border ${on ? 'bg-primary border-primary text-white' : 'bg-slate-800 border-slate-600 text-slate-200'}`;
 
   async function handleSave() {
     const name = (form.name ?? '').trim();
@@ -684,7 +692,7 @@ function AwardTypeModal({ teamId, onClose, editId, initialData, existingNames = 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
-      <div className="w-full max-w-sm max-h-[90vh] overflow-y-auto bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4" onClick={e => e.stopPropagation()}>
+      <div className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-slate-100">{editId ? 'Rename Award' : 'New Award'}</h2>
           <button onClick={onClose} aria-label="Close" className="text-slate-400 hover:text-white text-xl leading-none">✕</button>
@@ -709,6 +717,37 @@ function AwardTypeModal({ teamId, onClose, editId, initialData, existingNames = 
                 </div>
               </div>
             ))}
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-1.5">Stat Leaders</p>
+              <div className="rounded-xl border border-slate-700 px-2.5 divide-y divide-slate-700">
+                <div className="py-2.5">
+                <p className="text-[11px] font-semibold text-slate-400 mb-1.5">Stat</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {LEADER_STATS.map(s => (
+                    <button key={s} type="button" onClick={() => setLeaderPart('stat', s)} className={leaderPill(leader.stat === s)}>{s}</button>
+                  ))}
+                </div>
+                </div>
+                <div className="py-2.5">
+                <p className="text-[11px] font-semibold text-slate-400 mb-1.5">Where</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {LEADER_LEVELS.map(l => (
+                    <button key={l} type="button" onClick={() => setLeaderPart('level', l)} className={leaderPill(leader.level === l)}>{l}</button>
+                  ))}
+                </div>
+                </div>
+                <label className="flex items-center gap-2 py-2.5 text-xs text-slate-300">
+                  Place
+                  <input
+                    type="text" inputMode="numeric" pattern="[0-9]*" maxLength={3} placeholder="1"
+                    value={leader.place}
+                    onChange={e => setLeaderPart('place', e.target.value.replace(/[^0-9]/g, '').replace(/^0+/, ''))}
+                    className="w-16 bg-slate-700 border border-slate-600 rounded-lg px-2 py-1 text-sm text-slate-100 text-center focus:outline-none focus:border-primary"
+                  />
+                  {!statLeaderName(leader.stat, leader.level, leader.place) && <span className="text-slate-500">Pick a stat, level, and place</span>}
+                </label>
+              </div>
+            </div>
           </div>
         )}
         <div>

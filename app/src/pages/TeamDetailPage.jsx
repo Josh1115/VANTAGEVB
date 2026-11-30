@@ -279,7 +279,7 @@ export function TeamDetailPage() {
 
   const removePlayer = async () => {
     try {
-      await db.players.update(deletePlayer.id, { is_active: false, removed: true });
+      await db.players.update(deletePlayer.id, { is_active: false, removed: true, photo_data: null });
       setDeletePlayer(null);
     } catch (err) {
       showToast(`Remove failed: ${err.message}`, 'error');

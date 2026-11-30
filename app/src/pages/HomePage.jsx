@@ -963,6 +963,17 @@ export function HomePage() {
   // only when at least one game is played and nothing is left on the schedule.
   const showStartSeason = !seasonRecord || seasonRecord.seasonEnded
     || (nextMatch === null && seasonRecord.total > 0);
+  // Awards reminder: season ended, nothing in History for that year yet, not dismissed.
+  const awardsNudgeKey = defaultTeamId && seasonYear ? `vantage.awardsNudge.${defaultTeamId}.${seasonYear}` : null;
+  const [awardsNudgeHidden, setAwardsNudgeHidden] = useState(false);
+  const seasonAwardCount = useLiveQuery(async () => {
+    if (!defaultTeamId || !seasonYear || !seasonRecord?.seasonEnded) return null;
+    return db.accolade_winners.where('team_id').equals(defaultTeamId)
+      .filter(w => String(w.year ?? '').trim() === String(seasonYear)).count();
+  }, [defaultTeamId, seasonYear, seasonRecord?.seasonEnded]);
+  const showAwardsNudge = seasonAwardCount === 0 && !!awardsNudgeKey && !awardsNudgeHidden
+    && localStorage.getItem(awardsNudgeKey) !== '1';
+  const dismissAwardsNudge = () => { if (awardsNudgeKey) localStorage.setItem(awardsNudgeKey, '1'); setAwardsNudgeHidden(true); };
 
   const storageEstimate = useStorageEstimate();
   const storageUsagePct = storageEstimate?.quota ? storageEstimate.usage / storageEstimate.quota : 0;
@@ -1900,6 +1911,18 @@ export function HomePage() {
             <span className="text-lg text-orange-100/70">›</span>
           </button>
         </div>
+
+        {/* ── Awards reminder — after the season ends, until an award is added ── */}
+        {showAwardsNudge && (
+          <div className="flex items-center gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 animate-slide-up-fade">
+            <span className="text-2xl">🏅</span>
+            <button onClick={() => navigate('/history')} className="min-w-0 flex-1 text-left">
+              <div className="font-bold text-sm text-white leading-tight">Awards announced?</div>
+              <div className="text-xs text-amber-100/80">Add All-Conference, All-State & stat leaders to History ›</div>
+            </button>
+            <button onClick={dismissAwardsNudge} aria-label="Hide awards reminder" className="text-slate-400 hover:text-white text-lg leading-none px-1">✕</button>
+          </div>
+        )}
 
         {/* ── Start New Season — only once the season is over (or has nothing left
              scheduled) so it can't be tapped by accident mid-season ── */}
