@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 const COLORS     = ['#e8530b', '#fb923c', '#fbbf24', '#4ade80', '#60a5fa', '#3b82f6', '#c084fc', '#f43f5e', '#ffffff', '#e2e8f0'];
 const SPAWN_RATE = 8;
@@ -21,6 +21,22 @@ function spawnParticle(width) {
 export function Confetti({ matchWin = false, teamName = '', winMessage = '', onDone }) {
   const rainMs  = matchWin ? 15000 : 5000;
   const canvasRef = useRef(null);
+  const doneRef   = useRef(false);
+  const lastTapRef = useRef(0);
+  const onDoneRef = useRef(onDone);
+  useEffect(() => { onDoneRef.current = onDone; }, [onDone]);
+  const finish = useCallback(() => {
+    if (doneRef.current) return;
+    doneRef.current = true;
+    onDoneRef.current?.();
+  }, []);
+
+  // Match win: double-tap anywhere skips the celebration.
+  function handleTap() {
+    const now = Date.now();
+    if (now - lastTapRef.current < 350) finish();
+    lastTapRef.current = now;
+  }
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -72,16 +88,20 @@ export function Confetti({ matchWin = false, teamName = '', winMessage = '', onD
       if (elapsed < rainMs + FADE_MS) {
         rafId = requestAnimationFrame(draw);
       } else {
-        onDone?.();
+        finish();
       }
     }
 
     rafId = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(rafId);
-  }, [rainMs]);
+  }, [rainMs, finish]);
 
   return (
-    <div className="fixed inset-0 z-[200] pointer-events-none flex items-center justify-center">
+    <div
+      className={`fixed inset-0 z-[200] flex items-center justify-center ${matchWin ? 'pointer-events-auto select-none' : 'pointer-events-none'}`}
+      style={matchWin ? { touchAction: 'manipulation' } : undefined}
+      onPointerDown={matchWin ? handleTap : undefined}
+    >
       <canvas ref={canvasRef} className="absolute inset-0" />
       {matchWin && (
         <p className="relative text-center font-black uppercase tracking-widest leading-tight
@@ -90,6 +110,11 @@ export function Confetti({ matchWin = false, teamName = '', winMessage = '', onD
           style={{ fontSize: 'clamp(2rem, 8vmin, 5rem)' }}
         >
           {winMessage.trim() || `${teamName || 'HOME'}\nWIN MATCH`}
+        </p>
+      )}
+      {matchWin && (
+        <p className="absolute bottom-[max(2rem,env(safe-area-inset-bottom))] inset-x-0 text-center text-xs font-bold uppercase tracking-widest text-white/60">
+          Double-tap to skip
         </p>
       )}
     </div>
