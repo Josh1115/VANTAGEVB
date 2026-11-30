@@ -227,11 +227,6 @@ export function AttackShotModal({ pending, playerLabel, priorShots = [], showHin
       <p className="text-white font-bold text-sm tracking-wide text-center uppercase bg-black/80 px-3 py-1 rounded-md">
         {!from ? (needsLanding ? <><u>Tap</u> or <u>drag</u> from where they hit</> : <><u>Tap</u> where they hit from</>) : stopAtNet ? (dragTo ? 'Let go where it hit the net' : <><u>Tap</u> where it hit the net</>) : dragTo ? 'Let go where the ball landed' : <><u>Tap</u> where the ball landed</>}
       </p>
-      {from && needsLanding && !stopAtNet && (
-        <p className="text-[11px] font-semibold text-amber-300 text-center bg-black/70 px-2 py-0.5 rounded">
-          Touched by a blocker or digger? Mark where it was <u>first touched</u>.
-        </p>
-      )}
       {/* Outer box: on kills it adds room on top for the name + pills, pushing
           the court down toward US / THEM. Taps are measured on the inner court. */}
       <div
@@ -247,7 +242,7 @@ export function AttackShotModal({ pending, playerLabel, priorShots = [], showHin
         onPointerCancel={handleCancel}
       >
         <AttackShotChart
-          sideLabelGap={extras ? 1.3 : undefined}
+          sideLabelGap={extras ? 1.15 : 1.6}
           sideLabelSize={extras ? 0.5 : undefined}
           shots={priorShots}
           showLegend={false}

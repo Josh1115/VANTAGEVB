@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { fmtHitting } from '../../stats/formatters';
-import { VIEW_W, VIEW_H, MARGIN, COURT_LEN, COURT_WID, courtToView, shotContacts, isTouchedShot, killsOffSetter, landingZone, SHOT_COLORS, useShotFlip } from '../../utils/attackShot';
+import { VIEW_W, VIEW_H, MARGIN, COURT_LEN, COURT_WID, courtToView, shotContacts, isTouchedShot, zigzagPath, killsOffSetter, landingZone, SHOT_COLORS, useShotFlip } from '../../utils/attackShot';
 
 // Sideways court (our side left, theirs right) with one line per attack:
 // from where it was hit to where it landed. Kill = green, error = red,
@@ -106,8 +106,9 @@ export function AttackShotChart({ shots = [], showLegend = true, flipped = false
           const b = hasEnd ? courtToView(c.court_x, c.court_y) : null;
           return (
             <g key={c.id ?? `${c.from_x}-${c.from_y}`} opacity={0.85}>
-              {b && <line x1={a.vx} y1={a.vy} x2={b.vx} y2={b.vy} stroke={color} strokeWidth={0.035}
-                strokeDasharray={isTouchedShot(c) ? '0.18 0.12' : undefined} />}
+              {b && (isTouchedShot(c)
+                ? <path d={zigzagPath(a.vx, a.vy, b.vx, b.vy)} fill="none" stroke={color} strokeWidth={0.035} strokeLinejoin="round" />
+                : <line x1={a.vx} y1={a.vy} x2={b.vx} y2={b.vy} stroke={color} strokeWidth={0.035} />)}
               <circle cx={a.vx} cy={a.vy} r={0.09} fill={color} />
               {b && (c.result === 'kill'
                 ? <circle cx={b.vx} cy={b.vy} r={0.15} fill="none" stroke={color} strokeWidth={0.04} />
@@ -139,7 +140,7 @@ export function AttackShotChart({ shots = [], showLegend = true, flipped = false
           <span style={{ color: SHOT_COLORS.kill }}>● Kill {kills}</span>
           <span style={{ color: SHOT_COLORS.error }}>● Error {errors}</span>
           <span style={{ color: SHOT_COLORS.attempt }}>● In play {shots.length - kills - errors}</span>
-          {touched > 0 && <span style={{ color: SHOT_COLORS.kill }}>- - Touch/Tool {touched}</span>}
+          {touched > 0 && <span style={{ color: SHOT_COLORS.kill }}>〰 Touch/Tool {touched}</span>}
         </div>
       )}
     </div>

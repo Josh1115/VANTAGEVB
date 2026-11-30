@@ -44,6 +44,24 @@ export function landingZone(x, y) {
 
 // Attack contacts that have a recorded shot location.
 // Kills that came off a defender (TOUCH / TOOL) — drawn dashed on the chart.
+// Touch / tool kills: zig-zag from hit spot to landing so they stand out from clean kills.
+// Straight ends (first/last ~0.25) keep the start dot and landing ring clean.
+export function zigzagPath(ax, ay, bx, by, { amp = 0.08, step = 0.16 } = {}) {
+  const dx = bx - ax, dy = by - ay;
+  const len = Math.hypot(dx, dy);
+  if (len < step * 3) return `M${ax},${ay} L${bx},${by}`;
+  const ux = dx / len, uy = dy / len, px = -uy, py = ux;
+  const n = Math.floor((len - 0.5) / step);
+  const start = (len - n * step) / 2;
+  let d = `M${ax},${ay} L${ax + ux * start},${ay + uy * start}`;
+  for (let i = 1; i < n; i++) {
+    const t = start + i * step, side = i % 2 ? amp : -amp;
+    d += ` L${ax + ux * t + px * side},${ay + uy * t + py * side}`;
+  }
+  const e = start + n * step;
+  return d + ` L${ax + ux * e},${ay + uy * e} L${bx},${by}`;
+}
+
 export const isTouchedShot = (c) => c?.result === 'kill' && (c.kill_type === 'touch' || c.kill_type === 'tool');
 
 export function shotContacts(contacts, { playerId = null, playerIds = null, result = null } = {}) {
