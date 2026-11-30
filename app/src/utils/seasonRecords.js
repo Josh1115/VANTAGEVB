@@ -116,25 +116,53 @@ export function countDoubles(lines) {
 
 // Career Club: lifetime-total tiers per stat (bronze → diamond).
 export const CAREER_CLUB_TIERS = {
-  k:   [100, 250, 500, 750, 1000],
-  dig: [100, 250, 500, 750, 1000],
-  ast: [100, 250, 500, 750, 1000],
+  k:   [100, 250, 500, 750, 1000, 1500, 2000],
+  dig: [100, 250, 500, 750, 1000, 1500, 2000],
+  ast: [100, 250, 500, 750, 1000, 1500, 2000, 2500, 3000],
   ace: [25, 50, 100, 150, 200],
   blk: [25, 50, 100, 150, 200],
+  pts: [250, 500, 750, 1000, 1500],   // kills + aces + solo blocks + ½ block assists
+  pa:  [250, 500, 1000, 1500, 2000],  // serve receive attempts
+  p3:  [100, 250, 500, 750],          // perfect (3) passes
+  bs:  [10, 25, 50, 100],             // solo blocks
+  sp:  [100, 250, 500],               // sets played
 };
 
-/**
- * lines: per-match lines ({ stats }); preApp: player row with pre_vbstat_* totals.
- * Returns [{ stat, total, level (1-5), threshold, next }] for stats that reached tier 1.
- */
+// Combo clubs: every listed stat must reach its number.
+export const COMBO_CLUBS = [
+  { key: 'k500_dig500',    label: '500/500 Club', note: '500 kills + 500 digs',     need: { k: 500,  dig: 500 } },
+  { key: 'ast1000_dig1000', label: '1K/1K Club',  note: '1,000 assists + 1,000 digs', need: { ast: 1000, dig: 1000 } },
+];
+
+// Career totals typed in before the player used the app (players.pre_vbstat_*).
+// Points = pre kills + aces + blocks (pre-app blocks aren't split solo/assist).
+// Serve receive, perfect passes and solo blocks have no pre-app field → 0.
+export function preAppTotal(stat, preApp) {
+  const v = (k) => Number(preApp?.[`pre_vbstat_${k}`] ?? 0) || 0;
+  if (stat === 'pts') return v('k') + v('ace') + v('blk');
+  return v(stat);
+}
+
+// One match line's value for a club stat (k/ace/blk/ast/dig live in `stats`,
+// the club-only ones — pts/pa/p3/bs/sp — in `club`).
+export function clubLineValue(line, stat) {
+  return Number(line?.stats?.[stat] ?? line?.club?.[stat] ?? 0) || 0;
+}
+
 export function careerClub(lines, preApp) {
   const out = [];
   for (const [stat, tiers] of Object.entries(CAREER_CLUB_TIERS)) {
-    let total = Number(preApp?.[`pre_vbstat_${stat}`] ?? 0) || 0;
-    for (const { stats } of lines ?? []) total += Number(stats?.[stat] ?? 0) || 0;
+    let total = preAppTotal(stat, preApp);
+    for (const l of lines ?? []) total += clubLineValue(l, stat);
     const level = tiers.filter(t => total >= t).length;
     if (!level) continue;
     out.push({ stat, total, level, threshold: tiers[level - 1], next: tiers[level] ?? null });
   }
   return out;
+}
+
+// careerClub() output → combo clubs the player has joined.
+export function comboClubs(club) {
+  const total = Object.fromEntries((club ?? []).map(c => [c.stat, c.total]));
+  return COMBO_CLUBS.filter(c => Object.entries(c.need).every(([k, n]) => (total[k] ?? 0) >= n));
 }

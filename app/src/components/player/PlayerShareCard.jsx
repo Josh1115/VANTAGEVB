@@ -1,4 +1,4 @@
-import { forwardRef, useRef, useState } from 'react';
+import { forwardRef, useEffect, useRef, useState } from 'react';
 import { CollegeLogo } from '../shared/CollegeLogo';
 import { ordinal, bioParts } from '../../utils/playerProfile';
 import { fmtHitting } from '../../stats/formatters';
@@ -96,12 +96,25 @@ export function PlayerShareButton(props) {
   const ref = useRef(null);
   const [busy, setBusy] = useState(false);
   const showToast = useUiStore((s) => s.showToast);
+  const h2cRef = useRef(null);
+
+  // Load the drawing library when the page opens so the click → share menu gap stays short
+  // (browsers block the share menu if too much time passes after the click).
+  useEffect(() => { import('html2canvas').then((m) => { h2cRef.current = m.default; }).catch(() => {}); }, []);
+
+  function download(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Player card downloaded', 'success');
+  }
 
   async function handleShare() {
     if (busy || !ref.current) return;
     setBusy(true);
     try {
-      const html2canvas = (await import('html2canvas')).default;
+      const html2canvas = h2cRef.current ?? (await import('html2canvas')).default;
       const canvas = await html2canvas(ref.current, { backgroundColor: '#020617', scale: 2, useCORS: true, logging: false });
       const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
       if (!blob) throw new Error('no image');
@@ -109,15 +122,16 @@ export function PlayerShareButton(props) {
       const file = new File([blob], name, { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) {
         try { await navigator.share({ files: [file], title: props.player?.name ?? 'Player card' }); }
-        catch (e) { if (e?.name !== 'AbortError') throw e; }
+        catch (e) {
+          if (e?.name === 'AbortError') return; // user closed the share menu
+          console.warn('Share menu blocked, downloading instead:', e);
+          download(blob, name);
+        }
       } else {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = name; a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast('Player card downloaded', 'success');
+        download(blob, name);
       }
-    } catch {
+    } catch (e) {
+      console.error('Player share card failed:', e);
       showToast('Could not make the player card. Try again.', 'error');
     } finally {
       setBusy(false);

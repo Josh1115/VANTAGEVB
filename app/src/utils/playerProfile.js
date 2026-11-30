@@ -1,3 +1,4 @@
+import { preAppTotal, comboClubs, clubLineValue } from './seasonRecords';
 // Pure helpers for the pro-style player profile (hero stat strip, team ranks,
 // last-5 games, season vs career). No React / DB so they can be unit-tested.
 
@@ -208,9 +209,11 @@ export function computeSplits(contacts, matches, pid, statsFor) {
 // CAREER_CLUB_TIERS; preApp = player row; awardGroups = page award groups.
 // Newest first. Each item: { kind, icon, text, when, matchId? }.
 const STAT_NAME = { k: 'kills', ace: 'aces', blk: 'blocks', ast: 'assists', dig: 'digs' };
+const CLUB_STAT_NAME = { ...STAT_NAME, pts: 'points', pa: 'serve receptions', p3: 'perfect passes', bs: 'solo blocks', sp: 'sets played' };
 export function achievementsFeed(lines, clubTiers, preApp, awardGroups = []) {
   const ordered = [...(lines ?? [])].sort((a, b) => String(a.date ?? '').localeCompare(String(b.date ?? '')));
-  const total = Object.fromEntries(Object.keys(clubTiers ?? {}).map((k) => [k, Number(preApp?.[`pre_vbstat_${k}`] ?? 0) || 0]));
+  const total = Object.fromEntries(Object.keys(clubTiers ?? {}).map((k) => [k, preAppTotal(k, preApp)]));
+  const joined = new Set(comboClubs(Object.entries(total).map(([stat, t]) => ({ stat, total: t }))).map((c) => c.key));
   const items = [];
   const firstTen = new Set();
   let firstDouble = false, firstTriple = false;
@@ -220,8 +223,13 @@ export function achievementsFeed(lines, clubTiers, preApp, awardGroups = []) {
     const at = { when: l.date, matchId: l.matchId, opp: l.opp };
     for (const [k, tiers] of Object.entries(clubTiers ?? {})) {
       const before = total[k];
-      total[k] += Number(s[k] ?? 0) || 0;
-      for (const t of tiers) if (before < t && total[k] >= t) items.push({ kind: 'career', icon: '🏅', text: `Reached ${t} career ${STAT_NAME[k] ?? k}`, ...at, seq: seq++ });
+      total[k] += clubLineValue(l, k);
+      for (const t of tiers) if (before < t && total[k] >= t) items.push({ kind: 'career', icon: '🏅', text: `Reached ${t.toLocaleString()} career ${CLUB_STAT_NAME[k] ?? k}`, ...at, seq: seq++ });
+    }
+    for (const c of comboClubs(Object.entries(total).map(([stat, t]) => ({ stat, total: t })))) {
+      if (joined.has(c.key)) continue;
+      joined.add(c.key);
+      items.push({ kind: 'career', icon: '🏅', text: `Joined the ${c.label} (${c.note})`, ...at, seq: seq++ });
     }
     const tens = Object.keys(STAT_NAME).filter((k) => (s[k] ?? 0) >= 10);
     for (const k of tens) {

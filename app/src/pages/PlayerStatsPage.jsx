@@ -9,7 +9,7 @@ import {
 } from 'recharts';
 import { db } from '../db/schema';
 import { SCHOOL_YEAR_CLS } from '../constants';
-import { recordsForPlayer, countDoubles, careerClub, CAREER_CLUB_TIERS } from '../utils/seasonRecords';
+import { recordsForPlayer, countDoubles, careerClub, comboClubs, CAREER_CLUB_TIERS } from '../utils/seasonRecords';
 import { computePlayerStats, computePlayerTrends, computeTeamStats, computePlayerWPA, computePQ, computePlayerRotationPassing } from '../stats/engine';
 import {
   getContactsForMatches,
@@ -513,14 +513,18 @@ function withoutNameCol(cols) {
   return cols.filter((c) => c.key !== 'name');
 }
 
-const CAREER_STAT_NAME = { k: 'Kills', dig: 'Digs', ast: 'Assists', ace: 'Aces', blk: 'Blocks' };
+const CAREER_STAT_NAME = { k: 'Kills', dig: 'Digs', ast: 'Assists', ace: 'Aces', blk: 'Blocks', pts: 'Points', pa: 'Serve Receive', p3: 'Perfect Passes', bs: 'Solo Blocks', sp: 'Sets Played' };
 const CAREER_TIER_STYLE = [
   { name: 'Bronze',   ring: 'from-orange-200 via-orange-500 to-orange-900', face: 'from-orange-400 to-orange-700 border-orange-200/60', shadow: 'shadow-orange-900/40', text: 'text-orange-950' },
   { name: 'Silver',   ring: 'from-slate-100 via-slate-300 to-slate-500',    face: 'from-slate-200 to-slate-400 border-white/60',       shadow: 'shadow-slate-900/40',  text: 'text-slate-900' },
   { name: 'Gold',     ring: 'from-yellow-200 via-amber-400 to-amber-700',   face: 'from-amber-300 to-amber-600 border-amber-200/60',  shadow: 'shadow-amber-900/40',  text: 'text-amber-950' },
   { name: 'Platinum', ring: 'from-teal-50 via-teal-200 to-teal-500',        face: 'from-teal-100 to-teal-300 border-white/60',        shadow: 'shadow-teal-900/40',   text: 'text-teal-950' },
   { name: 'Diamond',  ring: 'from-white via-sky-200 to-indigo-400',         face: 'from-sky-100 to-indigo-300 border-white/70',       shadow: 'shadow-indigo-900/50', text: 'text-indigo-950' },
+  { name: 'Elite',    ring: 'from-rose-200 via-rose-500 to-rose-900',       face: 'from-rose-400 to-rose-700 border-rose-200/60',     shadow: 'shadow-rose-900/50',   text: 'text-rose-50' },
+  { name: 'Legend',   ring: 'from-yellow-100 via-amber-400 to-black',       face: 'from-slate-800 to-black border-amber-300/70',      shadow: 'shadow-amber-900/60',  text: 'text-amber-300' },
 ];
+// Levels past the last style (assists has 9) stay Legend.
+const careerTierStyle = (level) => CAREER_TIER_STYLE[Math.min(level, CAREER_TIER_STYLE.length) - 1];
 
 export function PlayerStatsPage() {
   const { teamId, playerId } = useParams();
@@ -1039,7 +1043,7 @@ export function PlayerStatsPage() {
         </div>
       ) : (
         // Awards tab
-        playerAwardGroups.length === 0 && playerRecords.length === 0 && !(Object.values(recordBoards?.doubles?.byStat ?? {}).some(n => n > 0)) && !(recordBoards?.verTiers?.great > 0) && !(recordBoards?.verTiers?.elite > 0) ? (
+        playerAwardGroups.length === 0 && playerRecords.length === 0 && !(recordBoards?.career?.length > 0) && !(Object.values(recordBoards?.doubles?.byStat ?? {}).some(n => n > 0)) && !(recordBoards?.verTiers?.great > 0) && !(recordBoards?.verTiers?.elite > 0) ? (
           recordBoards
             ? <EmptyState title="No awards or records" description="Awards entered in the History page (when the player name matches) and all-time top-10 records will appear here." />
             : <div className="flex justify-center py-10"><Spinner /></div>
@@ -1051,7 +1055,7 @@ export function PlayerStatsPage() {
               const items = [
                 ['🏆', playerAwardGroups.reduce((a, g) => a + g.winners.length, 0), 'Awards'],
                 ['🥇', playerRecords.length, 'Records'],
-                ['💯', mb?.career?.length ?? 0, 'Club'],
+                ['💯', (mb?.career?.length ?? 0) + comboClubs(mb?.career).length, 'Club'],
                 ['⭐', milestoneCount, 'Milestones'],
               ].filter(([, n]) => n > 0);
               return (
@@ -1139,7 +1143,7 @@ export function PlayerStatsPage() {
                 <p className="text-[10px] font-black uppercase tracking-[0.18em] text-white mb-3">Career Club</p>
                 <div className="grid grid-cols-3 gap-x-3 gap-y-6">
                   {recordBoards.career.map(c => {
-                    const tier = CAREER_TIER_STYLE[c.level - 1];
+                    const tier = careerTierStyle(c.level);
                     return (
                       <div key={c.stat} className="flex flex-col items-center text-center min-w-0">
                         <div className={`w-16 h-16 rounded-full bg-gradient-to-br ${tier.ring} p-[3px] shadow-lg ${tier.shadow}`}>
@@ -1153,6 +1157,17 @@ export function PlayerStatsPage() {
                       </div>
                     );
                   })}
+                  {comboClubs(recordBoards.career).map(c => (
+                    <div key={c.key} className="flex flex-col items-center text-center min-w-0">
+                      <div className="w-16 h-16 rounded-full bg-gradient-to-br from-emerald-100 via-amber-300 to-emerald-700 p-[3px] shadow-lg shadow-emerald-900/50">
+                        <div className="w-full h-full rounded-full bg-gradient-to-br from-emerald-700 to-emerald-950 border border-amber-200/60 flex items-center justify-center leading-none text-amber-200">
+                          <span className="text-[13px] font-black tabular-nums">{c.label.replace(' Club', '')}</span>
+                        </div>
+                      </div>
+                      <p className="mt-2 text-[11px] font-black uppercase tracking-wide text-white leading-tight w-full">{c.label}</p>
+                      <p className="text-[10px] text-slate-400 leading-tight mt-0.5">{c.note}</p>
+                    </div>
+                  ))}
                 </div>
               </section>
             )}

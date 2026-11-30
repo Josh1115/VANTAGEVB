@@ -491,6 +491,13 @@ export async function computePlayerMatchLines(teamId, playerId) {
       year:    yearOf[m.season_id] ?? '',
       ver:     ps.ver_raw ?? null,
       stats:   Object.fromEntries(RECORD_STATS.map(({ key }) => [key, getStatValue(ps, key) ?? 0])),
+      club:    {
+        pts: (ps.k ?? 0) + (ps.ace ?? 0) + (ps.bs ?? 0) + (ps.ba ?? 0) * 0.5,
+        pa:  ps.pa ?? 0,
+        p3:  ps.p3 ?? 0,
+        bs:  ps.bs ?? 0,
+        sp:  ps.sp ?? 0,
+      },
     });
   }
   return lines;
@@ -1665,7 +1672,7 @@ export function RecordsPage() {
                   tourneyEntries === undefined ? (
                     <div className="flex justify-center py-10"><Spinner /></div>
                   ) : tourneyEntries.length === 0 ? (
-                    <EmptyState icon="🏆" title="No tournaments yet" description="Tap + Record in the top right to log your first tournament" />
+                    <EmptyState icon="🏆" title="No tournaments yet" description="Tap + Entry in the top right to log your first tournament" />
                   ) : (
                     <div className="space-y-2">
                       {tourneyEntries.map(entry => (

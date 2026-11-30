@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { recordsForYear, recordsForPlayer, countDoubles, rowYear, careerClub } from '../seasonRecords';
+import { recordsForYear, recordsForPlayer, countDoubles, rowYear, careerClub, comboClubs } from '../seasonRecords';
 
 const defs = {
   match:       [{ key: 'k', label: 'Kills' }, { key: 'dig', label: 'Digs' }],
@@ -124,5 +124,26 @@ describe('careerClub', () => {
   });
   it('top tier has no next', () => {
     expect(careerClub([{ stats: { blk: 250 } }], null)[0]).toMatchObject({ level: 5, next: null });
+  });
+});
+
+describe('career club — new clubs + combos', () => {
+  it('assists climb past 1000; kills reach 2000 as last tier', () => {
+    const r = careerClub([{ stats: { ast: 2600, k: 2100 } }], null);
+    expect(r.find(x => x.stat === 'ast')).toMatchObject({ level: 8, threshold: 2500, next: 3000 });
+    expect(r.find(x => x.stat === 'k')).toMatchObject({ level: 7, threshold: 2000, next: null });
+  });
+  it('points include pre-app kills+aces+blocks and per-match club values', () => {
+    const r = careerClub([{ stats: { k: 10 }, club: { pts: 120, pa: 260, p3: 100, bs: 10, sp: 100 } }], { pre_vbstat_k: 100, pre_vbstat_ace: 20, pre_vbstat_blk: 10 });
+    expect(r.find(x => x.stat === 'pts')).toMatchObject({ total: 250, threshold: 250, next: 500 });
+    expect(r.find(x => x.stat === 'pa')).toMatchObject({ threshold: 250 });
+    expect(r.find(x => x.stat === 'p3')).toMatchObject({ threshold: 100 });
+    expect(r.find(x => x.stat === 'bs')).toMatchObject({ threshold: 10 });
+    expect(r.find(x => x.stat === 'sp')).toMatchObject({ threshold: 100 });
+  });
+  it('combo clubs need every stat', () => {
+    expect(comboClubs(careerClub([{ stats: { k: 500, dig: 499 } }], null))).toEqual([]);
+    const both = comboClubs(careerClub([{ stats: { k: 500, dig: 1000, ast: 1000 } }], null)).map(c => c.key);
+    expect(both).toEqual(['k500_dig500', 'ast1000_dig1000']);
   });
 });
