@@ -1,4 +1,7 @@
-import { useState, useRef } from 'react';
+import { Fragment, useState, useRef } from 'react';
+import { PostseasonDivider } from '../shared/PostseasonDivider';
+import { MatchResultCard } from '../shared/MatchResultCard';
+import { newestFirst, isPostseasonBoundary } from '../../utils/seasonSummary';
 import { PlayoffSeed } from '../ui/PlayoffSeed';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -50,9 +53,16 @@ export function SeasonScheduleTab({ seasonId }) {
     const opps = oppIds.length ? await db.opponents.bulkGet(oppIds) : [];
     const oppMap = Object.fromEntries(opps.filter(Boolean).map(o => [o.id, o.name]));
 
+    // Set scores for finished/live matches (same match cards as the season page)
+    const playedIds = rawMatches.filter(m => m.status !== MATCH_STATUS.SCHEDULED).map(m => m.id);
+    const allSets = playedIds.length ? await db.sets.where('match_id').anyOf(playedIds).sortBy('set_number') : [];
+    const setsById = {};
+    for (const st of allSets) (setsById[st.match_id] ??= []).push(st);
+
     const matches = rawMatches.map(m => ({
       ...m,
       opponent_name: m.opponent_name ?? oppMap[m.opponent_id] ?? 'Unknown',
+      sets: setsById[m.id] ?? [],
     }));
 
     const players = await db.players.where('team_id').equals(season.team_id).toArray();
@@ -517,7 +527,7 @@ export function SeasonScheduleTab({ seasonId }) {
           </div>
         ) : (
           <div className="space-y-2">
-            {matches.map(match => {
+            {newestFirst(matches).map((match, i, list) => <Fragment key={match.id}>{isPostseasonBoundary(list, i) && <PostseasonDivider />}{(() => {
               if (match.status === MATCH_STATUS.SCHEDULED) {
                 return (
                   <SwipeableMatchCard key={match.id} onDeleteConfirm={() => setConfirmDelete(match)}>
@@ -584,77 +594,16 @@ export function SeasonScheduleTab({ seasonId }) {
               }
               return (
                 <SwipeableMatchCard key={match.id} onDeleteConfirm={() => setConfirmDelete(match)}>
-                  <button
-                    onClick={() => navigate(
-                      match.status === MATCH_STATUS.COMPLETE
-                        ? `/matches/${match.id}/summary`
-                        : `/matches/${match.id}/live`
-                    )}
-                    className="w-full bg-surface rounded-xl px-4 py-3 text-left flex items-center justify-between hover:bg-slate-700 transition-colors"
-                  >
-                    <div>
-                      <div className="font-semibold">
-                        <PlayoffSeed match={match} />
-                        {match.opponent_name}
-                        {match.opponent_maxpreps_rank != null && (
-                          <span className="text-slate-400 font-normal"> #{match.opponent_maxpreps_rank}</span>
-                        )}
-                        {match.opponent_record && (
-                          <span className="text-slate-400 font-normal"> ({match.opponent_record})</span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                        {match.location && (
-                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded uppercase ${
-                            match.location === 'home' ? 'bg-emerald-900/50 text-emerald-400' :
-                            match.location === 'away' ? 'bg-red-900/50 text-red-400' :
-                                                         'bg-slate-700 text-slate-400'
-                          }`}>
-                            {match.location === 'home' ? 'H' : match.location === 'away' ? 'A' : 'N'}
-                          </span>
-                        )}
-                        {match.conference && (
-                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded uppercase ${
-                            match.conference === 'conference' ? 'bg-blue-900/50 text-blue-400' : 'bg-slate-700 text-slate-400'
-                          }`}>
-                            {match.conference === 'conference' ? 'CON' : 'NC'}
-                          </span>
-                        )}
-                        <span className="text-xs text-slate-400">{fmtDate(match.date)}</span>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      {match.status === MATCH_STATUS.COMPLETE && (
-                        <button
-                          onClick={e => handleMaxPreps(e, match.id)}
-                          className="text-xs font-bold px-2 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors"
-                        >
-                          MaxPreps
-                        </button>
-                      )}
-                      <div className="text-right flex flex-col items-end gap-0.5">
-                        <div className="flex items-center gap-1.5">
-                          {match.status === MATCH_STATUS.COMPLETE && (() => {
-                            const won = (match.our_sets_won ?? 0) > (match.opp_sets_won ?? 0);
-                            return (
-                              <span className={`text-[10px] font-black px-1.5 py-0.5 rounded ${won ? 'bg-emerald-900/60 text-emerald-400' : 'bg-red-900/60 text-red-400'}`}>
-                                {won ? 'W' : 'L'}
-                              </span>
-                            );
-                          })()}
-                          <span className="text-sm font-mono">{match.our_sets_won ?? 0}–{match.opp_sets_won ?? 0}</span>
-                        </div>
-                        <div className={`text-xs ${match.status === MATCH_STATUS.IN_PROGRESS ? 'text-primary' : 'text-slate-400'}`}>
-                          {match.status === MATCH_STATUS.IN_PROGRESS ? 'Live'
-                            : match.status === MATCH_STATUS.COMPLETE ? 'Final'
-                            : 'Setup'}
-                        </div>
-                      </div>
-                    </div>
-                  </button>
+                  <MatchResultCard
+                    match={match}
+                    playoffLabel={playoffLabel}
+                    onOpen={() => navigate(match.status === MATCH_STATUS.COMPLETE ? `/matches/${match.id}/summary` : `/matches/${match.id}/live`)}
+                    onMaxPreps={e => handleMaxPreps(e, match.id)}
+                    onDelete={() => setConfirmDelete(match)}
+                  />
                 </SwipeableMatchCard>
               );
-            })}
+            })()}</Fragment>)}
           </div>
         )}
       </section>

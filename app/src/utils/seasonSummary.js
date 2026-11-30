@@ -28,3 +28,13 @@ export function seasonOpener(allMatches, completeStatus) {
     .filter((m) => m.status !== completeStatus && m.date)
     .sort((a, b) => new Date(a.date) - new Date(b.date))[0] ?? null;
 }
+
+// Schedule list order: newest first (same-day games by time, latest first).
+export const newestFirst = (matches) => [...(matches ?? [])].sort(sortByDateTime).reverse();
+
+// In a newest-first list, true on the first regular-season card that follows
+// a postseason card — that's where the POSTSEASON divider goes.
+export const isPlayoffMatch = (m) => m?.match_type === 'ihsa-playoffs';
+export function isPostseasonBoundary(list, i) {
+  return i > 0 && i === (list ?? []).findIndex((m, j) => j > 0 && isPlayoffMatch(list[j - 1]) && !isPlayoffMatch(m));
+}
