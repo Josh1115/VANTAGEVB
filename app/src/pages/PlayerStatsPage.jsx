@@ -46,7 +46,7 @@ import { PlayerShareButton } from '../components/player/PlayerShareCard';
 import { useAuth } from '../contexts/AuthContext';
 import { compareAwardPrestige } from '../utils/awardPresets';
 import { winnerIsPlayer } from '../utils/awardWinners';
-import { lastGames, seasonSnapshot, buildCareerTable, seasonHighs, computeSplits, achievementsFeed } from '../utils/playerProfile';
+import { lastGames, seasonSnapshot, buildCareerTable, seasonHighs, computeSplits, achievementsFeed, gameHighTags } from '../utils/playerProfile';
 import { VER_TIERS } from '../components/stats/VERBadge';
 
 
@@ -662,9 +662,8 @@ export function PlayerStatsPage() {
   const byGameSel = byGameSeason ?? season?.id;
   useEffect(() => {
     if (mainTab !== 'bygame' || !seasonsWithGames || !season) return;
-    const want = byGameSel === 'all'
-      ? seasonsWithGames.map(s => s.id).filter(id => id !== season.id)
-      : byGameSel !== season.id ? [byGameSel] : [];
+    // Load every season (not just the one shown) so career-high tags are right.
+    const want = seasonsWithGames.map(s => s.id).filter(id => id !== season.id);
     const missing = want.filter(id => !(id in pastGameRows));
     if (!missing.length) return;
     let cancelled = false;
@@ -678,6 +677,8 @@ export function PlayerStatsPage() {
     .map(s => ({ season: s, rows: rowsForSeason(s.id) }));
   const byGameLoading = byGameGroups.some(g => g.rows === undefined);
   const byGameVisible = byGameGroups.filter(g => g.rows?.length);
+  const allGameGroups = (seasonsWithGames ?? []).map(s => ({ rows: rowsForSeason(s.id) }));
+  const highTags = allGameGroups.some(g => g.rows === undefined) ? {} : gameHighTags(allGameGroups);
   // By Game column sort: null = date order. Tap stat: high→low, again: low→high, again: off.
   const [byGameSort, setByGameSort] = useState(null); // { key, dir: 'desc' | 'asc' }
   const tapByGameCol = (key) => {
@@ -996,12 +997,14 @@ export function PlayerStatsPage() {
                     {BY_GAME_COLS.map((c) => {
                       const v     = row[c.key];
                       const isLeft = c.key === 'date' || c.key === 'opp';
+                      const tag = highTags[`${row._key}|${c.key}`];
                       return (
                         <td
                           key={c.key}
-                          className={`px-2 py-2 tabular-nums text-slate-300 ${isLeft ? 'text-left' : 'text-right'}`}
+                          className={`px-2 py-2 tabular-nums ${tag ? 'text-amber-300 font-bold' : 'text-slate-300'} ${isLeft ? 'text-left' : 'text-right'}`}
                         >
                           {v == null ? '—' : c.fmt ? c.fmt(v) : v}
+                          {tag && (tag === 'CH' ? '†' : '*')}
                         </td>
                       );
                     })}
@@ -1010,6 +1013,9 @@ export function PlayerStatsPage() {
                 ])}
               </tbody>
             </table>
+            {Object.keys(highTags).length > 0 && (
+              <p className="px-2 pt-2 text-[10px] text-slate-400"><span className="font-bold text-amber-300">*</span> = season high · <span className="font-bold text-amber-300">†</span> = career high</p>
+            )}
           </div>
         )}
         </div>

@@ -137,6 +137,31 @@ export function seasonHighs(byGameRows) {
   return out;
 }
 
+// Game Log high tags. groups = [{ rows }] per season (every season the player
+// has games in). Returns { 'matchKey|stat': 'CH' | 'SH' } for counting stats.
+// CH = career high (best across all seasons), SH = season high. Ties all tagged.
+// Needs 3+ games (season, or overall for CH) so one-game seasons aren't all highs.
+export const HIGH_TAG_KEYS = ['k', 'ace', 'blks', 'dig', 'ast'];
+export function gameHighTags(groups, minGames = 3) {
+  const tags = {};
+  const all = (groups ?? []).flatMap((g) => g.rows ?? []);
+  const best = (rows, key) => Math.max(0, ...rows.map((r) => Number(r[key])).filter(Number.isFinite));
+  for (const key of HIGH_TAG_KEYS) {
+    const career = all.length >= minGames ? best(all, key) : 0;
+    for (const g of groups ?? []) {
+      const rows = g.rows ?? [];
+      const season = rows.length >= minGames ? best(rows, key) : 0;
+      for (const r of rows) {
+        const v = Number(r[key]);
+        if (!Number.isFinite(v) || v <= 0) continue;
+        if (career > 0 && v === career) tags[`${r._key}|${key}`] = 'CH';
+        else if (season > 0 && v === season) tags[`${r._key}|${key}`] = 'SH';
+      }
+    }
+  }
+  return tags;
+}
+
 // ── #3 Splits ─────────────────────────────────────────────────────────────
 // Groups of matches (home/away/neutral, wins/losses, last 5, season) and our
 // rotations. `statsFor(contacts)` = (contacts) => computePlayerStats row.

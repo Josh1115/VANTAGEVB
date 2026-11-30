@@ -185,3 +185,21 @@ describe('schoolNameLayout', () => {
   });
   it('blank = none', () => expect(schoolNameLayout('  ')).toBe(null));
 });
+
+import { gameHighTags } from '../playerProfile';
+describe('gameHighTags', () => {
+  const g1 = { rows: [{ _key: 1, k: 10, ace: 1 }, { _key: 2, k: 14, ace: 0 }, { _key: 3, k: 8, ace: 1 }] };
+  const g2 = { rows: [{ _key: 4, k: 20 }, { _key: 5, k: 5 }, { _key: 6, k: 9 }] };
+  it('career high beats season high; ties both tagged; zeros never tagged', () => {
+    const t = gameHighTags([g1, g2]);
+    expect(t['4|k']).toBe('CH');
+    expect(t['2|k']).toBe('SH');
+    expect(t['1|ace']).toBe('CH');
+    expect(t['3|ace']).toBe('CH');
+    expect(t['2|ace']).toBeUndefined();
+    expect(t['5|k']).toBeUndefined();
+  });
+  it('needs 3+ games', () => {
+    expect(gameHighTags([{ rows: [{ _key: 1, k: 5 }, { _key: 2, k: 3 }] }])).toEqual({});
+  });
+});
