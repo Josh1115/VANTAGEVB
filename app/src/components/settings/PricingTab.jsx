@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { usePlan, PLAN_PRICES, PLAN_LABELS } from '../../hooks/usePlan';
 import { ALL_FEATURES } from '../../utils/planLimits';
 import { startPlanCheckout } from '../../utils/checkout';
+import { nextPlanExpiry } from '../../utils/seasonPass';
 import { supabase } from '../../utils/supabase';
 import { useUiStore } from '../../store/uiStore';
 
@@ -11,7 +12,10 @@ export function PricingTab() {
   const navigate = useNavigate();
   const showToast = useUiStore((s) => s.showToast);
   const { session, profile, refreshProfile } = useAuth();
-  const { plan, isActive, isMaster, expiresAt, daysUntilExpiry, teamsAllowed } = usePlan();
+  const { plan, isActive, isMaster, expiresAt, daysUntilExpiry, teamsAllowed, tier } = usePlan();
+  // End date a purchase today would get (season passes: Fall → Jan 31, Spring → Jul 31).
+  const coversThrough = new Date(nextPlanExpiry(profile?.plan_expires_at, new Date(), tier === 2).getTime() - 1)
+    .toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Chicago' });
 
   const [promoCode,    setPromoCode]    = useState('');
   const [promoLoading, setPromoLoading] = useState(false);
@@ -83,6 +87,10 @@ export function PricingTab() {
     <div className="p-4 flex flex-col gap-3">
       <p className="text-sm text-slate-400 leading-relaxed text-center">
         Every account starts with a free 5-match trial with full platform access — 1 team, up to 5 matches, no import features. Plans below are one-time, per-season purchases — Vantage does not offer subscriptions.
+      </p>
+      <p className="text-xs text-slate-500 text-center -mt-1">
+        Fall pass (bought Jun–Nov) runs through Jan 31 · Spring pass (bought Dec–May) runs through Jul 31.
+        {!isMaster && <> A purchase today covers through <span className="text-slate-300 font-semibold">{coversThrough}</span>.</>}
       </p>
       {isMaster ? null : isActive ? (
         <div className="space-y-2">
