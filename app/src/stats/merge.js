@@ -30,6 +30,35 @@ function pickExisting(imp, byUid, byKey, key) {
   return byKey.get(key);
 }
 
+// Loose name fallback for orgs/teams on a first sync of data made separately on
+// two devices (no shared uid) where one side was renamed — "Lakes High School"
+// vs "Lakes". Matches when every word of the shorter name is in the longer one.
+// Only returns a row when exactly ONE candidate fits, so it never guesses.
+const nameWords = (s) => norm(s).replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+export function looseNameMatch(name, candidates) {
+  const a = nameWords(name);
+  if (!a.length) return undefined;
+  const fits = (candidates ?? []).filter((c) => {
+    const b = nameWords(c.name);
+    if (!b.length || a.join(' ') === b.join(' ')) return false;
+    const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+    return short.join('').length >= 3 && short.every((w) => long.includes(w));
+  });
+  return fits.length === 1 ? fits[0] : undefined;
+}
+
+// Org/team lookup with the loose-name fallback. `taken` = local ids already
+// matched (exactly, by any incoming row, or earlier this pass) — never reused.
+export function pickExistingOrg(o, byUid, byKey, exOrgs, taken) {
+  return pickExisting(o, byUid, byKey, nkOrg(o))
+    ?? looseNameMatch(o.name, exOrgs.filter((x) => !taken.has(x.id)));
+}
+export function pickExistingTeam(t, exOrgId, byUid, byKey, exTeams, taken) {
+  return pickExisting(t, byUid, byKey, `${exOrgId}|${nkTeam(t)}`)
+    ?? looseNameMatch(t.name, exTeams.filter((x) => x.org_id === exOrgId && !taken.has(x.id)
+      && (x.gender ?? '') === (t.gender ?? '') && (x.level ?? '') === (t.level ?? '')));
+}
+
 // Matches specifically. Unlike the record types above, the same natural key
 // legitimately covers several rows — a tournament's "TBD" games all fall on one
 // day, a real doubleheader is the same opponent twice on one date — so the key
@@ -256,15 +285,21 @@ export async function parseMergePreviewFromData(data) {
   const impTeamMap   = new Map();
   const impSeasonMap = new Map();
 
+  const orgTaken = new Set(data.organizations.map(o => pickExisting(o, exOrgByUid, exOrgByKey, nkOrg(o))?.id).filter(id => id != null));
   for (const o of data.organizations) {
-    const ex = pickExisting(o, exOrgByUid, exOrgByKey, nkOrg(o));
-    if (ex) impOrgMap.set(o.id, ex.id);
+    const ex = pickExistingOrg(o, exOrgByUid, exOrgByKey, exOrgs, orgTaken);
+    if (ex) { impOrgMap.set(o.id, ex.id); orgTaken.add(ex.id); }
+  }
+  const teamTaken = new Set();
+  for (const t of data.teams) {
+    const ex = impOrgMap.has(t.org_id) ? pickExisting(t, exTeamByUid, exTeamByKey, `${impOrgMap.get(t.org_id)}|${nkTeam(t)}`) : null;
+    if (ex) teamTaken.add(ex.id);
   }
   for (const t of data.teams) {
     const exOrgId = impOrgMap.get(t.org_id);
     if (exOrgId == null) continue;
-    const ex = pickExisting(t, exTeamByUid, exTeamByKey, `${exOrgId}|${nkTeam(t)}`);
-    if (ex) impTeamMap.set(t.id, ex.id);
+    const ex = pickExistingTeam(t, exOrgId, exTeamByUid, exTeamByKey, exTeams, teamTaken);
+    if (ex) { impTeamMap.set(t.id, ex.id); teamTaken.add(ex.id); }
   }
   for (const s of data.seasons) {
     const exTeamId = impTeamMap.get(s.team_id);
@@ -485,8 +520,10 @@ export async function executeMerge(preview, decisions, { isMaster = true, matchL
     }
 
     // ── 1. Organizations ───────────────────────────────────────────────────
+    const orgTaken = new Set(data.organizations.map(o => pickExisting(o, exOrgByUid, exOrgByKey, nkOrg(o))?.id).filter(id => id != null));
     for (const o of data.organizations) {
-      const ex = pickExisting(o, exOrgByUid, exOrgByKey, nkOrg(o));
+      const ex = pickExistingOrg(o, exOrgByUid, exOrgByKey, exOrgs, orgTaken);
+      if (ex) orgTaken.add(ex.id);
       if (ex) {
         orgMap.set(o.id, ex.id);
         if (isNewer(o, ex)) {
@@ -506,10 +543,16 @@ export async function executeMerge(preview, decisions, { isMaster = true, matchL
     }
 
     // ── 2. Teams ───────────────────────────────────────────────────────────
+    const teamTaken = new Set();
+    for (const t of data.teams) {
+      const ex = orgMap.has(t.org_id) ? pickExisting(t, exTeamByUid, exTeamByKey, `${orgMap.get(t.org_id)}|${nkTeam(t)}`) : null;
+      if (ex) teamTaken.add(ex.id);
+    }
     for (const t of data.teams) {
       const exOrgId = orgMap.get(t.org_id);
       if (exOrgId == null) continue;
-      const ex = pickExisting(t, exTeamByUid, exTeamByKey, `${exOrgId}|${nkTeam(t)}`);
+      const ex = pickExistingTeam(t, exOrgId, exTeamByUid, exTeamByKey, exTeams, teamTaken);
+      if (ex) teamTaken.add(ex.id);
       if (ex) {
         teamMap.set(t.id, ex.id);
         if (isNewer(t, ex)) {

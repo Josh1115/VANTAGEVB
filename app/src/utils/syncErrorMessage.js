@@ -12,6 +12,8 @@ export function friendlySyncError(e, prefix = 'Sync failed') {
   const status = Number(e?.status ?? e?.statusCode ?? 0);
   const has    = (...words) => words.some((w) => lower.includes(w));
 
+  if (has('another device was syncing')) return `${prefix}: ${msg}`;
+
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
   if (offline || has('failed to fetch', 'load failed', 'networkerror', 'network request failed', 'network error')) {
     return `${prefix}: no internet connection. Check your Wi-Fi or cell signal and try again.`;

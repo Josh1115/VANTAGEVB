@@ -311,18 +311,40 @@ export async function importBackup(file, { teamsAllowed = Infinity, matchLimit =
 
 // ── Cloud sync ────────────────────────────────────────────────────────────────
 
-export async function saveToCloud(supabase, session) {
+// `expectCreatedAt` (optional) = the cloud row's created_at this device last
+// read. When given, the upload only goes through if nobody else uploaded since
+// (optimistic lock): null = "there was no row", so insert; a string = update
+// only if created_at still matches. Returns false when another device got
+// there first (caller re-pulls and merges); true when saved. Without it, a
+// plain overwrite (used by "Save to Cloud").
+export async function saveToCloud(supabase, session, { expectCreatedAt } = {}) {
   const user = session?.user;
   if (!user) throw new Error('Not signed in');
   const payload = await collectBackupData();
-  const { error } = await supabase
+  const row = { user_id: user.id, label: 'manual', payload, created_at: new Date().toISOString() };
+  if (expectCreatedAt === undefined) {
+    const { error } = await supabase.from('backups').upsert(row, { onConflict: 'user_id' });
+    if (error) throw error;
+    return true;
+  }
+  if (expectCreatedAt === null) {
+    const { error } = await supabase.from('backups').insert(row);
+    if (error?.code === '23505') return false; // another device created the row first
+    if (error) throw error;
+    return true;
+  }
+  const { data, error } = await supabase
     .from('backups')
-    .upsert(
-      { user_id: user.id, label: 'manual', payload, created_at: new Date().toISOString() },
-      { onConflict: 'user_id' }
-    );
+    .update(row)
+    .eq('user_id', user.id)
+    .eq('created_at', expectCreatedAt)
+    .select('user_id');
   if (error) throw error;
+  return Array.isArray(data) && data.length > 0;
 }
+
+export const SYNC_RACE_MESSAGE = 'Another device was syncing at the same time. Nothing was lost — tap Sync again.';
+const SYNC_ATTEMPTS = 3;
 
 export async function restoreFromCloud(supabase, { teamsAllowed = Infinity, matchLimit = Infinity, session } = {}) {
   const user = session?.user;
@@ -379,9 +401,20 @@ export async function syncWithCloud(supabase, session, { teamsAllowed = Infinity
     return;
   }
 
+  // Pull → merge → upload, but the upload only lands if no other device
+  // uploaded in between (otherwise it would erase that device's new data).
+  // Lost the race → pull again and merge their changes in, up to 3 tries.
+  for (let attempt = 0; attempt < SYNC_ATTEMPTS; attempt++) {
+    const saved = await syncOnce(supabase, session, user, { matchLimit, isMaster });
+    if (saved) return;
+  }
+  throw new Error(SYNC_RACE_MESSAGE);
+}
+
+async function syncOnce(supabase, session, user, { matchLimit, isMaster }) {
   const { data: cloudRow, error } = await supabase
     .from('backups')
-    .select('payload')
+    .select('payload, created_at')
     .eq('user_id', user.id)
     .maybeSingle();
   if (error) throw error;
@@ -410,6 +443,6 @@ export async function syncWithCloud(supabase, session, { teamsAllowed = Infinity
   // with no recorded stats.
   await dedupeLocalMatches();
 
-  await saveToCloud(supabase, session);
+  return saveToCloud(supabase, session, { expectCreatedAt: cloudRow?.created_at ?? null });
 }
 
