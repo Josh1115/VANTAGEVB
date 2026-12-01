@@ -1044,6 +1044,7 @@ export function PlayerStatsPage() {
                           key={c.key}
                           className={`px-2 py-2 tabular-nums ${tag ? 'text-amber-300 font-bold' : 'text-slate-300'} ${isLeft ? 'text-left' : 'text-right'}`}
                         >
+                          {c.key === 'opp' && v && v !== '—' && <span className="text-slate-500 font-semibold mr-1">{row.away ? '@' : 'vs'}</span>}
                           {c.key === 'opp' && <TeamLogo src={oppLogos?.get(normOppName(v))} className="h-4 w-auto max-w-[1.5rem] align-[-3px] mr-1.5" />}
                           {v == null ? '—' : c.fmt ? c.fmt(v) : v}
                           {tag && (tag === 'CH' ? '†' : '*')}
