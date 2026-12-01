@@ -1496,6 +1496,7 @@ export function MatchSummaryPage() {
     await exportBoxScorePDF(
       match, sets, teamColors?.orgName ?? '',
       roster, stats.players, stats.team, boxScoreFilename(match),
+      teamColors?.logoDataUrl ?? null,
     );
   }
 

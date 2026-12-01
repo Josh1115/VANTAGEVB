@@ -21,6 +21,10 @@ export function SeasonInfoCard({ season, team: teamProp = null, matches = [], hi
     [teamProp, season?.team_id]
   );
   const team = teamProp ?? fetchedTeam ?? null;
+  const orgLogo = useLiveQuery(
+    async () => (team?.org_id ? (await db.organizations.get(team.org_id))?.logo_data_url ?? null : null),
+    [team?.org_id]
+  );
   if (!season) return null;
 
   const classification = season.classification ?? null;
@@ -67,6 +71,7 @@ export function SeasonInfoCard({ season, team: teamProp = null, matches = [], hi
       {/* Header: team · season, then rankings */}
       <div className="px-4 py-2 border-b border-slate-700/60 text-center">
         <div className="flex items-center justify-center gap-2 flex-wrap">
+          {orgLogo && <img src={orgLogo} alt="" className="h-6 w-auto max-w-[2.5rem] object-contain shrink-0" />}
           <span className="text-[17.5px] font-black tracking-widest text-white uppercase" style={{ fontFamily: "'Orbitron', sans-serif" }}>
             {team?.name ?? '—'}
           </span>

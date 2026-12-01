@@ -249,7 +249,22 @@ export function buildBoxScoreRows(roster, playerStats, teamStats) {
   return { columns: BOX_SCORE_COLUMNS, players, team };
 }
 
-export async function exportBoxScorePDF(match, sets, teamName, roster, playerStats, teamStats, filename = 'box-score.pdf') {
+// Decode any browser-readable image (data URL) and re-encode as PNG for jsPDF.
+async function toPngForPdf(src) {
+  const img = await new Promise((resolve, reject) => {
+    const i = new Image();
+    i.onload = () => resolve(i);
+    i.onerror = reject;
+    i.src = src;
+  });
+  const c = document.createElement('canvas');
+  c.width = img.naturalWidth;
+  c.height = img.naturalHeight;
+  c.getContext('2d').drawImage(img, 0, 0);
+  return { dataUrl: c.toDataURL('image/png'), ratio: img.naturalWidth / img.naturalHeight };
+}
+
+export async function exportBoxScorePDF(match, sets, teamName, roster, playerStats, teamStats, filename = 'box-score.pdf', orgLogoUrl = null) {
   const pdfFormat = (navigator.language ?? '').startsWith('en-US') ? 'letter' : 'a4';
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: pdfFormat });
 
@@ -273,12 +288,28 @@ export async function exportBoxScorePDF(match, sets, teamName, roster, playerSta
   // Big, centered match header — matchup headline then every detail, labeled.
   doc.setTextColor(...DARK);
   doc.setFont('helvetica', 'bold');
+  // Optional school logo left of the matchup line; skipped if it can't be decoded.
+  let logo = null;
+  if (orgLogoUrl) {
+    try { logo = await toPngForPdf(orgLogoUrl); } catch { logo = null; }
+  }
+  const logoH = 11;
+  const logoW = logo ? Math.min(logoH * logo.ratio, 22) : 0;
+  const logoGap = logo ? 3 : 0;
   let titleSize = 22;
   doc.setFontSize(titleSize);
-  while (doc.getTextWidth(matchup) > w - 24 && titleSize > 12) {
+  while (doc.getTextWidth(matchup) > w - 24 - logoW - logoGap && titleSize > 12) {
     doc.setFontSize(--titleSize);
   }
-  doc.text(matchup, cx, 45, { align: 'center' });
+  if (logo) {
+    const textW = doc.getTextWidth(matchup);
+    const startX = cx - (logoW + logoGap + textW) / 2;
+    const drawH = Math.min(logoH, logoW / logo.ratio);
+    doc.addImage(logo.dataUrl, 'PNG', startX, 45 - doc.getFontSize() * 0.127 - drawH / 2, logoW, drawH);
+    doc.text(matchup, startX + logoW + logoGap, 45);
+  } else {
+    doc.text(matchup, cx, 45, { align: 'center' });
+  }
 
   doc.setFontSize(13);
   doc.text(`Result:  ${result}  (${ourSets}-${oppSets})`, cx, 54, { align: 'center' });

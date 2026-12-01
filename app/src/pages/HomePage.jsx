@@ -1486,6 +1486,9 @@ export function HomePage() {
                   )}
                 </div>
                 <div className="font-semibold text-base truncate">
+                  {seasonRecord?.logoUrl && (
+                    <img src={seasonRecord.logoUrl} alt="" className="inline-block h-5 w-auto max-w-[2rem] object-contain align-[-3px] mr-1.5" />
+                  )}
                   <PlayoffSeed match={nextMatch} />
                   {nextMatch.opponent_name ?? 'TBD'}
                   {nextMatch.opponent_maxpreps_rank != null && (
