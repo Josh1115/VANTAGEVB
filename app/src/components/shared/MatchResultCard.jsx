@@ -1,4 +1,5 @@
 import { PlayoffSeed } from '../ui/PlayoffSeed';
+import { TeamLogo } from './TeamLogo';
 import { MATCH_STATUS } from '../../constants';
 import { fmtDate } from '../../stats/formatters';
 
@@ -18,8 +19,11 @@ export function MatchResultCard({ match, playoffLabel, onOpen, onMaxPreps, onDel
       <div>
         <div className="font-semibold flex items-center gap-1.5 flex-wrap">
           <span>
-            <PlayoffSeed match={match} />
-            {match.opponent_name}
+            <span className="whitespace-nowrap">
+              <TeamLogo src={match.opp_logo} className="h-6 w-auto max-w-[2rem] align-[-6px] mr-1.5" />
+              <PlayoffSeed match={match} />
+              {match.opponent_name}
+            </span>
             {match.opponent_maxpreps_rank != null && (
               <span className="text-slate-400 font-normal"> #{match.opponent_maxpreps_rank}</span>
             )}

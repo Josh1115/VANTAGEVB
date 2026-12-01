@@ -247,9 +247,11 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
                   <div>
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
-                        <TeamLogo src={match.opp_logo} className="h-6 w-8 align-[-6px] mr-1.5" />
-                        <PlayoffSeed match={match} />
-                        {match.opponent_name ?? 'vs. Unknown'}
+                        <span className="whitespace-nowrap">
+                          <TeamLogo src={match.opp_logo} className="h-6 w-auto max-w-[2rem] align-[-6px] mr-1.5" />
+                          <PlayoffSeed match={match} />
+                          {match.opponent_name ?? 'vs. Unknown'}
+                        </span>
                         {match.opponent_record && (
                           <span className="text-slate-400 font-normal"> ({match.opponent_record})</span>
                         )}
@@ -321,9 +323,11 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
                   <div>
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
-                        <TeamLogo src={match.opp_logo} className="h-6 w-8 align-[-6px] mr-1.5" />
-                        <PlayoffSeed match={match} />
-                        {match.opponent_name ?? 'vs. Unknown'}
+                        <span className="whitespace-nowrap">
+                          <TeamLogo src={match.opp_logo} className="h-6 w-auto max-w-[2rem] align-[-6px] mr-1.5" />
+                          <PlayoffSeed match={match} />
+                          {match.opponent_name ?? 'vs. Unknown'}
+                        </span>
                         {match.opponent_maxpreps_rank != null && (
                           <span className="text-slate-400 font-normal"> #{match.opponent_maxpreps_rank}</span>
                         )}
@@ -1487,7 +1491,7 @@ export function HomePage() {
                 </div>
                 <div className="font-semibold text-base truncate">
                   {/* Opponent's logo if uploaded, else ours */}
-                  <TeamLogo src={nextMatch.opp_logo || seasonRecord?.logoUrl} className="h-6 w-8 align-[-6px] mr-1.5" />
+                  <TeamLogo src={nextMatch.opp_logo || seasonRecord?.logoUrl} className="h-6 w-auto max-w-[2rem] align-[-6px] mr-1.5" />
                   <PlayoffSeed match={nextMatch} />
                   {nextMatch.opponent_name ?? 'TBD'}
                   {nextMatch.opponent_maxpreps_rank != null && (
@@ -1700,9 +1704,11 @@ export function HomePage() {
                   <div>
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
-                        <TeamLogo src={match.opp_logo} className="h-6 w-8 align-[-6px] mr-1.5" />
-                        <PlayoffSeed match={match} />
-                        {match.opponent_name ?? 'vs. Unknown'}
+                        <span className="whitespace-nowrap">
+                          <TeamLogo src={match.opp_logo} className="h-6 w-auto max-w-[2rem] align-[-6px] mr-1.5" />
+                          <PlayoffSeed match={match} />
+                          {match.opponent_name ?? 'vs. Unknown'}
+                        </span>
                         {match.opponent_maxpreps_rank != null && (
                           <span className="text-slate-400 font-normal"> #{match.opponent_maxpreps_rank}</span>
                         )}
@@ -1788,9 +1794,11 @@ export function HomePage() {
                   <div>
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
-                        <TeamLogo src={match.opp_logo} className="h-6 w-8 align-[-6px] mr-1.5" />
-                        <PlayoffSeed match={match} />
-                        {match.opponent_name ?? 'vs. Unknown'}
+                        <span className="whitespace-nowrap">
+                          <TeamLogo src={match.opp_logo} className="h-6 w-auto max-w-[2rem] align-[-6px] mr-1.5" />
+                          <PlayoffSeed match={match} />
+                          {match.opponent_name ?? 'vs. Unknown'}
+                        </span>
                         {match.opponent_maxpreps_rank != null && (
                           <span className="text-slate-400 font-normal"> #{match.opponent_maxpreps_rank}</span>
                         )}

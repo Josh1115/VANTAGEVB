@@ -1,4 +1,5 @@
 import { Fragment, useState, useRef } from 'react';
+import { TeamLogo } from '../../components/shared/TeamLogo';
 import { PostseasonDivider } from '../shared/PostseasonDivider';
 import { MatchResultCard } from '../shared/MatchResultCard';
 import { newestFirst, isPostseasonBoundary } from '../../utils/seasonSummary';
@@ -60,9 +61,15 @@ export function SeasonScheduleTab({ seasonId }) {
     const setsById = {};
     for (const st of allSets) (setsById[st.match_id] ??= []).push(st);
 
+    // Uploaded opponent logos: by linked opponent, else by name (ignoring capitals/spaces).
+    const allOpps = await db.opponents.toArray();
+    const oppLogoById = new Map(allOpps.map((o) => [o.id, o.logo_data_url]));
+    const oppLogoByName = new Map(allOpps.filter((o) => o.logo_data_url).map((o) => [normOppName(o.name), o.logo_data_url]));
+
     const matches = rawMatches.map(m => ({
       ...m,
       opponent_name: m.opponent_name ?? oppMap[m.opponent_id] ?? 'Unknown',
+      opp_logo: oppLogoById.get(m.opponent_id) || oppLogoByName.get(normOppName(m.opponent_name ?? oppMap[m.opponent_id])) || null,
       sets: setsById[m.id] ?? [],
     }));
 
@@ -477,6 +484,7 @@ export function SeasonScheduleTab({ seasonId }) {
                                   {won ? 'W' : 'L'}
                                 </span>
                               )}
+                              <TeamLogo src={m.opp_logo} className="h-5 w-auto max-w-[1.75rem] shrink-0" />
                               <span className="text-slate-200 truncate">{m.opponent_name}</span>
                               {m.tournament_round && (
                                 <span className="text-[10px] text-slate-500 capitalize shrink-0">{m.tournament_round}</span>
@@ -537,8 +545,11 @@ export function SeasonScheduleTab({ seasonId }) {
                       <div>
                         <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                           <span>
-                            <PlayoffSeed match={match} />
-                            {match.opponent_name}
+                            <span className="whitespace-nowrap">
+                              <TeamLogo src={match.opp_logo} className="h-6 w-auto max-w-[2rem] align-[-6px] mr-1.5" />
+                              <PlayoffSeed match={match} />
+                              {match.opponent_name}
+                            </span>
                             {match.opponent_maxpreps_rank != null && (
                               <span className="text-slate-400 font-normal"> #{match.opponent_maxpreps_rank}</span>
                             )}
