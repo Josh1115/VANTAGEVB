@@ -20,7 +20,7 @@ export function PlayerAvatar({ player, initials, onEdit }) {
       type="button"
       onClick={onEdit}
       aria-label={player?.photo_data ? 'Change profile photo' : 'Add profile photo'}
-      className="relative shrink-0 w-[88px] h-[88px] rounded-full scale-[1.154] active:scale-95 transition-transform"
+      className="relative shrink-0 w-[97px] h-[97px] rounded-full scale-[1.154] active:scale-95 transition-transform"
     >
       <span className="absolute inset-0 rounded-full overflow-hidden bg-slate-800 border-2 border-primary flex items-center justify-center shadow-lg">
         {player?.photo_data
