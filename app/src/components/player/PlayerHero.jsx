@@ -9,7 +9,7 @@ import { PlayerAvatar } from './PlayerPhotoEditor';
 // (measured 340px phone / 161px desktop incl. border), contents centered.
 const NAME_FONT = { fontFamily: "'Libre Franklin', system-ui, sans-serif" };
 
-export function PlayerHero({ player, teamName, logoUrl = null, commit, snapshot = null, graduated = false, onEditPhoto }) {
+export function PlayerHero({ player, teamName, logoUrl = null, teamColor = null, commit, snapshot = null, graduated = false, onEditPhoto }) {
   const parts = String(player?.name ?? '').trim().split(/\s+/);
   const first = parts.length > 1 ? parts.slice(0, -1).join(' ') : '';
   const last  = parts[parts.length - 1] ?? '';
@@ -51,7 +51,11 @@ export function PlayerHero({ player, teamName, logoUrl = null, commit, snapshot 
 
   return (
     <section className="border-b border-slate-800">
-      <div className="relative overflow-hidden bg-gradient-to-br from-primary/45 via-slate-900 to-bg px-4 pt-5 pb-4 min-h-[339px] lg:min-h-[160px] flex flex-col justify-center">
+      <div
+        className={`relative overflow-hidden ${teamColor ? '' : 'bg-gradient-to-br from-primary/45 via-slate-900 to-bg'} px-4 pt-5 pb-4 min-h-[339px] lg:min-h-[160px] flex flex-col justify-center`}
+        // ESPN-style: header tinted with the school's team color (same fade as the default orange)
+        style={teamColor ? { backgroundImage: `linear-gradient(to bottom right, ${teamColor}73, #0f172a, #000000)` } : undefined}
+      >
         {/* ESPN-style faded school logo behind the photo */}
         {logoUrl && (
           <img src={logoUrl} alt="" aria-hidden="true"
@@ -81,7 +85,7 @@ export function PlayerHero({ player, teamName, logoUrl = null, commit, snapshot 
                 <div ref={infoTextRef} className="grid grid-cols-[auto_auto] gap-x-2.5 items-baseline leading-relaxed whitespace-nowrap lg:flex-1 lg:content-between">
                 {info.map((r) => (
                   <Fragment key={r.label || r.value}>
-                    <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{r.label}</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400"><span className="lg:hidden">{r.short ?? r.label}</span><span className="hidden lg:inline">{r.label}</span></span>
                     <span className={`text-xs font-semibold ${r.label ? 'text-white' : 'text-primary'}`}>{r.value}</span>
                   </Fragment>
                 ))}

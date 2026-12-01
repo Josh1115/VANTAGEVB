@@ -19,7 +19,7 @@ describe('bio line', () => {
   it('builds labeled rows', () => {
     const p = { jersey_number: '12', position: 'OH', secondary_position: 'RS', height_ft: 6, height_in: 1, year: 'Jr', is_captain: true };
     expect(bioRows(p)).toEqual([
-      { label: 'NO', value: '#12' }, { label: 'HT', value: `6'1"` }, { label: 'POS', value: 'OH/RS' },
+      { label: 'NUMBER', short: 'NO', value: '#12' }, { label: 'HEIGHT', short: 'HT', value: `6'1"` }, { label: 'POSITION', short: 'POS', value: 'OH/RS' },
       { label: 'YEAR', value: 'Jr' }, { label: '', value: 'Captain' },
     ]);
     expect(bioRows({ year: 'Sr' })).toEqual([{ label: 'YEAR', value: 'Sr' }]);

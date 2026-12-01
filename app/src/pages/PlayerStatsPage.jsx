@@ -8,7 +8,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid,
 } from 'recharts';
 import { db } from '../db/schema';
-import { SCHOOL_YEAR_CLS } from '../constants';
+import { SCHOOL_YEAR_CLS, ORG_COLOR_HEX } from '../constants';
 import { recordsForPlayer, countDoubles, careerClub, comboClubs, CAREER_CLUB_TIERS } from '../utils/seasonRecords';
 import { computePlayerStats, computePlayerTrends, computeTeamStats, computePlayerWPA, computePQ, computePlayerRotationPassing } from '../stats/engine';
 import {
@@ -853,6 +853,12 @@ export function PlayerStatsPage() {
 
   const headerTitle = 'Player Profile';
 
+  // School's main team color (skips white/black/gray when a real color exists) for the
+  // ESPN-style header tint + tab underline; null = default Vantage orange.
+  const teamColorIds = school?.colors?.length ? school.colors : (team?.team_jersey_color ?? []);
+  const teamColorId = teamColorIds.find((c) => !['white', 'black', 'gray'].includes(c)) ?? teamColorIds[0];
+  const teamHex = (teamColorId && ORG_COLOR_HEX[teamColorId]) || null;
+
   return (
     <div>
       <PageHeader title={headerTitle} backTo={`/teams/${teamId}`} />
@@ -861,6 +867,7 @@ export function PlayerStatsPage() {
         teamName={team?.name}
         schoolName={school?.name}
         logoUrl={school?.logo_data_url ?? null}
+        teamColor={teamHex}
         commit={commit}
         snapshot={snapshot}
         graduated={isSeniorYear(player.year) && player.is_active === false && !player.removed}
@@ -881,6 +888,8 @@ export function PlayerStatsPage() {
           ]}
           active={mainTab}
           onChange={setMainTab}
+          espn
+          accent={teamHex}
         />
         </div>
         <div className="shrink-0 flex items-center pl-2 pr-3 border-b border-slate-700">
