@@ -1473,17 +1473,6 @@ export function HomePage() {
               className="group flex-1 card-top-glow bg-surface rounded-xl p-3 text-left flex items-center gap-2.5 cursor-pointer active:scale-[0.97] transition-transform"
               onClick={() => navigate(`/matches/new?season=${nextMatch.season_id}&match=${nextMatch.id}`)}
             >
-              {(() => {
-                const d = nextMatch.date ? new Date(nextMatch.date) : null;
-                const mon = d ? d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase() : '—';
-                const day = d ? d.getDate() : '—';
-                return (
-                  <div className="flex-shrink-0 w-9 h-9 rounded-md overflow-hidden border border-slate-600 flex flex-col">
-                    <div className="bg-primary text-white text-[9px] font-black tracking-wider text-center leading-none py-0.5">{mon}</div>
-                    <div className="flex-1 bg-slate-800 flex items-center justify-center text-base font-black text-white leading-none tabular-nums">{day}</div>
-                  </div>
-                );
-              })()}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 min-w-0 mb-0.5">
                   <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-slate-500 leading-none shrink-0">Next</span>
@@ -1494,9 +1483,11 @@ export function HomePage() {
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-900/50 text-cyan-400 uppercase tracking-wide leading-none truncate">{nextMatch.playoff_round || playoffLabel}</span>
                   )}
                 </div>
-                <div className="font-semibold text-base truncate">
-                  {/* Opponent's logo if uploaded, else ours */}
-                  <TeamLogo src={nextMatch.opp_logo || seasonRecord?.logoUrl} className="h-6 w-auto max-w-[2rem] align-[-6px] mr-1.5" />
+                {/* Big logo spanning the name + details rows (opponent's if uploaded, else ours) */}
+                <div className="flex items-center gap-2 min-w-0">
+                <TeamLogo src={nextMatch.opp_logo || seasonRecord?.logoUrl} className="h-11 w-auto max-w-[3rem] shrink-0" />
+                <div className="min-w-0 flex-1">
+                <div className="font-semibold text-base truncate leading-tight">
                   <PlayoffSeed match={nextMatch} />
                   {nextMatch.opponent_name ?? 'TBD'}
                   {nextMatch.opponent_maxpreps_rank != null && (
@@ -1506,7 +1497,7 @@ export function HomePage() {
                     <span className="text-slate-400 font-normal"> ({nextMatch.opponent_record})</span>
                   )}
                 </div>
-                <div className="flex items-center gap-1 mt-0.5 flex-wrap">
+                <div className="flex items-center gap-1 flex-wrap">
                   {nextMatch.location && (
                     <span className={`text-[10px] font-bold px-1 py-0.5 rounded uppercase ${
                       nextMatch.location === 'home' ? 'bg-emerald-900/50 text-emerald-400' :
@@ -1531,6 +1522,8 @@ export function HomePage() {
                     {nextMatchDayLabel === 'TODAY' ? '🏐 TODAY' : nextMatchDayLabel === 'TOMORROW' ? 'TOMORROW' : fmtDate(nextMatch.date)}
                     {nextMatch.match_time ? ` · ${fmtTime(nextMatch.match_time)}` : ''}
                   </span>
+                </div>
+                </div>
                 </div>
               </div>
               {nextMatch.status === MATCH_STATUS.SCHEDULED ? (
