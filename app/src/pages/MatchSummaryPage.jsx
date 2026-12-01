@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { findMatchOpponent } from '../utils/shrinkLogo';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useUiStore, selectShowToast } from '../store/uiStore';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -939,6 +940,12 @@ export function MatchSummaryPage() {
     return { primary, secondary, logoDataUrl: org?.logo_data_url ?? null, orgName: org?.name ?? team?.name ?? null };
   }, [match?.season_id]);
 
+  // Opponent's uploaded logo (Opponents page), shown after vs./@ in the match info box.
+  const oppLogo = useLiveQuery(
+    async () => (match ? (await findMatchOpponent(db, match))?.logo_data_url ?? null : null),
+    [match?.id, match?.opponent_id, match?.opponent_name]
+  );
+
   // Season W–L record (includes this match)
   const seasonRecord = useLiveQuery(async () => {
     if (!match?.season_id) return null;
@@ -1592,7 +1599,9 @@ export function MatchSummaryPage() {
                         <img src={teamColors.logoDataUrl} alt="" className="h-11 w-auto max-w-[4rem] object-contain shrink-0" />
                       )}
                       <h2 className="text-xl font-bold leading-tight">
-                        {match.location === 'away' ? '@' : 'vs.'} {match.opponent_name ?? 'Opponent'}
+                        {match.location === 'away' ? '@' : 'vs.'}{' '}
+                        {oppLogo && <img src={oppLogo} alt="" className="inline-block h-8 w-auto max-w-[3rem] object-contain align-middle mr-1.5" />}
+                        {match.opponent_name ?? 'Opponent'}
                         {match.opponent_record && (
                           <span className="text-sm font-normal text-slate-400 ml-2">({match.opponent_record})</span>
                         )}

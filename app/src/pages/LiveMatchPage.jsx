@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { findMatchOpponent } from '../utils/shrinkLogo';
 import { findLineupProblem } from '../utils/lineupCheck';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -76,6 +77,7 @@ export function LiveMatchPage() {
   const [exportPromptNav,     setExportPromptNav]     = useState(null); // fn to call after export prompt
   const [teamName,            setTeamName]            = useState('');
   const [teamLogo,            setTeamLogo]            = useState(null);
+  const [opponentLogo,        setOpponentLogo]        = useState(null);
   const [opponentName,        setOpponentName]        = useState('');
   const [aceZoneHints,        setAceZoneHints]        = useState({}); // { [playerId]: { [zone]: count } }
   const [seasonRotation,      setSeasonRotation]      = useState(null);
@@ -366,6 +368,8 @@ export function LiveMatchPage() {
       setTeamName(teamDisplayName);
       const org = team?.org_id ? await db.organizations.get(team.org_id).catch(() => null) : null;
       setTeamLogo(org?.logo_data_url ?? null);
+      const oppRec = await findMatchOpponent(db, match, resolvedOpponentName).catch(() => null);
+      setOpponentLogo(oppRec?.logo_data_url ?? null);
       setOpponentName(oppDisplayName);
       setMatch(matchId, currentSet.id, season?.team_id ?? null, match.format ?? null, match.last_set_score ?? 15);
 
@@ -578,6 +582,7 @@ export function LiveMatchPage() {
           liberoPlayer2={liberoPlayer2}
           teamName={teamName}
           teamLogo={teamLogo}
+          opponentLogo={opponentLogo}
           opponentName={opponentName}
           onTimeoutCalled={() => setTimeoutOpen(true)}
           onAssignLibero={!liberoPlayer ? () => { setLiberoPickerSlot(1); setLiberoPickerOpen(true); } : undefined}

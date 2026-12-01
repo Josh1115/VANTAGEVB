@@ -9,6 +9,8 @@ import { TabBar } from '../components/ui/Tab';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Spinner } from '../components/ui/Spinner';
+import { LogoPickerModal } from '../components/team/LogoPickerModal';
+import { shrinkLogo } from '../utils/shrinkLogo';
 
 const selectClass = 'bg-surface border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-primary';
 
@@ -333,6 +335,7 @@ export function OpponentDetailPage() {
   const [selectedTeamId, setSelectedTeamId] = useState(() => getIntStorage(STORAGE_KEYS.DEFAULT_TEAM_ID, null));
   const [selectedSeasonId, setSelectedSeasonId] = useState(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [logoOpen,   setLogoOpen]   = useState(false);
   const [deleting,   setDeleting]   = useState(false);
 
   const opp   = useLiveQuery(() => db.opponents.get(oid), [oid]);
@@ -397,6 +400,55 @@ export function OpponentDetailPage() {
           </button>
         }
       />
+
+      {/* Opponent logo — shows on the live scoreboard and Match Summary */}
+      <div className="px-4 pt-3 flex items-center gap-3">
+        <button
+          type="button"
+          aria-label={opp.logo_data_url ? 'Change logo' : 'Add logo'}
+          onClick={() => setLogoOpen(true)}
+          className={`relative w-16 h-14 rounded-lg flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+            opp.logo_data_url
+              ? 'bg-slate-700 border border-slate-600'
+              : 'bg-slate-800 border-2 border-dashed border-slate-500 hover:border-slate-300 text-slate-400 hover:text-white'
+          }`}
+        >
+          {opp.logo_data_url ? (
+            <>
+              <img src={opp.logo_data_url} alt="logo" className="max-w-full max-h-full object-contain rounded-lg" />
+              <span className="absolute -bottom-1.5 -right-1.5 w-5 h-5 rounded-full bg-primary text-white text-[10px] flex items-center justify-center border border-slate-900">✎</span>
+            </>
+          ) : (
+            <span className="flex flex-col items-center leading-none">
+              <span className="text-lg">📷</span>
+              <span className="text-[10px] font-bold mt-1 whitespace-nowrap">Add Logo</span>
+            </span>
+          )}
+        </button>
+        <div className="min-w-0">
+          <p className="text-xs text-slate-400">Shows on the live scoreboard and Match Summary.</p>
+          {opp.logo_data_url && (
+            <button type="button" onClick={() => db.opponents.update(opp.id, { logo_data_url: null })}
+              className="mt-1 text-xs font-semibold text-slate-400 hover:text-red-400 underline">
+              Remove logo
+            </button>
+          )}
+        </div>
+      </div>
+      {logoOpen && (
+        <LogoPickerModal
+          onSave={async (dataUrl) => {
+            setLogoOpen(false);
+            try {
+              const small = await shrinkLogo(dataUrl, 128);
+              await db.opponents.update(opp.id, { logo_data_url: small });
+            } catch (e) {
+              console.error('Opponent logo save failed:', e);
+            }
+          }}
+          onClose={() => setLogoOpen(false)}
+        />
+      )}
 
       {/* Filters row */}
       {(teams ?? []).length > 0 && (

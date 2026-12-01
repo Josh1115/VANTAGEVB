@@ -254,7 +254,7 @@ function firstInitialLastName(full) {
   return `${parts[0][0]}. ${parts.slice(1).join(' ')}`;
 }
 
-export const ScoreHeader = memo(function ScoreHeader({ liberoPlayer, liberoPlayer2, teamName, teamLogo = null, opponentName, onTimeoutCalled, onAssignLibero, onAssignLibero2, flipLayout = false }) {
+export const ScoreHeader = memo(function ScoreHeader({ liberoPlayer, liberoPlayer2, teamName, teamLogo = null, opponentLogo = null, opponentName, onTimeoutCalled, onAssignLibero, onAssignLibero2, flipLayout = false }) {
   const flipped = flipLayout;
   const {
     ourScore, oppScore, ourSetsWon, oppSetsWon, setNumber, serveSide,
@@ -361,17 +361,20 @@ export const ScoreHeader = memo(function ScoreHeader({ liberoPlayer, liberoPlaye
   }
 
   const nudgeSide = nudgeOpen === 'us' ? SIDE.US : SIDE.THEM;
-  // Team mark beside each score (TV score-bug style): our logo if uploaded, else the abbreviation.
+  // Team mark beside each score (TV score-bug style): each side's logo if uploaded, else the abbreviation.
   // Fixed box so the scoreboard keeps the same size either way.
-  const teamBadge = (side, outer) => (
+  const teamBadge = (side, outer) => {
+    const logo = side === 'us' ? teamLogo : opponentLogo;
+    return (
     <span className={`flex items-center ${outer === 'left' ? 'justify-start' : 'justify-end'} h-[7.5vmin] w-[9vmin] shrink-0`}>
-      {side === 'us' && teamLogo
-        ? <img src={teamLogo} alt={teamName || 'Us'} className="max-h-full max-w-full object-contain" />
+      {logo
+        ? <img src={logo} alt={(side === 'us' ? teamName : opponentName) || ''} className="max-h-full max-w-full object-contain" />
         : <span className="text-[2.6vmin] font-black uppercase tracking-wider text-white leading-none break-words">
             {side === 'us' ? (teamName || 'HOM') : (opponentName || 'AWY')}
           </span>}
     </span>
-  );
+    );
+  };
   const nudgeLabel = nudgeOpen === 'us' ? (teamName || 'HOME') : (opponentName || 'AWAY');
 
   // Set point / match point detection
