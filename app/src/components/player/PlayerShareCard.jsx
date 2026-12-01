@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useRef, useState } from 'react';
+import { OppLogo } from '../shared/OppLogo';
 import { CollegeLogo } from '../shared/CollegeLogo';
 import { ordinal, bioParts } from '../../utils/playerProfile';
 import { fmtHitting } from '../../stats/formatters';
@@ -72,7 +73,7 @@ const ShareCardBody = forwardRef(function ShareCardBody(
             <div key={h.key} className="flex justify-between py-1 border-t border-white/10 text-sm">
               <span className="text-slate-300">{h.label}</span>
               <span className="font-black tabular-nums">{h.hit ? fmtHitting(h.value) : n(h.value)}
-                <span className="ml-2 text-xs font-semibold text-slate-400">vs {h.opp}</span>
+                <span className="ml-2 text-xs font-semibold text-slate-400">vs <OppLogo name={h.opp} className="h-4 w-auto max-w-[1.5rem] align-[-3px] mx-0.5" />{h.opp}</span>
               </span>
             </div>
           ))}

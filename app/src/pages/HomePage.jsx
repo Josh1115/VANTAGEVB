@@ -1018,7 +1018,7 @@ export function HomePage() {
           <div className="sonar-ring card-top-glow bg-primary/20 border border-primary rounded-xl p-4 flex items-center justify-between">
             <div>
               <p className="text-xs text-primary font-semibold uppercase tracking-wide">Match In Progress</p>
-              <p className="font-bold">{inProgress.opponent_name ?? 'Active Match'}</p>
+              <p className="font-bold flex items-center gap-1.5"><TeamLogo src={inProgress.opp_logo} className="h-5 w-auto max-w-[1.75rem]" />{inProgress.opponent_name ?? 'Active Match'}</p>
               <div className="flex gap-3 mt-1 text-sm font-mono">
                 <span>Sets&nbsp;{inProgress.our_sets_won ?? 0}–{inProgress.opp_sets_won ?? 0}</span>
                 <span className="text-slate-400">·</span>
@@ -1052,7 +1052,7 @@ export function HomePage() {
             <div>
               {gameDayMatch ? (
                 <>
-                  <div className="font-bold text-lg text-white leading-tight">Start vs {gameDayMatch.opponent_name ?? 'TBD'}</div>
+                  <div className="font-bold text-lg text-white leading-tight">Start vs{' '}<TeamLogo src={gameDayMatch.opp_logo} className="h-6 w-auto max-w-[2rem] align-[-5px] mr-1.5" />{gameDayMatch.opponent_name ?? 'TBD'}</div>
                   <div className="text-sm text-orange-100/80">Today{gameDayMatch.match_time ? ` · ${fmtTime(gameDayMatch.match_time)}` : ''}</div>
                 </>
               ) : (

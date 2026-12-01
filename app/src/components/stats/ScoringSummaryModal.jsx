@@ -1,4 +1,6 @@
 import { useMemo } from 'react';
+import { useMatchLogos } from '../../utils/opponentLogos';
+import { TeamLogo } from '../shared/TeamLogo';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
 import { useMatchStore } from '../../store/matchStore';
@@ -135,6 +137,8 @@ export function ScoringSummaryModal({ onClose }) {
   const setNumber    = useMatchStore((s) => s.setNumber);
   const teamName     = useMatchStore((s) => s.teamName);
   const opponentName = useMatchStore((s) => s.opponentName);
+  const ssMatchId    = useMatchStore((s) => s.matchId);
+  const matchLogos   = useMatchLogos(ssMatchId);
   const lineup       = useMatchStore((s) => s.lineup);
 
   const rallies = useLiveQuery(
@@ -214,9 +218,9 @@ export function ScoringSummaryModal({ onClose }) {
         {/* Column headers */}
           <div className="flex-none grid grid-cols-[2.5rem_1fr_5rem_1fr] border-b border-slate-700 bg-slate-800/60 px-3 py-1.5">
             <span className="text-[1.3vmin] font-bold text-slate-500 uppercase">#</span>
-            <span className="text-[1.3vmin] font-bold text-emerald-500 uppercase">{usLabel}</span>
+            <span className="text-[1.3vmin] font-bold text-emerald-500 uppercase flex items-center gap-1"><TeamLogo src={matchLogos.ours} className="h-[2vmin] w-auto max-w-[3vmin]" />{usLabel}</span>
             <span className="text-[1.3vmin] font-bold text-slate-400 uppercase text-center">SCORE</span>
-            <span className="text-[1.3vmin] font-bold text-red-500 uppercase text-right">{themLabel}</span>
+            <span className="text-[1.3vmin] font-bold text-red-500 uppercase text-right flex items-center justify-end gap-1"><TeamLogo src={matchLogos.theirs} className="h-[2vmin] w-auto max-w-[3vmin]" />{themLabel}</span>
           </div>
 
           {/* Rows */}

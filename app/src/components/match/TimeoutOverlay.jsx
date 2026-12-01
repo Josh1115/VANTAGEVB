@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useMatchLogos } from '../../utils/opponentLogos';
+import { TeamLogo } from '../shared/TeamLogo';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
 import clsx from 'clsx';
@@ -104,6 +106,7 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
   })));
 
   const historicalPQ = useHistoricalPQ(matchId);
+  const matchLogos = useMatchLogos(matchId);
 
   const allMatchContactsFromDb = useLiveQuery(
     () => scope === 'match' && matchId
@@ -733,10 +736,12 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
         {/* Current score */}
         <div className="text-center">
           <div className="text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-0.5">Set {setNumber} Score</div>
-          <div className="text-4xl font-black tabular-nums tracking-tight">
+          <div className="text-4xl font-black tabular-nums tracking-tight flex items-center justify-center gap-2">
+            <TeamLogo src={matchLogos.ours} className="h-8 w-auto max-w-[2.5rem]" />
             <span className="text-white">{ourScore}</span>
-            <span className="text-slate-500 mx-1">–</span>
+            <span className="text-slate-500">–</span>
             <span className="text-slate-400">{oppScore}</span>
+            <TeamLogo src={matchLogos.theirs} className="h-8 w-auto max-w-[2.5rem]" />
           </div>
         </div>
 

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { OppLogo } from '../components/shared/OppLogo';
 import { isSeniorYear } from '../utils/seasonUtils';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -914,7 +915,7 @@ function LeaderboardRow({ row, tab, fmt, onEdit, onDelete, onEditBaseline, onDel
 
       {showRight && (
         <span className="text-right text-xs text-white shrink-0 leading-tight">
-          <span className="block">{row.opp}</span>
+          <span className="flex items-center justify-end gap-1"><OppLogo name={row.opp} className="h-4 w-auto max-w-[1.5rem]" />{row.opp}</span>
           <span className="block">{row.date ? fmtDate(row.date) : ''}</span>
         </span>
       )}

@@ -1,4 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { useMatchLogos } from '../../utils/opponentLogos';
+import { TeamLogo } from '../shared/TeamLogo';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useShallow } from 'zustand/react/shallow';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -69,6 +71,8 @@ const INSIGHT_METRICS = [
 
 export const LiveStatsModal = memo(function LiveStatsModal({ open, onClose, teamName, opponentName, recordAlerts = [], records = [], defaultTab = null, seasonRotation = null }) {
   const [activeView, setActiveView] = useState('box');
+  const lsMatchId  = useMatchStore((s) => s.matchId);
+  const matchLogos = useMatchLogos(lsMatchId);
   const [activeTab,  setActiveTab]  = useState('POINTS');
   const [serveView,  setServeView]  = useState('ALL');
   // scope: a set number (1, 2, 3...) or 'match'
@@ -522,6 +526,7 @@ export const LiveStatsModal = memo(function LiveStatsModal({ open, onClose, team
             {/* Score header */}
             <div className="flex items-center justify-center gap-6 px-4 py-4">
               <div className="text-center min-w-[4rem]">
+                <TeamLogo src={matchLogos.ours} className="block mx-auto h-8 w-auto max-w-[2.5rem] mb-1" />
                 <div className="text-xs font-bold uppercase tracking-widest text-slate-400 mb-1">
                   {teamName || 'HOME'}
                 </div>
@@ -532,6 +537,7 @@ export const LiveStatsModal = memo(function LiveStatsModal({ open, onClose, team
                 <div className="text-slate-600 text-xs mt-0.5">{boxScoreDisplay.subtitle}</div>
               </div>
               <div className="text-center min-w-[4rem]">
+                <TeamLogo src={matchLogos.theirs} className="block mx-auto h-8 w-auto max-w-[2.5rem] mb-1" />
                 <div className="text-xs font-bold uppercase tracking-widest text-slate-400 mb-1">
                   {opponentName || 'AWAY'}
                 </div>

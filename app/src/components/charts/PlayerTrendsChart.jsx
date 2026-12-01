@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useOpponentLogos, logoFor } from '../../utils/opponentLogos';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid,
   Tooltip, Legend, ResponsiveContainer,
@@ -32,6 +33,7 @@ const chipClass = active =>
   active ? `${CHIP} bg-primary text-white` : `${CHIP} bg-surface text-slate-400 hover:text-white`;
 
 export function PlayerTrendsChart({ trends, playerNames }) {
+  const oppLogos = useOpponentLogos();
   const [statKey,    setStatKey]    = useState('ver');
   const [focusedPid, setFocusedPid] = useState(null);
 
@@ -135,7 +137,11 @@ export function PlayerTrendsChart({ trends, playerNames }) {
             labelStyle={{ color: '#f1f5f9', marginBottom: 4 }}
             labelFormatter={(label, payload) => {
               const opp = payload?.[0]?.payload?.opponentName;
-              return opp ? `${label} vs ${opp}` : label;
+              if (!opp) return label;
+              const logo = logoFor(oppLogos, opp);
+              return logo
+                ? <span className="inline-flex items-center gap-1">{label} vs <img src={logo} alt="" className="h-4 w-auto max-w-[1.5rem] object-contain" />{opp}</span>
+                : `${label} vs ${opp}`;
             }}
             formatter={(val, _key, item) => [
               stat.fmtTip(val),

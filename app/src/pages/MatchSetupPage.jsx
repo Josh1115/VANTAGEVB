@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { OppLogo } from '../components/shared/OppLogo';
 import { getStorageItem, getIntStorage, STORAGE_KEYS, getPlayoffLabel } from '../utils/storage';
 import { useUiStore, selectShowToast, selectShowUpgradeNudge } from '../store/uiStore';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -609,6 +610,7 @@ export function MatchSetupPage() {
                   className={`w-full bg-surface border text-white rounded-lg px-3 py-2 text-sm focus:outline-none placeholder:text-slate-600
                     ${lockedOppId != null ? 'border-emerald-500' : 'border-slate-600 focus:border-primary'}`}
                 />
+                <OppLogo name={opponent} className="h-7 w-auto max-w-[2.25rem] shrink-0" />
                 {lockedOppId != null && (
                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-400 text-sm">✓</span>
                 )}

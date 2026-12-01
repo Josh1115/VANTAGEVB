@@ -1,4 +1,6 @@
 import { memo, useState } from 'react';
+import { useMatchLogos } from '../../utils/opponentLogos';
+import { TeamLogo } from '../shared/TeamLogo';
 import { useMatchStore } from '../../store/matchStore';
 import { SIDE } from '../../constants';
 import { LiveStatsModal } from '../stats/LiveStatsModal';
@@ -7,6 +9,8 @@ export const SetSummaryModal = memo(function SetSummaryModal({ winner, teamName,
   const ourScore  = useMatchStore((s) => s.ourScore);
   const oppScore  = useMatchStore((s) => s.oppScore);
   const setNumber = useMatchStore((s) => s.setNumber);
+  const matchId   = useMatchStore((s) => s.matchId);
+  const logos     = useMatchLogos(matchId);
   const [showStats, setShowStats] = useState(false);
 
   const weWon = winner === SIDE.US;
@@ -34,7 +38,7 @@ export const SetSummaryModal = memo(function SetSummaryModal({ winner, teamName,
               <span className={!weWon ? 'text-red-400' : 'text-slate-400'}>{oppScore}</span>
             </div>
             <div className="text-[11px] text-slate-500 mt-2 uppercase tracking-widest font-semibold">
-              {teamName || 'US'} vs {opponentName || 'THEM'} · Set {setNumber}
+              <TeamLogo src={logos.ours} className="h-4 w-auto max-w-[1.5rem] align-[-3px] mr-1" />{teamName || 'US'} vs <TeamLogo src={logos.theirs} className="h-4 w-auto max-w-[1.5rem] align-[-3px] mr-1" />{opponentName || 'THEM'} · Set {setNumber}
             </div>
           </div>
 

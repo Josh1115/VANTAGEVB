@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { OppLogo } from '../components/shared/OppLogo';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { buildPlayerMaps } from '../utils/players';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -724,7 +725,7 @@ export function ReportsPage() {
                   onClick={() => toggleMatch(m.id)}
                   className={chipClass(selectedMatchIds?.includes(m.id)) + ' shrink-0'}
                 >
-                  {m.opponent_name || 'Opp'}{m.date ? ` · ${fmtShortDate(m.date)}` : ''}
+                  <OppLogo name={m.opponent_name} className="h-4 w-auto max-w-[1.5rem] align-[-3px] mr-1" />{m.opponent_name || 'Opp'}{m.date ? ` · ${fmtShortDate(m.date)}` : ''}
                 </button>
               ))}
               {hasMore && (
