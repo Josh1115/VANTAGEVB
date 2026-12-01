@@ -62,7 +62,7 @@ export function PlayerHero({ player, teamName, logoUrl = null, commit, snapshot 
           <div className="flex items-center gap-4 min-w-0">
             <PlayerAvatar player={player} initials={initials} onEdit={onEditPhoto} />
             <div className="min-w-0">
-              {first && <p className="text-lg font-semibold uppercase tracking-wider text-slate-300 truncate">{first}</p>}
+              {first && <p className="text-3xl font-normal uppercase tracking-tight text-white leading-none truncate mb-1">{first}</p>}
               <h1 className="text-3xl font-black uppercase tracking-tight text-white leading-none truncate">
                 {last}
               </h1>
