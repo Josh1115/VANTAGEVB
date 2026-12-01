@@ -1711,7 +1711,12 @@ export function RecordsPage() {
                     ) : rows.length === 0 ? (
                       <EmptyState icon="📋" title="No records yet" description="Add historical records or complete matches to build the leaderboard" />
                     ) : (
-                      <div className="space-y-1.5">
+                      <div className="relative space-y-1.5">
+                        {orgLogo && (tab === 'season' || tab === 'career') && (
+                          // Faded school logo watermark over the list (rows are solid, so it sits on top; taps pass through).
+                          <img src={orgLogo} alt="" aria-hidden="true"
+                            className="pointer-events-none select-none absolute inset-x-0 top-8 mx-auto w-3/4 max-w-[320px] max-h-[85%] object-contain opacity-[0.07] z-10" />
+                        )}
                         <p className="text-xs font-black uppercase tracking-widest text-slate-500 mb-3">
                           Top {rows.length} — {statDef?.label} · {tabDef?.label}
                         </p>
