@@ -99,7 +99,7 @@ export function PlayerOverview({ games = [], career = null, highs = [], careerHi
                         <button className="w-full flex items-center gap-2 py-1.5 text-left" onClick={() => onOpenMatch?.(h.matchId)}>
                           <span className="w-20 shrink-0 text-sm text-slate-300">{h.label}</span>
                           <span className="shrink-0 text-sm text-white font-black tabular-nums">{h.hit ? fmtHitting(h.value) : n(h.value)}</span>
-                          <span className="ml-auto min-w-0 truncate text-right text-sm font-semibold text-slate-400">vs <TeamLogo src={logoFor(h.opp)} className="h-4 w-auto max-w-[1.5rem] align-[-3px] mx-1" />{h.opp} · {h.date}</span>
+                          <span className="ml-auto min-w-0 truncate text-right text-sm font-semibold text-slate-400">{h.away ? '@' : 'vs'} <TeamLogo src={logoFor(h.opp)} className="h-4 w-auto max-w-[1.5rem] align-[-3px] mx-1" />{h.opp} · {h.date}</span>
                         </button>
                       </li>
                     ))}

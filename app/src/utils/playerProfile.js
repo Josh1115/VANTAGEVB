@@ -100,7 +100,7 @@ export function seasonHighs(byGameRows) {
       const v = r[h.key];
       if (v == null || (h.min && (r.ta ?? 0) < h.min)) continue;
       if (!h.hit && v <= 0) continue;
-      if (!best || v > best.value) best = { ...h, value: v, opp: r.opp, date: r.date, matchId: r._key };
+      if (!best || v > best.value) best = { ...h, value: v, opp: r.opp, away: !!r.away, date: r.date, matchId: r._key };
     }
     if (best) out.push(best);
   }
