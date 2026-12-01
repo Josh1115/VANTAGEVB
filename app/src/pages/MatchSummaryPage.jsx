@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useTrimmedLogo } from '../utils/trimLogo';
 import { findMatchOpponent } from '../utils/shrinkLogo';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useUiStore, selectShowToast } from '../store/uiStore';
@@ -946,6 +947,10 @@ export function MatchSummaryPage() {
     async () => (match ? (await findMatchOpponent(db, match))?.logo_data_url ?? null : null),
     [match?.id, match?.opponent_id, match?.opponent_name]
   );
+  // Logos with empty/background edges cropped, so spacing around vs./@ is measured
+  // from the visible logo itself.
+  const oppLogoTrim = useTrimmedLogo(oppLogo ?? null);
+  const ourLogoTrim = useTrimmedLogo(teamColors?.logoDataUrl ?? null);
 
   // Season W–L record (includes this match)
   const seasonRecord = useLiveQuery(async () => {
@@ -1607,7 +1612,7 @@ export function MatchSummaryPage() {
                       const oppSide = (
                         <span className="flex items-center">
                           {oppLogo
-                            ? <img src={oppLogo} alt={match.opponent_name ?? 'Opponent'} title={match.opponent_name ?? 'Opponent'} className="h-11 w-14 object-contain object-left shrink-0" />
+                            ? <img src={oppLogoTrim} alt={match.opponent_name ?? 'Opponent'} title={match.opponent_name ?? 'Opponent'} className="h-14 w-[4.5rem] object-contain object-left shrink-0" />
                             : <span className="text-xl font-bold leading-tight">{match.opponent_name ?? 'Opponent'}</span>}
                         </span>
                       );
@@ -1615,7 +1620,7 @@ export function MatchSummaryPage() {
                       // the same distance from it. Without: the whole line is centered as before.
                       return teamColors?.logoDataUrl ? (
                         <h2 className="w-full grid grid-cols-[1fr_auto_1fr] items-center gap-2 mb-1.5">
-                          <img src={teamColors.logoDataUrl} alt="" className="h-11 w-14 object-contain object-right shrink-0 justify-self-end" />
+                          <img src={ourLogoTrim} alt="" className="h-14 w-[4.5rem] object-contain object-right shrink-0 justify-self-end" />
                           {sym}
                           <span className="justify-self-start">{oppSide}</span>
                         </h2>
