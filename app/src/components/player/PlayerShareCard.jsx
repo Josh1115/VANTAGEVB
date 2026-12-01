@@ -92,10 +92,25 @@ const ShareCardBody = forwardRef(function ShareCardBody(
   );
 });
 
-// Share button + hidden card. Phone → share sheet; desktop → download.
+// '↗ Card' button → small menu: Share (phone share sheet) or Download (PNG). + hidden card.
 export function PlayerShareButton(props) {
   const ref = useRef(null);
   const [busy, setBusy] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+  // Can this device share picture files (most phones yes, most computers no)?
+  const [canShareFiles] = useState(() => {
+    try { return !!navigator.canShare?.({ files: [new File([''], 'x.png', { type: 'image/png' })] }); }
+    catch { return false; }
+  });
+
+  // Close the menu on a tap/click anywhere outside it.
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const close = (e) => { if (!menuRef.current?.contains(e.target)) setMenuOpen(false); };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [menuOpen]);
   const showToast = useUiStore((s) => s.showToast);
   const h2cRef = useRef(null);
 
@@ -111,8 +126,9 @@ export function PlayerShareButton(props) {
     showToast('Player card downloaded', 'success');
   }
 
-  async function handleShare() {
+  async function handleShare(mode) {
     if (busy || !ref.current) return;
+    setMenuOpen(false);
     setBusy(true);
     try {
       const html2canvas = h2cRef.current ?? (await import('html2canvas')).default;
@@ -128,7 +144,7 @@ export function PlayerShareButton(props) {
       if (!blob) throw new Error('no image');
       const name = `${String(props.player?.name ?? 'player').trim().replace(/\s+/g, '-').toLowerCase()}-vantage.png`;
       const file = new File([blob], name, { type: 'image/png' });
-      if (navigator.canShare?.({ files: [file] })) {
+      if (mode === 'share' && navigator.canShare?.({ files: [file] })) {
         try { await navigator.share({ files: [file], title: props.player?.name ?? 'Player card' }); }
         catch (e) {
           if (e?.name === 'AbortError') return; // user closed the share menu
@@ -150,10 +166,26 @@ export function PlayerShareButton(props) {
 
   return (
     <>
-      <button type="button" onClick={handleShare} disabled={busy}
-        className="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-black uppercase tracking-wide disabled:opacity-60">
-        {busy ? 'Making…' : '↗ Share Card'}
-      </button>
+      <div ref={menuRef} className="relative">
+        <button type="button" onClick={() => setMenuOpen((o) => !o)} disabled={busy}
+          aria-haspopup="menu" aria-expanded={menuOpen}
+          className="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-black uppercase tracking-wide disabled:opacity-60">
+          {busy ? 'Making…' : '↗ Card'}
+        </button>
+        {menuOpen && (
+          <div role="menu" className="absolute right-0 top-full mt-1.5 z-30 w-48 rounded-xl border border-slate-700 bg-slate-900 shadow-xl overflow-hidden">
+            <button type="button" role="menuitem" disabled={!canShareFiles} onClick={() => handleShare('share')}
+              className="w-full text-left px-3 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:text-slate-500 disabled:hover:bg-transparent">
+              📤 Share
+              {!canShareFiles && <span className="block text-[10px] font-normal text-slate-500">Not available on this device</span>}
+            </button>
+            <button type="button" role="menuitem" onClick={() => handleShare('download')}
+              className="w-full text-left px-3 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 border-t border-slate-800">
+              ⬇ Download
+            </button>
+          </div>
+        )}
+      </div>
       <div aria-hidden="true" style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
         <ShareCardBody ref={ref} {...props} />
       </div>
