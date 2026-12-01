@@ -1,4 +1,6 @@
 import { Fragment } from 'react';
+import { TeamLogo } from './TeamLogo';
+import { useOpponentLogos, logoFor } from '../../utils/opponentLogos';
 import { MAX_PLAYOFF_SETS, isTrophyRound } from '../../utils/seasonUtils';
 
 const SET_SCORE_WIDTH_PX = 52; // one set score in the list's 12px font, plus its "·" divider
@@ -62,12 +64,15 @@ function SetScoresLine({ scores }) {
 // A season's playoff rounds in shared columns, so each field starts in the same place
 // on every row. The seed and set score columns only exist if some round uses them.
 export function PlayoffRoundsList({ rounds }) {
+  const oppLogos = useOpponentLogos();
+  const hasLogos = rounds.some(r => logoFor(oppLogos, r.opponent));
   const hasSeeds = rounds.some(r => r.opp_seed);
   const maxSets = Math.max(0, ...rounds.map(r => r.set_scores?.length ?? 0));
   const hasSets = maxSets > 0;
   const columns = [
     'max-content',
     'max-content',
+    hasLogos && 'max-content',
     hasSeeds && 'max-content',
     'minmax(2rem, max-content)',
     'max-content',
@@ -87,6 +92,11 @@ export function PlayoffRoundsList({ rounds }) {
           <span className={`text-center font-black px-1.5 py-0.5 rounded ${r.result === 'W' ? 'bg-emerald-900/60 text-emerald-400' : 'bg-red-900/60 text-red-400'}`}>
             {r.result}
           </span>
+          {hasLogos && (
+            <span className="flex items-center">
+              <TeamLogo src={logoFor(oppLogos, r.opponent)} className="h-5 w-auto max-w-[1.75rem]" />
+            </span>
+          )}
           {hasSeeds && (
             <span className="text-right font-bold text-amber-400 tabular-nums" title="Playoff seed">
               {r.opp_seed ? String(r.opp_seed).replace('#', '') : ''}
