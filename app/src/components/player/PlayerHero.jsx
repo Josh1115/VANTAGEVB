@@ -7,6 +7,8 @@ import { PlayerAvatar } from './PlayerPhotoEditor';
 // player info, recent season stats, college commit. On phones: photo + name +
 // info on top, stats and commit underneath. Height matches ESPN player headers
 // (measured 340px phone / 161px desktop incl. border), contents centered.
+const NAME_FONT = { fontFamily: "'Barlow Semi Condensed', system-ui, sans-serif" };
+
 export function PlayerHero({ player, teamName, logoUrl = null, commit, snapshot = null, graduated = false, onEditPhoto }) {
   const parts = String(player?.name ?? '').trim().split(/\s+/);
   const first = parts.length > 1 ? parts.slice(0, -1).join(' ') : '';
@@ -62,8 +64,8 @@ export function PlayerHero({ player, teamName, logoUrl = null, commit, snapshot 
           <div className="flex items-center gap-4 min-w-0">
             <PlayerAvatar player={player} initials={initials} onEdit={onEditPhoto} />
             <div className="min-w-0">
-              {first && <p className="text-3xl font-normal uppercase tracking-tight text-white leading-none truncate mb-1">{first}</p>}
-              <h1 className="text-3xl font-black uppercase tracking-tight text-white leading-none truncate">
+              {first && <p className="text-3xl font-light uppercase tracking-wide text-white leading-none truncate mb-1" style={NAME_FONT}>{first}</p>}
+              <h1 className="text-3xl font-semibold uppercase tracking-wide text-white leading-none truncate" style={NAME_FONT}>
                 {last}
               </h1>
               {teamName && (
