@@ -16,11 +16,15 @@ export function MatchResultCard({ match, playoffLabel, onOpen, onMaxPreps, onDel
           : match.status === MATCH_STATUS.IN_PROGRESS ? 'border-primary' : 'border-transparent'
       }`}
     >
-      <div>
+      <div className="flex items-center gap-2.5">
+        {/* Logo spans both rows; details line sits right under the name */}
+        {/* Phones: card is already tight (set scores + MaxPreps), so the logo stays small and inline below */}
+        <TeamLogo src={match.opp_logo} className="hidden sm:inline-block h-11 w-auto max-w-[3rem] shrink-0" />
+        <div>
         <div className="font-semibold flex items-center gap-1.5 flex-wrap">
           <span>
             <span className="whitespace-nowrap">
-              <TeamLogo src={match.opp_logo} className="h-6 w-auto max-w-[2rem] align-[-6px] mr-1.5" />
+              <TeamLogo src={match.opp_logo} className="sm:hidden h-6 w-auto max-w-[2rem] align-[-6px] mr-1.5" />
               <PlayoffSeed match={match} />
               {match.opponent_name}
             </span>
@@ -56,6 +60,7 @@ export function MatchResultCard({ match, playoffLabel, onOpen, onMaxPreps, onDel
             </span>
           )}
           <span className="text-xs text-slate-400">{fmtDate(match.date)}</span>
+        </div>
         </div>
       </div>
       <div className="flex items-center gap-3">

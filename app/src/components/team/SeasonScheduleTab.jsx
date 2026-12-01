@@ -542,11 +542,13 @@ export function SeasonScheduleTab({ seasonId }) {
                 return (
                   <SwipeableMatchCard key={match.id} onDeleteConfirm={() => setConfirmDelete(match)}>
                     <div className="w-full bg-surface rounded-xl px-4 py-3 flex items-center justify-between">
-                      <div>
+                      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                        {/* Logo spans both rows; details line sits right under the name */}
+                        <TeamLogo src={match.opp_logo} className="h-9 w-auto max-w-[2.25rem] sm:h-11 sm:max-w-[3rem] shrink-0" />
+                        <div className="min-w-0">
                         <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                           <span>
                             <span className="whitespace-nowrap">
-                              <TeamLogo src={match.opp_logo} className="h-6 w-auto max-w-[2rem] align-[-6px] mr-1.5" />
                               <PlayoffSeed match={match} />
                               {match.opponent_name}
                             </span>
@@ -585,6 +587,7 @@ export function SeasonScheduleTab({ seasonId }) {
                           {match.match_time && (
                             <span className="text-xs text-slate-400">{match.match_time}</span>
                           )}
+                        </div>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
