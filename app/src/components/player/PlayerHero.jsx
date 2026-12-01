@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { CollegeLogo } from '../shared/CollegeLogo';
 import { ordinal, bioLines } from '../../utils/playerProfile';
 import { PlayerAvatar } from './PlayerPhotoEditor';
@@ -13,6 +14,39 @@ export function PlayerHero({ player, teamName, logoUrl = null, commit, snapshot 
   const initials = parts.filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
   const info = bioLines(player, teamName, { graduated });
 
+  // Wide screens: slide ONLY the info text (not the | line, not anything else)
+  // so it sits evenly between the | line and the season stats box. Visual
+  // shift (transform), so nothing else in the row moves.
+  const rowRef = useRef(null);
+  const infoRef = useRef(null);
+  const infoTextRef = useRef(null);
+  const statsRef = useRef(null);
+  const infoKey = info.join('|');
+  useLayoutEffect(() => {
+    const row = rowRef.current, box = infoRef.current, text = infoTextRef.current;
+    if (!row || !box || !text) return undefined;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const place = () => {
+      text.style.transform = '';
+      const stats = statsRef.current;
+      if (!mq.matches || !stats) return;
+      const b = box.getBoundingClientRect();
+      const t = text.getBoundingClientRect();
+      const st = stats.getBoundingClientRect();
+      const scale = text.offsetWidth ? t.width / text.offsetWidth : 1; // page zoom
+      const lineW = parseFloat(getComputedStyle(box).borderLeftWidth || '0') * scale;
+      const gapLeft = t.left - (b.left + lineW);
+      const gapRight = st.left - t.right;
+      const shift = (gapRight - gapLeft) / 2;
+      if (shift > 0) text.style.transform = `translateX(${shift / scale}px)`;
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(row);
+    mq.addEventListener('change', place);
+    return () => { ro.disconnect(); mq.removeEventListener('change', place); };
+  }, [infoKey, snapshot, commit]);
+
   return (
     <section className="border-b border-slate-800">
       <div className="relative overflow-hidden bg-gradient-to-br from-primary/45 via-slate-900 to-bg px-4 pt-5 pb-4 min-h-[339px] lg:min-h-[160px] flex flex-col justify-center">
@@ -23,7 +57,7 @@ export function PlayerHero({ player, teamName, logoUrl = null, commit, snapshot 
         )}
         {/* zoom (not transform) so the layout grows with it: 1.15x phone/tablet, 1.23x wide screens.
             One row from lg (1024px) up; below that there isn't room for all five. */}
-        <div className={`relative flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-6 [zoom:1.15] lg:[zoom:1.23] ${commit ? '' : 'lg:justify-evenly'}`}>
+        <div ref={rowRef} className={`relative flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-6 [zoom:1.15] lg:[zoom:1.23] ${commit ? '' : 'lg:justify-evenly'}`}>
           {/* Photo · name · player info */}
           <div className="flex items-center gap-4 min-w-0">
             <PlayerAvatar player={player} initials={initials} onEdit={onEditPhoto} />
@@ -34,7 +68,8 @@ export function PlayerHero({ player, teamName, logoUrl = null, commit, snapshot 
               </h1>
             </div>
             {info.length > 0 && (
-              <div className="shrink-0 pl-4 border-l border-white/15 min-w-0">
+              <div ref={infoRef} className="shrink-0 pl-4 border-l border-white/15 min-w-0">
+                <div ref={infoTextRef}>
                 {info.map((line) => (
                   <p key={line} className="text-xs font-semibold text-slate-300 whitespace-nowrap leading-relaxed flex items-center justify-center gap-1">
                     {logoUrl && teamName && line.includes(teamName) && (
@@ -43,6 +78,7 @@ export function PlayerHero({ player, teamName, logoUrl = null, commit, snapshot 
                     {line}
                   </p>
                 ))}
+                </div>
               </div>
             )}
           </div>
@@ -51,7 +87,7 @@ export function PlayerHero({ player, teamName, logoUrl = null, commit, snapshot 
           {(snapshot || commit) && (
             <div className="flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-6 min-w-0">
               {snapshot && (
-                <div className="w-full lg:w-auto lg:min-w-[18rem] min-w-0 rounded-xl border border-white/10 bg-slate-900/80 overflow-hidden">
+                <div ref={statsRef} className="w-full lg:w-auto lg:min-w-[18rem] min-w-0 rounded-xl border border-white/10 bg-slate-900/80 overflow-hidden">
                   <div className="flex items-baseline justify-between gap-2 px-3 pt-2">
                     <p className="text-[10px] font-black uppercase tracking-wider text-white">
                       {snapshot.title}{snapshot.last && <span className="ml-1.5 text-slate-400">· Last season</span>}
