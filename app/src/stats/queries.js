@@ -6,9 +6,19 @@ import { STORAGE_KEYS, getIntStorage, setStorageItem } from '../utils/storage';
 // Shared by every "edit a match's opponent" flow (dashboard schedule editor,
 // match summary editor) so renaming an opponent always keeps opponent_id
 // pointing at the right row instead of drifting from the displayed name.
+// Finds an existing opponent ignoring capital letters and extra spaces
+// ("palatine " = "Palatine"), so a typo never creates a second copy that's
+// missing the logo/notes. If duplicates already exist, prefers one with a logo.
+export const normOppName = (n) => String(n ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+export async function findOpponentByName(name) {
+  const key = normOppName(name);
+  if (!key) return null;
+  const hits = (await db.opponents.toArray()).filter((o) => normOppName(o.name) === key);
+  return hits.find((o) => o.logo_data_url) ?? hits[0] ?? null;
+}
 export async function findOrCreateOpponent(name) {
-  const trimmed = name.trim();
-  const existing = await db.opponents.where('name').equals(trimmed).first();
+  const trimmed = String(name ?? '').trim().replace(/\s+/g, ' ');
+  const existing = await findOpponentByName(trimmed);
   if (existing) return existing;
   const id = await db.opponents.add({ name: trimmed });
   return { id, name: trimmed };

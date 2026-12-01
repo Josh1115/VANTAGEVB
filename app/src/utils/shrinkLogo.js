@@ -22,10 +22,13 @@ export function shrinkLogo(dataUrl, max = 128) {
   });
 }
 
-// Opponent record for a match: by linked id, else by name (case-insensitive).
+// Opponent record for a match: by linked id, else by name (ignoring capitals and
+// extra spaces). If the linked copy has no logo, a same-named copy with one wins.
 export async function findMatchOpponent(db, match, name) {
-  let opp = match?.opponent_id ? await db.opponents.get(match.opponent_id) : null;
-  const n = (name ?? match?.opponent_name ?? '').trim();
-  if (!opp && n) opp = await db.opponents.where('name').equalsIgnoreCase(n).first();
-  return opp ?? null;
+  const byId = match?.opponent_id ? await db.opponents.get(match.opponent_id) : null;
+  if (byId?.logo_data_url) return byId;
+  const key = String(name ?? match?.opponent_name ?? byId?.name ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+  if (!key) return byId ?? null;
+  const hits = (await db.opponents.toArray()).filter((o) => String(o.name ?? '').trim().replace(/\s+/g, ' ').toLowerCase() === key);
+  return hits.find((o) => o.logo_data_url) ?? byId ?? hits[0] ?? null;
 }

@@ -12,7 +12,7 @@ import { fmtDate, fmtHitting, fmtPct } from '../../stats/formatters';
 import { computeMatchStats, computeTeamStats, computePlayerStats } from '../../stats/engine';
 import { STORAGE_KEYS, getPlayoffLabel } from '../../utils/storage';
 import { matchDateISO } from '../../utils/matchDate';
-import { deleteMatch, getContactsForMatches } from '../../stats/queries';
+import { deleteMatch, getContactsForMatches, findOrCreateOpponent } from '../../stats/queries';
 import { clearMatchTombstone } from '../../stats/merge';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
@@ -230,11 +230,7 @@ export function SeasonScheduleTab({ seasonId }) {
     }
     setSchedSaving(true);
     try {
-      let oppRecord = await db.opponents.where('name').equals(schedOpp.trim()).first();
-      if (!oppRecord) {
-        const oppId = await db.opponents.add({ name: schedOpp.trim() });
-        oppRecord = { id: oppId, name: schedOpp.trim() };
-      }
+      const oppRecord = await findOrCreateOpponent(schedOpp);
       const fields = {
         opponent_id:            oppRecord.id,
         opponent_name:          oppRecord.name,

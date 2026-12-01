@@ -10,6 +10,7 @@ import { MATCHES_LOCKED_MESSAGE } from '../../utils/planLimits';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { findOrCreateOpponent } from '../../stats/queries';
 
 const TEMPLATE_CSV = `Opponent,Date,Time,Location,Type,Tournament
 Stevenson,2026-09-05,6:00 PM,away,reg-season,
@@ -137,13 +138,7 @@ export function ScheduleImportModal({ seasonId, onClose }) {
           skipped++;
           continue;
         }
-        const nameLower = row.opponent.toLowerCase();
-        const allOpps = await db.opponents.toArray();
-        let opp = allOpps.find(o => o.name.toLowerCase() === nameLower) ?? null;
-        if (!opp) {
-          const id = await db.opponents.add({ name: row.opponent });
-          opp = { id, name: row.opponent };
-        }
+        const opp = await findOrCreateOpponent(row.opponent);
         const dateStr = matchDateISO(row.date);
         await db.matches.add({
           season_id:       seasonId,
