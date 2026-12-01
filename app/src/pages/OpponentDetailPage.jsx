@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import { TeamLogo } from '../components/shared/TeamLogo';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
@@ -29,7 +30,7 @@ const TENDENCY_TYPES = [
 ];
 
 // ── History tab ──────────────────────────────────────────────────────────────
-function HistoryTab({ oppId, oppName, selectedTeamId, selectedSeasonId }) {
+function HistoryTab({ oppId, oppName, oppLogo = null, selectedTeamId, selectedSeasonId }) {
   const navigate = useNavigate();
 
   const matches = useLiveQuery(async () => {
@@ -90,6 +91,7 @@ function HistoryTab({ oppId, oppName, selectedTeamId, selectedSeasonId }) {
             className="w-full bg-surface rounded-xl px-4 py-3 flex items-center gap-3 text-left hover:bg-slate-700 active:scale-[0.98] transition-[transform,background-color] duration-75"
           >
             <span className={`text-lg font-bold w-6 shrink-0 ${resultColor}`}>{resultLabel}</span>
+            <TeamLogo src={oppLogo} className="h-8 w-auto max-w-[2.5rem] shrink-0" />
             <div className="flex-1 min-w-0">
               <div className="text-sm text-white font-semibold">{dateStr}</div>
               {setScore && <div className="text-xs text-slate-400">Sets {setScore}</div>}
@@ -409,7 +411,23 @@ export function OpponentDetailPage() {
         }
       />
 
-      {/* Opponent logo — shows on the live scoreboard and Match Summary */}
+      {/* Team-style header once a logo is uploaded: big logo + name */}
+      {opp.logo_data_url && (
+        <div className="px-4 pt-4 flex items-center gap-4">
+          <button type="button" onClick={() => setLogoOpen(true)} aria-label="Change logo" className="shrink-0">
+            <TeamLogo src={opp.logo_data_url} className="h-16 w-auto max-w-[5rem]" />
+          </button>
+          <div className="min-w-0">
+            <h2 className="text-2xl font-black text-white leading-tight truncate">{opp.name}</h2>
+            <div className="mt-1 flex items-center gap-3 text-xs font-semibold">
+              <button type="button" onClick={() => setLogoOpen(true)} className="text-slate-400 hover:text-white underline">Change logo</button>
+              <button type="button" onClick={() => db.opponents.update(opp.id, { logo_data_url: null })} className="text-slate-400 hover:text-red-400 underline">Remove logo</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* No logo yet: Add Logo box (shows on the live scoreboard and Match Summary) */}
+      {!opp.logo_data_url && (
       <div className="px-4 pt-3 flex items-center gap-3">
         <button
           type="button"
@@ -452,14 +470,9 @@ export function OpponentDetailPage() {
               )}
             </label>
           )}
-          {opp.logo_data_url && (
-            <button type="button" onClick={() => db.opponents.update(opp.id, { logo_data_url: null })}
-              className="mt-1 text-xs font-semibold text-slate-400 hover:text-red-400 underline">
-              Remove logo
-            </button>
-          )}
         </div>
       </div>
+      )}
       {!opp.logo_data_url && (
         <SharedLogoSuggestion
           name={opp.name}
@@ -513,7 +526,7 @@ export function OpponentDetailPage() {
         onChange={setTab}
       />
 
-      {tab === 'history'    && <HistoryTab    oppId={oid} oppName={opp.name} selectedTeamId={selectedTeamId} selectedSeasonId={selectedSeasonId} />}
+      {tab === 'history'    && <HistoryTab    oppId={oid} oppName={opp.name} oppLogo={opp.logo_data_url} selectedTeamId={selectedTeamId} selectedSeasonId={selectedSeasonId} />}
       {tab === 'tendencies' && <TendenciesTab oppId={oid} selectedTeamId={selectedTeamId} selectedSeasonId={selectedSeasonId} />}
       {tab === 'notes'      && <NotesTab      opp={opp}   />}
 

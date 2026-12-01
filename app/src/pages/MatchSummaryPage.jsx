@@ -455,6 +455,7 @@ const ShareCard = ({ cardRef, match, sets, stats, teamColors, seasonRecord, play
         {/* Teams, date, result, record */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, marginBottom: 16, textAlign: 'center' }}>
           <div style={{ fontSize: 20, fontWeight: 900, letterSpacing: '-0.02em' }}>
+            {teamColors?.logoDataUrl && <img src={teamColors.logoDataUrl} alt="" style={{ display: 'inline-block', height: 22, width: 'auto', maxWidth: 40, objectFit: 'contain', verticalAlign: 'middle', marginRight: 6 }} />}
             <span style={{ color: '#dfe2e8' }}>{homeTeamName}</span>
             <span style={{ fontSize: 13, color: '#7d8494', fontWeight: 700, margin: '0 5px' }}>vs.</span>
             {oppLogo && <img src={oppLogo} alt="" style={{ display: 'inline-block', height: 22, width: 'auto', maxWidth: 40, objectFit: 'contain', verticalAlign: 'middle', marginRight: 6 }} />}

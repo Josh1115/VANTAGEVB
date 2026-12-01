@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
+import { TeamLogo } from '../components/shared/TeamLogo';
+import { normOppName } from '../stats/queries';
 import { isSeniorYear } from '../utils/seasonUtils';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -785,6 +787,10 @@ export function PlayerStatsPage() {
 
   // ── Pro-style profile: header, key stat strip, Overview tab ───────────
   const team = useLiveQuery(() => db.teams.get(tid), [tid]);
+  // Uploaded opponent logos by name (ignoring capitals/spaces) for the Game Log Opp column.
+  const oppLogos = useLiveQuery(async () => new Map(
+    (await db.opponents.toArray()).filter((o) => o.logo_data_url).map((o) => [normOppName(o.name), o.logo_data_url])
+  ), []);
   const school = useLiveQuery(() => (team?.org_id ? db.organizations.get(team.org_id) : Promise.resolve(null)), [team?.org_id]);
   const commit = useLiveQuery(async () => {
     const name = player?.name?.trim().toLowerCase();
@@ -1038,6 +1044,7 @@ export function PlayerStatsPage() {
                           key={c.key}
                           className={`px-2 py-2 tabular-nums ${tag ? 'text-amber-300 font-bold' : 'text-slate-300'} ${isLeft ? 'text-left' : 'text-right'}`}
                         >
+                          {c.key === 'opp' && <TeamLogo src={oppLogos?.get(normOppName(v))} className="h-4 w-auto max-w-[1.5rem] align-[-3px] mr-1.5" />}
                           {v == null ? '—' : c.fmt ? c.fmt(v) : v}
                           {tag && (tag === 'CH' ? '†' : '*')}
                         </td>
