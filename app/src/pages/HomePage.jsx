@@ -206,17 +206,22 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
                 ${isToday && !isSelected ? 'ring-1 ring-inset ring-primary/50' : ''}
               `}
             >
-              <span className={`text-sm font-semibold leading-none
+              <span className={`self-start pl-1.5 text-xs font-semibold leading-none
                 ${isSelected ? 'text-white' : isToday ? 'text-primary' : hasMatch ? 'text-slate-200' : 'text-slate-600'}
               `}>{day}</span>
               {hasMatch && (
                 <div className="flex gap-1 mt-1 flex-wrap justify-center">
                   {dayMatches.slice(0, 4).map((m, di) => (
-                    <span key={di} className="flex items-center gap-0.5">
-                      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotCls(m)}`} />
-                      {locLabel(m) && (
-                        <span className="text-[8px] font-bold leading-none text-slate-400">{locLabel(m)}</span>
-                      )}
+                    // Opponent logo (if uploaded) above the result dot + H/A/N letter;
+                    // smaller logos on busy tourney days so up to 4 still fit.
+                    <span key={di} className="flex flex-col items-center gap-0.5">
+                      <TeamLogo src={m.opp_logo} className={dayMatches.length > 2 ? 'h-3.5 w-auto max-w-[1rem]' : 'h-5 w-auto max-w-[1.6rem]'} />
+                      <span className="flex items-center gap-0.5">
+                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotCls(m)}`} />
+                        {locLabel(m) && (
+                          <span className="text-[8px] font-bold leading-none text-slate-400">{locLabel(m)}</span>
+                        )}
+                      </span>
                     </span>
                   ))}
                 </div>
