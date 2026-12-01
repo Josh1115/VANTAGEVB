@@ -1586,7 +1586,10 @@ export function MatchSummaryPage() {
                 ].filter(Boolean);
                 return (
                   <div className="bg-surface rounded-xl border border-slate-700/60 p-3 h-full flex flex-col items-center justify-center gap-1 text-center">
-                    <div className="flex items-baseline justify-center gap-2">
+                    <div className="flex items-center justify-center gap-2">
+                      {teamColors?.logoDataUrl && (
+                        <img src={teamColors.logoDataUrl} alt="" className="h-7 w-auto max-w-[3rem] object-contain shrink-0" />
+                      )}
                       <h2 className="text-xl font-bold leading-tight">
                         {match.location === 'away' ? '@' : 'vs.'} {match.opponent_name ?? 'Opponent'}
                         {match.opponent_record && (
