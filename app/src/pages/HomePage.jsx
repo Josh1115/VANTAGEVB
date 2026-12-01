@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
+import { findMatchOpponent } from '../utils/shrinkLogo';
 import { PlayoffSeed } from '../components/ui/PlayoffSeed';
 import { supabase } from '../utils/supabase';
 import { STORAGE_KEYS, getStorageItem, setStorageItem, getIntStorage, getPlayoffLabel, getBoolStorage, setBoolStorage } from '../utils/storage';
@@ -245,6 +246,7 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
                   <div>
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
+                        {match.opp_logo && <img src={match.opp_logo} alt="" className="inline-block h-5 w-auto max-w-[2rem] object-contain align-[-4px] mr-1.5" />}
                         <PlayoffSeed match={match} />
                         {match.opponent_name ?? 'vs. Unknown'}
                         {match.opponent_record && (
@@ -318,6 +320,7 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
                   <div>
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
+                        {match.opp_logo && <img src={match.opp_logo} alt="" className="inline-block h-5 w-auto max-w-[2rem] object-contain align-[-4px] mr-1.5" />}
                         <PlayoffSeed match={match} />
                         {match.opponent_name ?? 'vs. Unknown'}
                         {match.opponent_maxpreps_rank != null && (
@@ -606,16 +609,16 @@ export function HomePage() {
     const seasons = seasonIds.length ? await db.seasons.bulkGet(seasonIds) : [];
     const seasonMap = Object.fromEntries(seasons.filter(Boolean).map((s) => [s.id, s]));
 
-    const needLookup = matches.filter((m) => !m.opponent_name && m.opponent_id);
-    const oppIds = [...new Set(needLookup.map((m) => m.opponent_id))];
-    const opps = oppIds.length ? await db.opponents.bulkGet(oppIds) : [];
-    const oppMap = Object.fromEntries(opps.filter(Boolean).map((o) => [o.id, o.name]));
+    // Opponents table is small: load once for names + uploaded logos (by id, else by name).
+    const allOpps = await db.opponents.toArray();
+    const oppById = new Map(allOpps.map((o) => [o.id, o]));
+    const oppByName = new Map(allOpps.map((o) => [String(o.name ?? '').trim().toLowerCase(), o]));
 
-    const enriched = matches.map((m) => ({
-      ...m,
-      season: seasonMap[m.season_id],
-      opponent_name: m.opponent_name ?? oppMap[m.opponent_id] ?? null,
-    }));
+    const enriched = matches.map((m) => {
+      const name = m.opponent_name ?? oppById.get(m.opponent_id)?.name ?? null;
+      const opp = oppById.get(m.opponent_id) ?? oppByName.get(String(name ?? '').trim().toLowerCase());
+      return { ...m, season: seasonMap[m.season_id], opponent_name: name, opp_logo: opp?.logo_data_url ?? null };
+    });
 
     const active = enriched.find((m) => m.status === MATCH_STATUS.IN_PROGRESS);
     if (active) {
@@ -736,12 +739,8 @@ export function HomePage() {
       .sort(sortByDateTime);
     if (!upcoming.length) return null;
     const m = upcoming[0];
-    let opponentName = m.opponent_name;
-    if (!opponentName && m.opponent_id) {
-      const opp = await db.opponents.get(m.opponent_id);
-      opponentName = opp?.name ?? null;
-    }
-    return { ...m, opponent_name: opponentName };
+    const opp = await findMatchOpponent(db, m).catch(() => null);
+    return { ...m, opponent_name: m.opponent_name || opp?.name || null, opp_logo: opp?.logo_data_url ?? null };
   }, [defaultSeasonId]);
 
   const setupState = useLiveQuery(async () => {
@@ -1486,8 +1485,9 @@ export function HomePage() {
                   )}
                 </div>
                 <div className="font-semibold text-base truncate">
-                  {seasonRecord?.logoUrl && (
-                    <img src={seasonRecord.logoUrl} alt="" className="inline-block h-5 w-auto max-w-[2rem] object-contain align-[-3px] mr-1.5" />
+                  {/* Opponent's logo if uploaded, else ours */}
+                  {(nextMatch.opp_logo || seasonRecord?.logoUrl) && (
+                    <img src={nextMatch.opp_logo || seasonRecord.logoUrl} alt="" className="inline-block h-5 w-auto max-w-[2rem] object-contain align-[-3px] mr-1.5" />
                   )}
                   <PlayoffSeed match={nextMatch} />
                   {nextMatch.opponent_name ?? 'TBD'}
@@ -1701,6 +1701,7 @@ export function HomePage() {
                   <div>
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
+                        {match.opp_logo && <img src={match.opp_logo} alt="" className="inline-block h-5 w-auto max-w-[2rem] object-contain align-[-4px] mr-1.5" />}
                         <PlayoffSeed match={match} />
                         {match.opponent_name ?? 'vs. Unknown'}
                         {match.opponent_maxpreps_rank != null && (
@@ -1788,6 +1789,7 @@ export function HomePage() {
                   <div>
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
+                        {match.opp_logo && <img src={match.opp_logo} alt="" className="inline-block h-5 w-auto max-w-[2rem] object-contain align-[-4px] mr-1.5" />}
                         <PlayoffSeed match={match} />
                         {match.opponent_name ?? 'vs. Unknown'}
                         {match.opponent_maxpreps_rank != null && (
