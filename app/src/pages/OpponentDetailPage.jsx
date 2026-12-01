@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
@@ -11,6 +11,9 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { Spinner } from '../components/ui/Spinner';
 import { LogoPickerModal } from '../components/team/LogoPickerModal';
 import { shrinkLogo } from '../utils/shrinkLogo';
+import { SharedLogoSuggestion } from '../components/shared/SharedLogoSuggestion';
+import { shareLogo, getHomeState, stateCode, STATE_CODES } from '../utils/sharedLogos';
+import { useAuth } from '../contexts/AuthContext';
 
 const selectClass = 'bg-surface border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-primary';
 
@@ -336,6 +339,11 @@ export function OpponentDetailPage() {
   const [selectedSeasonId, setSelectedSeasonId] = useState(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [logoOpen,   setLogoOpen]   = useState(false);
+  const { session } = useAuth() ?? {};
+  // Share uploaded logos with other coaches (on by default) + the school's state.
+  const [shareOn,    setShareOn]    = useState(true);
+  const [homeState,  setHomeState]  = useState('');
+  useEffect(() => { getHomeState().then(setHomeState); }, []);
   const [deleting,   setDeleting]   = useState(false);
 
   const opp   = useLiveQuery(() => db.opponents.get(oid), [oid]);
@@ -427,6 +435,23 @@ export function OpponentDetailPage() {
         </button>
         <div className="min-w-0">
           <p className="text-xs text-slate-400">Shows on the live scoreboard and Match Summary.</p>
+          {!opp.logo_data_url && (
+            <label className="mt-1.5 flex items-center gap-2 text-xs text-slate-300 flex-wrap">
+              <input type="checkbox" checked={shareOn} onChange={(e) => setShareOn(e.target.checked)} className="accent-primary" />
+              Share with other Vantage coaches
+              {shareOn && (
+                <select
+                  value={stateCode(opp.state) || homeState}
+                  onChange={(e) => db.opponents.update(opp.id, { state: e.target.value || null })}
+                  className="bg-slate-800 border border-slate-600 rounded px-1 py-0.5 text-xs text-white"
+                  aria-label="Opponent's state"
+                >
+                  <option value="">State?</option>
+                  {STATE_CODES.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              )}
+            </label>
+          )}
           {opp.logo_data_url && (
             <button type="button" onClick={() => db.opponents.update(opp.id, { logo_data_url: null })}
               className="mt-1 text-xs font-semibold text-slate-400 hover:text-red-400 underline">
@@ -435,6 +460,13 @@ export function OpponentDetailPage() {
           )}
         </div>
       </div>
+      {!opp.logo_data_url && (
+        <SharedLogoSuggestion
+          name={opp.name}
+          className="mx-4 mt-3"
+          onUse={(logo) => db.opponents.update(opp.id, { logo_data_url: logo })}
+        />
+      )}
       {logoOpen && (
         <LogoPickerModal
           onSave={async (dataUrl) => {
@@ -442,6 +474,7 @@ export function OpponentDetailPage() {
             try {
               const small = await shrinkLogo(dataUrl, 128);
               await db.opponents.update(opp.id, { logo_data_url: small });
+              if (shareOn) shareLogo(session, opp.name, stateCode(opp.state) || homeState, small);
             } catch (e) {
               console.error('Opponent logo save failed:', e);
             }

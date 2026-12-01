@@ -13,7 +13,8 @@ import { computeMatchStats, computeTeamStats, computePlayerStats } from '../stat
 import { STORAGE_KEYS, getPlayoffLabel } from '../utils/storage';
 import { getMaxPrepsTeamId, maxPrepsProblems } from '../utils/maxPreps';
 import { matchDateISO } from '../utils/matchDate';
-import { deleteMatch, deleteSeason, getContactsForMatches } from '../stats/queries';
+import { deleteMatch, deleteSeason, getContactsForMatches, findOrCreateOpponent, normOppName } from '../stats/queries';
+import { SharedLogoSuggestion } from '../components/shared/SharedLogoSuggestion';
 import { DeleteSeasonDialog } from '../components/shared/DeleteSeasonDialog';
 import { clearMatchTombstone } from '../stats/merge';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -156,6 +157,8 @@ export function SeasonDetailPage() {
   }, [searchParams, setSearchParams]);
   const [editMatchId,    setEditMatchId]    = useState(null);
   const [schedOpp,       setSchedOpp]       = useState('');
+  // Shared-library logo the coach accepted for the typed opponent: { key, logo }.
+  const [schedSharedLogo, setSchedSharedLogo] = useState(null);
   const [schedOppAbbr,   setSchedOppAbbr]   = useState('');
   const [schedDate,      setSchedDate]      = useState(() => new Date().toISOString().slice(0, 10));
   const [schedLoc,       setSchedLoc]       = useState('home');
@@ -266,10 +269,9 @@ export function SeasonDetailPage() {
     }
     setSchedSaving(true);
     try {
-      let oppRecord = await db.opponents.where('name').equals(schedOpp.trim()).first();
-      if (!oppRecord) {
-        const oppId = await db.opponents.add({ name: schedOpp.trim() });
-        oppRecord = { id: oppId, name: schedOpp.trim() };
+      const oppRecord = await findOrCreateOpponent(schedOpp);
+      if (schedSharedLogo && schedSharedLogo.key === normOppName(schedOpp) && !oppRecord.logo_data_url) {
+        await db.opponents.update(oppRecord.id, { logo_data_url: schedSharedLogo.logo });
       }
       const fields = {
         opponent_id:   oppRecord.id,
@@ -822,6 +824,16 @@ export function SeasonDetailPage() {
                   />
                 </div>
               </div>
+              <SharedLogoSuggestion
+                name={schedOpp}
+                className="mt-2"
+                onUse={(logo) => setSchedSharedLogo({ key: normOppName(schedOpp), logo })}
+              />
+              {schedSharedLogo && schedSharedLogo.key === normOppName(schedOpp) && (
+                <p className="mt-1.5 flex items-center gap-2 text-xs text-emerald-400">
+                  <img src={schedSharedLogo.logo} alt="" className="h-6 w-8 object-contain" /> ✓ Logo will be added to this opponent
+                </p>
+              )}
             </div>
 
             {/* Opponent record + rank */}
