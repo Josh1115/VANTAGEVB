@@ -10,7 +10,7 @@ export function MatchResultCard({ match, playoffLabel, onOpen, onMaxPreps, onDel
   return (
     <div
       onClick={onOpen}
-      className={`group w-full bg-surface rounded-xl px-4 py-3 text-left flex items-center justify-between hover:bg-slate-700 transition-colors cursor-pointer border-l-4 ${
+      className={`group w-full bg-surface rounded-xl px-4 py-3 text-left flex flex-wrap items-center justify-between hover:bg-slate-700 transition-colors cursor-pointer border-l-4 ${
         match.status === MATCH_STATUS.COMPLETE
           ? (match.our_sets_won ?? 0) > (match.opp_sets_won ?? 0) ? 'border-emerald-600' : 'border-red-700'
           : match.status === MATCH_STATUS.IN_PROGRESS ? 'border-primary' : 'border-transparent'
@@ -105,19 +105,9 @@ export function MatchResultCard({ match, playoffLabel, onOpen, onMaxPreps, onDel
             )}
             {match.sets?.length > 0 && (
               <>
-                {match.status === MATCH_STATUS.COMPLETE && <span className="text-sm text-slate-500">|</span>}
-                <span className={`font-mono text-slate-300 inline-flex items-center gap-1 ${match.status === MATCH_STATUS.COMPLETE ? 'text-sm' : 'text-xs'}`}>
-                  {match.sets.map((st, i) => (
-                    <span key={i} className="inline-flex items-center gap-1">
-                      {i > 0 && <span className="text-slate-500">·</span>}
-                      <span className="flex flex-col items-center">
-                        <span>{st.our_score ?? 0}-{st.opp_score ?? 0}</span>
-                        <span className={`w-3 h-px mt-0.5 rounded-full ${(st.our_score ?? 0) > (st.opp_score ?? 0) ? 'bg-emerald-500' : 'bg-red-500'}`} />
-                      </span>
-                    </span>
-                  ))}
-                </span>
-                {match.status === MATCH_STATUS.COMPLETE && <span className="text-sm text-slate-500">|</span>}
+                {match.status === MATCH_STATUS.COMPLETE && <span className="hidden sm:inline text-sm text-slate-500">|</span>}
+                <SetScores match={match} className="hidden sm:inline-flex" />
+                {match.status === MATCH_STATUS.COMPLETE && <span className="hidden sm:inline text-sm text-slate-500">|</span>}
               </>
             )}
           </div>
@@ -131,6 +121,28 @@ export function MatchResultCard({ match, playoffLabel, onOpen, onMaxPreps, onDel
           )}
         </div>
       </div>
+      {/* Phones: set scores get their own full-width line so they aren't cut off */}
+      {match.sets?.length > 0 && (
+        <div className="w-full sm:hidden flex justify-end mt-1.5">
+          <SetScores match={match} className="inline-flex" />
+        </div>
+      )}
     </div>
+  );
+}
+
+function SetScores({ match, className = '' }) {
+  return (
+    <span className={`font-mono text-slate-300 items-center gap-1 ${match.status === MATCH_STATUS.COMPLETE ? 'text-sm' : 'text-xs'} ${className}`}>
+      {match.sets.map((st, i) => (
+        <span key={i} className="inline-flex items-center gap-1">
+          {i > 0 && <span className="text-slate-500">·</span>}
+          <span className="flex flex-col items-center">
+            <span>{st.our_score ?? 0}-{st.opp_score ?? 0}</span>
+            <span className={`w-3 h-px mt-0.5 rounded-full ${(st.our_score ?? 0) > (st.opp_score ?? 0) ? 'bg-emerald-500' : 'bg-red-500'}`} />
+          </span>
+        </span>
+      ))}
+    </span>
   );
 }
