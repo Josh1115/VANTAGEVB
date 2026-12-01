@@ -398,7 +398,7 @@ const SHARE_WIN          = '#34d67a';
 const SHARE_LOSS         = '#f2545b';
 const SHARE_WHITE        = '#f4f5f7';
 
-const ShareCard = ({ cardRef, match, sets, stats, teamColors, seasonRecord, playerNames }) => {
+const ShareCard = ({ cardRef, match, sets, stats, teamColors, seasonRecord, playerNames, oppLogo = null }) => {
   if (!match || !stats) return null;
 
   const won = (match.our_sets_won ?? 0) > (match.opp_sets_won ?? 0);
@@ -456,6 +456,7 @@ const ShareCard = ({ cardRef, match, sets, stats, teamColors, seasonRecord, play
           <div style={{ fontSize: 20, fontWeight: 900, letterSpacing: '-0.02em' }}>
             <span style={{ color: '#dfe2e8' }}>{homeTeamName}</span>
             <span style={{ fontSize: 13, color: '#7d8494', fontWeight: 700, margin: '0 5px' }}>vs.</span>
+            {oppLogo && <img src={oppLogo} alt="" style={{ display: 'inline-block', height: 22, width: 'auto', maxWidth: 40, objectFit: 'contain', verticalAlign: 'middle', marginRight: 6 }} />}
             <span>{match.opponent_name ?? 'Opponent'}</span>
           </div>
           <div style={{ fontSize: 10.5, color: SHARE_ORANGE_START, fontWeight: 400, fontVariantNumeric: 'tabular-nums' }}>
@@ -1503,7 +1504,7 @@ export function MatchSummaryPage() {
     await exportBoxScorePDF(
       match, sets, teamColors?.orgName ?? '',
       roster, stats.players, stats.team, boxScoreFilename(match),
-      teamColors?.logoDataUrl ?? null,
+      teamColors?.logoDataUrl ?? null, oppLogo ?? null,
     );
   }
 
@@ -2402,6 +2403,7 @@ export function MatchSummaryPage() {
         teamColors={teamColors}
         seasonRecord={seasonRecord}
         playerNames={playerNames}
+        oppLogo={oppLogo}
       />
 
       {editMenuOpen && (

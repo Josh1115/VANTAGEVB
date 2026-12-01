@@ -246,7 +246,7 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
                   <div>
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
-                        {match.opp_logo && <img src={match.opp_logo} alt="" className="inline-block h-5 w-auto max-w-[2rem] object-contain align-[-4px] mr-1.5" />}
+                        {match.opp_logo && <img src={match.opp_logo} alt="" className="inline-block h-6 w-auto max-w-[2.5rem] object-contain align-[-6px] mr-1.5" />}
                         <PlayoffSeed match={match} />
                         {match.opponent_name ?? 'vs. Unknown'}
                         {match.opponent_record && (
@@ -320,7 +320,7 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
                   <div>
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
-                        {match.opp_logo && <img src={match.opp_logo} alt="" className="inline-block h-5 w-auto max-w-[2rem] object-contain align-[-4px] mr-1.5" />}
+                        {match.opp_logo && <img src={match.opp_logo} alt="" className="inline-block h-6 w-auto max-w-[2.5rem] object-contain align-[-6px] mr-1.5" />}
                         <PlayoffSeed match={match} />
                         {match.opponent_name ?? 'vs. Unknown'}
                         {match.opponent_maxpreps_rank != null && (
@@ -1701,7 +1701,7 @@ export function HomePage() {
                   <div>
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
-                        {match.opp_logo && <img src={match.opp_logo} alt="" className="inline-block h-5 w-auto max-w-[2rem] object-contain align-[-4px] mr-1.5" />}
+                        {match.opp_logo && <img src={match.opp_logo} alt="" className="inline-block h-6 w-auto max-w-[2.5rem] object-contain align-[-6px] mr-1.5" />}
                         <PlayoffSeed match={match} />
                         {match.opponent_name ?? 'vs. Unknown'}
                         {match.opponent_maxpreps_rank != null && (
@@ -1789,7 +1789,7 @@ export function HomePage() {
                   <div>
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
-                        {match.opp_logo && <img src={match.opp_logo} alt="" className="inline-block h-5 w-auto max-w-[2rem] object-contain align-[-4px] mr-1.5" />}
+                        {match.opp_logo && <img src={match.opp_logo} alt="" className="inline-block h-6 w-auto max-w-[2.5rem] object-contain align-[-6px] mr-1.5" />}
                         <PlayoffSeed match={match} />
                         {match.opponent_name ?? 'vs. Unknown'}
                         {match.opponent_maxpreps_rank != null && (
