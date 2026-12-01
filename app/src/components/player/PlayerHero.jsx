@@ -59,11 +59,12 @@ export function PlayerHero({ player, teamName, logoUrl = null, commit, snapshot 
         )}
         {/* zoom (not transform) so the layout grows with it: 1.15x phone/tablet, 1.23x wide screens.
             One row from lg (1024px) up; below that there isn't room for all five. */}
-        <div ref={rowRef} className={`relative flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-6 [zoom:1.15] lg:[zoom:1.23] ${commit ? '' : 'lg:justify-evenly'}`}>
+        <div ref={rowRef} className={`relative flex flex-col lg:flex-row lg:items-stretch gap-4 lg:gap-6 [zoom:1.15] lg:[zoom:1.23] ${commit ? '' : 'lg:justify-evenly'}`}>
           {/* Photo · name · player info */}
           <div className="flex items-center gap-4 min-w-0">
             <PlayerAvatar player={player} initials={initials} onEdit={onEditPhoto} />
-            <div className="min-w-0">
+            {/* Wide screens: name block + info rows stretch to the stats box height */}
+            <div className="min-w-0 lg:self-stretch lg:flex lg:flex-col lg:justify-between">
               {first && <p className="text-3xl font-light uppercase tracking-wide text-white leading-none truncate mb-1" style={NAME_FONT}>{first}</p>}
               <h1 className="text-3xl font-semibold uppercase tracking-wide text-white leading-none truncate" style={NAME_FONT}>
                 {last}
@@ -76,8 +77,8 @@ export function PlayerHero({ player, teamName, logoUrl = null, commit, snapshot 
               )}
             </div>
             {info.length > 0 && (
-              <div ref={infoRef} className="shrink-0 pl-4 border-l border-white/15 min-w-0">
-                <div ref={infoTextRef} className="grid grid-cols-[auto_auto] gap-x-2.5 items-baseline leading-relaxed whitespace-nowrap">
+              <div ref={infoRef} className="shrink-0 pl-4 border-l border-white/15 min-w-0 lg:self-stretch lg:flex lg:flex-col">
+                <div ref={infoTextRef} className="grid grid-cols-[auto_auto] gap-x-2.5 items-baseline leading-relaxed whitespace-nowrap lg:flex-1 lg:content-between">
                 {info.map((r) => (
                   <Fragment key={r.label || r.value}>
                     <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{r.label}</span>
