@@ -74,7 +74,7 @@ export function PlayoffRoundsList({ rounds }) {
     'max-content',
     hasLogos && 'max-content',
     hasSeeds && 'max-content',
-    'minmax(2rem, max-content)',
+    'minmax(min-content, max-content)', // opponent: may wrap between words, never mid-word
     'max-content',
     // Room for three whole sets is held back from long opponent names. A fourth or
     // fifth set can scroll sideways if the row runs out of room.
@@ -82,7 +82,7 @@ export function PlayoffRoundsList({ rounds }) {
   ].filter(Boolean).join(' ');
 
   return (
-    <div className="grid items-center justify-start gap-x-3 gap-y-1 overflow-x-auto text-xs" style={{ gridTemplateColumns: columns }}>
+    <div className="grid items-center justify-start gap-x-3 gap-y-1 overflow-x-auto no-scrollbar text-xs" style={{ gridTemplateColumns: columns }}>
       {rounds.map((r, i) => (
         <Fragment key={i}>
           <span className="mr-1.5 whitespace-nowrap text-slate-400 font-semibold">
@@ -102,7 +102,7 @@ export function PlayoffRoundsList({ rounds }) {
               {r.opp_seed ? String(r.opp_seed).replace('#', '') : ''}
             </span>
           )}
-          <span className="truncate text-slate-300">{r.opponent || '—'}</span>
+          <span className="text-slate-300 leading-tight">{r.opponent || '—'}</span>
           <span className="text-slate-400 font-mono">{r.score ? `(${r.score})` : ''}</span>
           {hasSets && <SetScoresLine scores={r.set_scores} />}
           {hasSets && !r.set_scores?.length && <span />}
