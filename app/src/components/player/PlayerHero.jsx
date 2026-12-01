@@ -69,8 +69,8 @@ export function PlayerHero({ player, teamName, logoUrl = null, teamColor = null,
             <PlayerAvatar player={player} initials={initials} onEdit={onEditPhoto} />
             {/* Wide screens: name block + info rows stretch to the stats box height */}
             <div className="min-w-0 lg:self-stretch lg:flex lg:flex-col lg:justify-between">
-              {first && <p className="text-3xl font-light uppercase tracking-normal text-white leading-none truncate mb-1" style={NAME_FONT}>{first}</p>}
-              <h1 className="text-3xl font-bold uppercase tracking-normal text-white leading-none truncate" style={NAME_FONT}>
+              {first && <p className="text-[1.6rem] lg:text-3xl font-light uppercase tracking-normal text-white leading-none truncate mb-1" style={NAME_FONT}>{first}</p>}
+              <h1 className="text-[1.6rem] lg:text-3xl font-bold uppercase tracking-normal text-white leading-none truncate" style={NAME_FONT}>
                 {last}
               </h1>
               {teamName && (
