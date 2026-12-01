@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
+import { TeamLogo } from '../components/shared/TeamLogo';
 import { findMatchOpponent } from '../utils/shrinkLogo';
 import { PlayoffSeed } from '../components/ui/PlayoffSeed';
 import { supabase } from '../utils/supabase';
@@ -246,7 +247,7 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
                   <div>
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
-                        {match.opp_logo && <img src={match.opp_logo} alt="" className="inline-block h-6 w-auto max-w-[2.5rem] object-contain align-[-6px] mr-1.5" />}
+                        <TeamLogo src={match.opp_logo} className="h-6 w-8 align-[-6px] mr-1.5" />
                         <PlayoffSeed match={match} />
                         {match.opponent_name ?? 'vs. Unknown'}
                         {match.opponent_record && (
@@ -320,7 +321,7 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
                   <div>
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
-                        {match.opp_logo && <img src={match.opp_logo} alt="" className="inline-block h-6 w-auto max-w-[2.5rem] object-contain align-[-6px] mr-1.5" />}
+                        <TeamLogo src={match.opp_logo} className="h-6 w-8 align-[-6px] mr-1.5" />
                         <PlayoffSeed match={match} />
                         {match.opponent_name ?? 'vs. Unknown'}
                         {match.opponent_maxpreps_rank != null && (
@@ -1486,9 +1487,7 @@ export function HomePage() {
                 </div>
                 <div className="font-semibold text-base truncate">
                   {/* Opponent's logo if uploaded, else ours */}
-                  {(nextMatch.opp_logo || seasonRecord?.logoUrl) && (
-                    <img src={nextMatch.opp_logo || seasonRecord.logoUrl} alt="" className="inline-block h-5 w-auto max-w-[2rem] object-contain align-[-3px] mr-1.5" />
-                  )}
+                  <TeamLogo src={nextMatch.opp_logo || seasonRecord?.logoUrl} className="h-6 w-8 align-[-6px] mr-1.5" />
                   <PlayoffSeed match={nextMatch} />
                   {nextMatch.opponent_name ?? 'TBD'}
                   {nextMatch.opponent_maxpreps_rank != null && (
@@ -1701,7 +1700,7 @@ export function HomePage() {
                   <div>
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
-                        {match.opp_logo && <img src={match.opp_logo} alt="" className="inline-block h-6 w-auto max-w-[2.5rem] object-contain align-[-6px] mr-1.5" />}
+                        <TeamLogo src={match.opp_logo} className="h-6 w-8 align-[-6px] mr-1.5" />
                         <PlayoffSeed match={match} />
                         {match.opponent_name ?? 'vs. Unknown'}
                         {match.opponent_maxpreps_rank != null && (
@@ -1789,7 +1788,7 @@ export function HomePage() {
                   <div>
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
-                        {match.opp_logo && <img src={match.opp_logo} alt="" className="inline-block h-6 w-auto max-w-[2.5rem] object-contain align-[-6px] mr-1.5" />}
+                        <TeamLogo src={match.opp_logo} className="h-6 w-8 align-[-6px] mr-1.5" />
                         <PlayoffSeed match={match} />
                         {match.opponent_name ?? 'vs. Unknown'}
                         {match.opponent_maxpreps_rank != null && (
