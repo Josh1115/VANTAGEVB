@@ -38,6 +38,6 @@ export function useMatchLogos(matchId) {
     const team = season?.team_id ? await db.teams.get(season.team_id) : null;
     const org = team?.org_id ? await db.organizations.get(team.org_id) : null;
     const opp = await findMatchOpponent(db, match).catch(() => null);
-    return { ours: org?.logo_data_url || null, theirs: opp?.logo_data_url || null };
+    return { ours: org?.logo_data_url || null, theirs: opp?.logo_data_url || null, away: match.location === 'away' };
   }, [matchId]) ?? { ours: null, theirs: null };
 }

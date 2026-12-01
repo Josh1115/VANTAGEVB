@@ -419,6 +419,7 @@ export async function computeLeaderboards(tab, teamId) {
   if (tab === 'match') {
     const perMatch = allMatches.map(m => ({
       opp:      m.opponent_name ?? 'Unknown',
+      away:     m.location === 'away',
       date:     m.date,
       seasonId: m.season_id,
       year:     seasonYearOf[m.season_id] ?? '',
@@ -427,11 +428,11 @@ export async function computeLeaderboards(tab, teamId) {
     return Object.fromEntries(
       RECORD_STATS.map(({ key }) => {
         const computed = [];
-        for (const { opp, date, seasonId, year, ps } of perMatch) {
+        for (const { opp, away, date, seasonId, year, ps } of perMatch) {
           const isCurrentMatch = seasonId === currentSeasonId && !currentSeasonEnded;
           for (const [pid, s] of Object.entries(ps)) {
             const val = getStatValue(s, key);
-            if (val != null) computed.push({ name: playerNames[pid] ?? '?', val, opp, date, year, class_year: playerYears[Number(pid)] ?? '', active: activePlayerIds.has(Number(pid)) && isCurrentMatch, player_id: Number(pid) });
+            if (val != null) computed.push({ name: playerNames[pid] ?? '?', val, opp, away, date, year, class_year: playerYears[Number(pid)] ?? '', active: activePlayerIds.has(Number(pid)) && isCurrentMatch, player_id: Number(pid) });
           }
         }
         return [key, mergeAndRank(computed, historicalRows(key))];
@@ -442,6 +443,7 @@ export async function computeLeaderboards(tab, teamId) {
   // team_match tab — best single-match team performance
   const perMatch = allMatches.map(m => ({
     opp:           m.opponent_name ?? 'Unknown',
+    away:          m.location === 'away',
     date:          m.date,
     year:          seasonYearOf[m.season_id] ?? '',
     currentSeason: currentSeasonId != null && m.season_id === currentSeasonId && !currentSeasonEnded,
@@ -451,7 +453,7 @@ export async function computeLeaderboards(tab, teamId) {
     RECORD_STATS.map(({ key }) => [
       key,
       mergeAndRank(
-        perMatch.map(({ opp, date, year, currentSeason, ts }) => ({ val: getStatValue(ts, key), opp, date, year, currentSeason })),
+        perMatch.map(({ opp, away, date, year, currentSeason, ts }) => ({ val: getStatValue(ts, key), opp, away, date, year, currentSeason })),
         historicalRows(key)
       ),
     ])
@@ -488,6 +490,7 @@ export async function computePlayerMatchLines(teamId, playerId) {
     lines.push({
       matchId: m.id,
       opp:     m.opponent_name ?? 'Unknown',
+      away:    m.location === 'away',
       date:    m.date,
       year:    yearOf[m.season_id] ?? '',
       ver:     ps.ver_raw ?? null,

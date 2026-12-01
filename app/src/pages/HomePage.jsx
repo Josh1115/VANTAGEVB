@@ -1057,7 +1057,7 @@ export function HomePage() {
             <div>
               {gameDayMatch ? (
                 <>
-                  <div className="font-bold text-lg text-white leading-tight">Start vs{' '}<TeamLogo src={gameDayMatch.opp_logo} className="h-6 w-auto max-w-[2rem] align-[-5px] mr-1.5" />{gameDayMatch.opponent_name ?? 'TBD'}</div>
+                  <div className="font-bold text-lg text-white leading-tight">Start {gameDayMatch.location === 'away' ? '@' : 'vs'}{' '}<TeamLogo src={gameDayMatch.opp_logo} className="h-6 w-auto max-w-[2rem] align-[-5px] mr-1.5" />{gameDayMatch.opponent_name ?? 'TBD'}</div>
                   <div className="text-sm text-orange-100/80">Today{gameDayMatch.match_time ? ` · ${fmtTime(gameDayMatch.match_time)}` : ''}</div>
                 </>
               ) : (
@@ -1271,7 +1271,7 @@ export function HomePage() {
                 <span className="font-black tracking-[0.2em] text-primary">SEASON OPENER</span>
                 <span className="text-slate-400 font-black mx-2">·</span>
                 <span className="text-white font-semibold">
-                  vs {seasonRecord.opener.opponent}
+                  {seasonRecord.opener.location === 'away' ? '@' : 'vs'} {seasonRecord.opener.opponent}
                   {' · '}
                   {new Date(seasonRecord.opener.date).toLocaleDateString('en-US', { weekday: 'short', month: 'numeric', day: 'numeric' })}
                   {seasonRecord.opener.location && ` · ${seasonRecord.opener.location[0].toUpperCase()}${seasonRecord.opener.location.slice(1)}`}

@@ -45,6 +45,7 @@ export function recordsForYear(boards, year, statDefs) {
           label: def.label,
           value: def.fmt ? def.fmt(row.val) : String(row.val),
           opp:   tab === 'match' || tab === 'team_match' ? (row.opp || null) : null,
+          away:  !!row.away,
           order,
         });
       }
@@ -83,6 +84,7 @@ export function recordsForPlayer(boards, playerName, statDefs) {
           value: def.fmt ? def.fmt(row.val) : String(row.val),
           year:  rowYear(tab, row),
           opp:   tab === 'match' ? (row.opp || null) : null,
+          away:  !!row.away,
           tabOrder, order,
         });
       }

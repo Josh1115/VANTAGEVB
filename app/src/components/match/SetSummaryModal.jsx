@@ -38,7 +38,7 @@ export const SetSummaryModal = memo(function SetSummaryModal({ winner, teamName,
               <span className={!weWon ? 'text-red-400' : 'text-slate-400'}>{oppScore}</span>
             </div>
             <div className="text-[11px] text-slate-500 mt-2 uppercase tracking-widest font-semibold">
-              <TeamLogo src={logos.ours} className="h-4 w-auto max-w-[1.5rem] align-[-3px] mr-1" />{teamName || 'US'} vs <TeamLogo src={logos.theirs} className="h-4 w-auto max-w-[1.5rem] align-[-3px] mr-1" />{opponentName || 'THEM'} · Set {setNumber}
+              <TeamLogo src={logos.ours} className="h-4 w-auto max-w-[1.5rem] align-[-3px] mr-1" />{teamName || 'US'} {logos.away ? '@' : 'vs'} <TeamLogo src={logos.theirs} className="h-4 w-auto max-w-[1.5rem] align-[-3px] mr-1" />{opponentName || 'THEM'} · Set {setNumber}
             </div>
           </div>
 

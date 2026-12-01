@@ -189,7 +189,7 @@ export function achievementsFeed(lines, clubTiers, preApp, awardGroups = []) {
   let seq = 0;
   for (const l of ordered) {
     const s = l.stats ?? {};
-    const at = { when: l.date, matchId: l.matchId, opp: l.opp };
+    const at = { when: l.date, matchId: l.matchId, opp: l.opp, away: !!l.away };
     for (const [k, tiers] of Object.entries(clubTiers ?? {})) {
       const before = total[k];
       total[k] += clubLineValue(l, k);

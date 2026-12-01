@@ -1222,7 +1222,7 @@ function RecordLine({ item, tag }) {
       </span>
       {item.name && <span className="font-semibold">{item.name} · </span>}
       <span className="font-bold tabular-nums">{item.value}</span> {item.label}
-      {item.opp && <span className="text-slate-500"> vs {item.opp}</span>}
+      {item.opp && <span className="text-slate-500"> {item.away ? '@' : 'vs'} {item.opp}</span>}
       {tag && <span className="text-[9px] font-bold uppercase tracking-wide text-slate-500 ml-1">{tag}</span>}
     </p>
   );
@@ -1236,7 +1236,7 @@ function RecordTile({ item, tag }) {
       <span className="text-2xl font-black text-white tabular-nums leading-tight">{item.value}</span>
       <span className="text-xs font-semibold text-slate-300 leading-tight">{item.label}</span>
       {item.name && <span className="text-xs font-bold text-slate-100 leading-tight truncate max-w-full">{item.name}</span>}
-      {item.opp && <span className="text-[10px] text-slate-500 leading-tight truncate max-w-full">vs {item.opp}</span>}
+      {item.opp && <span className="text-[10px] text-slate-500 leading-tight truncate max-w-full">{item.away ? '@' : 'vs'} {item.opp}</span>}
       {tag && <span className="text-[9px] font-bold uppercase tracking-wide text-slate-500 leading-tight">{tag}</span>}
     </div>
   );

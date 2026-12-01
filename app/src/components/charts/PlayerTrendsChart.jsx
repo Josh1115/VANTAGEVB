@@ -42,7 +42,7 @@ export function PlayerTrendsChart({ trends, playerNames }) {
   const stat = STAT_OPTIONS.find(s => s.key === statKey);
 
   const data = trends.matches.map((m, i) => {
-    const row = { name: m.opponentAbbr || m.opponentName || `M${i + 1}`, opponentName: m.opponentName };
+    const row = { name: m.opponentAbbr || m.opponentName || `M${i + 1}`, opponentName: m.opponentName, away: m.location === 'away' };
     for (const [pid, entries] of Object.entries(trends.byPlayer)) {
       row[pid] = entries[i]?.[statKey] ?? null;
     }
@@ -138,10 +138,11 @@ export function PlayerTrendsChart({ trends, playerNames }) {
             labelFormatter={(label, payload) => {
               const opp = payload?.[0]?.payload?.opponentName;
               if (!opp) return label;
+              const sym = payload?.[0]?.payload?.away ? '@' : 'vs';
               const logo = logoFor(oppLogos, opp);
               return logo
-                ? <span className="inline-flex items-center gap-1">{label} vs <img src={logo} alt="" className="h-4 w-auto max-w-[1.5rem] object-contain" />{opp}</span>
-                : `${label} vs ${opp}`;
+                ? <span className="inline-flex items-center gap-1">{label} {sym} <img src={logo} alt="" className="h-4 w-auto max-w-[1.5rem] object-contain" />{opp}</span>
+                : `${label} ${sym} ${opp}`;
             }}
             formatter={(val, _key, item) => [
               stat.fmtTip(val),

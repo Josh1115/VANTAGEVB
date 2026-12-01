@@ -456,7 +456,7 @@ const ShareCard = ({ cardRef, match, sets, stats, teamColors, seasonRecord, play
           <div style={{ fontSize: 20, fontWeight: 900, letterSpacing: '-0.02em' }}>
             {teamColors?.logoDataUrl && <img src={teamColors.logoDataUrl} alt="" style={{ display: 'inline-block', height: 22, width: 'auto', maxWidth: 40, objectFit: 'contain', verticalAlign: 'middle', marginRight: 6 }} />}
             <span style={{ color: '#dfe2e8' }}>{homeTeamName}</span>
-            <span style={{ fontSize: 13, color: '#7d8494', fontWeight: 700, margin: '0 5px' }}>vs.</span>
+            <span style={{ fontSize: 13, color: '#7d8494', fontWeight: 700, margin: '0 5px' }}>{match.location === 'away' ? '@' : 'vs.'}</span>
             {oppLogo && <img src={oppLogo} alt="" style={{ display: 'inline-block', height: 22, width: 'auto', maxWidth: 40, objectFit: 'contain', verticalAlign: 'middle', marginRight: 6 }} />}
             <span>{match.opponent_name ?? 'Opponent'}</span>
           </div>
@@ -1305,7 +1305,7 @@ export function MatchSummaryPage() {
         } else {
           doc.addPage(pageFormat, 'p');
         }
-        await addPageHeader(doc, `vs. ${match.opponent_name ?? 'Opponent'}`,
+        await addPageHeader(doc, `${match.location === 'away' ? '@' : 'vs.'} ${match.opponent_name ?? 'Opponent'}`,
           `${t.label}  ·  ${match.date ? fmtDate(match.date) : ''}`);
         doc.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', MARGIN, HEADER_H + 2, imgWidthMM, imgHeightMM);
         setPdfProgress(i + 1);
