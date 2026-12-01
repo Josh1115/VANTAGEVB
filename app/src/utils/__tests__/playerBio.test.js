@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { fmtHeight, bioParts, bioLines } from '../playerProfile';
+import { fmtHeight, bioParts, bioRows } from '../playerProfile';
 
 describe('bio line', () => {
   it('formats height', () => {
@@ -16,10 +16,13 @@ describe('bio line', () => {
     expect(bioParts({ jersey_number: '', position: 'S' }, null)).toEqual(['S']);
     expect(bioParts(null)).toEqual([]);
   });
-  it('splits into two lines', () => {
+  it('builds labeled rows', () => {
     const p = { jersey_number: '12', position: 'OH', secondary_position: 'RS', height_ft: 6, height_in: 1, year: 'Jr', is_captain: true };
-    expect(bioLines(p, 'Varsity')).toEqual([`#12 · OH/RS · 6'1"`, 'Jr · Varsity · Captain']);
-    expect(bioLines({ year: 'Sr' }, null)).toEqual(['Sr']);
-    expect(bioLines({ year: 'Sr' }, 'Varsity', { graduated: true })).toEqual(['Sr 🎓 · Varsity']);
+    expect(bioRows(p)).toEqual([
+      { label: 'NO', value: '#12' }, { label: 'HT', value: `6'1"` }, { label: 'POS', value: 'OH/RS' },
+      { label: 'YEAR', value: 'Jr' }, { label: '', value: 'Captain' },
+    ]);
+    expect(bioRows({ year: 'Sr' })).toEqual([{ label: 'YEAR', value: 'Sr' }]);
+    expect(bioRows({ year: 'Sr' }, { graduated: true })).toEqual([{ label: 'YEAR', value: 'Sr 🎓' }]);
   });
 });

@@ -351,11 +351,17 @@ export function seasonSnapshot({ position, pid, current, pastRows = [] }) {
 
 // Header info as two lines under the name:
 // 1) #12 · OH/RS · 6'1"   2) Jr · Varsity · Captain. Empty lines dropped.
-export function bioLines(player, teamName, { graduated = false } = {}) {
+// Labeled ESPN-style rows for the player header (right of the | line).
+// Blank values are left out; captain is a label-less row.
+export function bioRows(player, { graduated = false } = {}) {
   const p = player ?? {};
   const pos = [p.position, p.secondary_position].filter(Boolean).join('/');
-  const one = [p.jersey_number != null && p.jersey_number !== '' ? `#${p.jersey_number}` : null, pos || null, fmtHeight(p.height_ft, p.height_in)];
   const year = p.year ? `${p.year}${graduated ? ' 🎓' : ''}` : (graduated ? '🎓' : null);
-  const two = [year, teamName || null, p.is_captain ? 'Captain' : null];
-  return [one, two].map((l) => l.filter(Boolean).join(' · ')).filter(Boolean);
+  return [
+    { label: 'NO', value: p.jersey_number != null && p.jersey_number !== '' ? `#${p.jersey_number}` : null },
+    { label: 'HT', value: fmtHeight(p.height_ft, p.height_in) },
+    { label: 'POS', value: pos || null },
+    { label: 'YEAR', value: year },
+    { label: '', value: p.is_captain ? 'Captain' : null },
+  ].filter((r) => r.value);
 }

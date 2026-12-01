@@ -14,7 +14,7 @@ describe('PlayerHero renders', () => {
       snapshot: { title: '2026 Season Stats', last: false, sub: '18 MP · 52 SETS · TEAM 14-4',
         stats: [{ label: 'KILLS', value: '186', rank: 1 }, { label: 'HIT %', value: '+0.285', rank: 2 }, { label: 'ACES', value: '22', rank: null }, { label: 'DIGS', value: '140', rank: 4 }] },
     })));
-    for (const s of ['Jane Q', 'Smith', '#12 · OH · 6&#x27;1&quot;', 'Jr. · Varsity · Captain', 'Committed', 'Ohio State',
+    for (const s of ['Jane Q', 'Smith', '#12', '6&#x27;1&quot;', '>OH<', 'Jr.', 'Varsity', 'Captain', 'Committed', 'Ohio State',
       '2026 Season Stats', '18 MP · 52 SETS · TEAM 14-4', 'KILLS', '186', '1st on team', '2nd on team', '4th on team', 'JQ']) expect(html).toContain(s);
     expect(html).not.toContain('Last season');
   });

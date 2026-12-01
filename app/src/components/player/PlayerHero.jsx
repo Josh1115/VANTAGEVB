@@ -1,6 +1,6 @@
-import { useLayoutEffect, useRef } from 'react';
+import { Fragment, useLayoutEffect, useRef } from 'react';
 import { CollegeLogo } from '../shared/CollegeLogo';
-import { ordinal, bioLines } from '../../utils/playerProfile';
+import { ordinal, bioRows } from '../../utils/playerProfile';
 import { PlayerAvatar } from './PlayerPhotoEditor';
 
 // Pro-style player header, laid out like ESPN's: left to right — photo, name,
@@ -12,7 +12,7 @@ export function PlayerHero({ player, teamName, logoUrl = null, commit, snapshot 
   const first = parts.length > 1 ? parts.slice(0, -1).join(' ') : '';
   const last  = parts[parts.length - 1] ?? '';
   const initials = parts.filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
-  const info = bioLines(player, teamName, { graduated });
+  const info = bioRows(player, { graduated });
 
   // Wide screens: slide ONLY the info text (not the | line, not anything else)
   // so it sits evenly between the | line and the season stats box. Visual
@@ -21,7 +21,7 @@ export function PlayerHero({ player, teamName, logoUrl = null, commit, snapshot 
   const infoRef = useRef(null);
   const infoTextRef = useRef(null);
   const statsRef = useRef(null);
-  const infoKey = info.join('|');
+  const infoKey = info.map((r) => r.value).join('|');
   useLayoutEffect(() => {
     const row = rowRef.current, box = infoRef.current, text = infoTextRef.current;
     if (!row || !box || !text) return undefined;
@@ -66,17 +66,21 @@ export function PlayerHero({ player, teamName, logoUrl = null, commit, snapshot 
               <h1 className="text-3xl font-black uppercase tracking-tight text-white leading-none truncate">
                 {last}
               </h1>
+              {teamName && (
+                <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-300 truncate">
+                  {logoUrl && <img src={logoUrl} alt="" className="h-4 w-4 object-contain shrink-0" />}
+                  {teamName}
+                </p>
+              )}
             </div>
             {info.length > 0 && (
               <div ref={infoRef} className="shrink-0 pl-4 border-l border-white/15 min-w-0">
-                <div ref={infoTextRef}>
-                {info.map((line) => (
-                  <p key={line} className="text-xs font-semibold text-slate-300 whitespace-nowrap leading-relaxed flex items-center justify-center gap-1">
-                    {logoUrl && teamName && line.includes(teamName) && (
-                      <img src={logoUrl} alt="" className="h-3.5 w-3.5 object-contain shrink-0" />
-                    )}
-                    {line}
-                  </p>
+                <div ref={infoTextRef} className="grid grid-cols-[auto_auto] gap-x-2.5 items-baseline leading-relaxed whitespace-nowrap">
+                {info.map((r) => (
+                  <Fragment key={r.label || r.value}>
+                    <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{r.label}</span>
+                    <span className={`text-xs font-semibold ${r.label ? 'text-white' : 'text-primary'}`}>{r.value}</span>
+                  </Fragment>
                 ))}
                 </div>
               </div>
