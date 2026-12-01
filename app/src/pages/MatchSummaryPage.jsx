@@ -1594,26 +1594,35 @@ export function MatchSummaryPage() {
                   match.match_type && { 'reg-season': 'Reg Season', 'tourney': 'Tourney', 'ihsa-playoffs': playoffLabel, 'exhibition': 'Exhibition' }[match.match_type],
                 ].filter(Boolean);
                 return (
-                  <div className="bg-surface rounded-xl border border-slate-700/60 p-3 h-full flex flex-col items-center justify-center gap-1 text-center">
-                    <div className="flex items-center justify-center gap-2 mb-1.5">
-                      {teamColors?.logoDataUrl && (
-                        <img src={teamColors.logoDataUrl} alt="" className="h-11 w-auto max-w-[4rem] object-contain shrink-0" />
-                      )}
-                      <h2 className="text-xl font-bold leading-tight">
-                        {match.location === 'away' ? '@' : 'vs.'}{' '}
-                        {oppLogo && <img src={oppLogo} alt="" className="inline-block h-8 w-auto max-w-[3rem] object-contain align-middle mr-1.5" />}
-                        {match.opponent_name ?? 'Opponent'}
-                        {match.opponent_record && (
-                          <span className="text-sm font-normal text-slate-400 ml-2">({match.opponent_record})</span>
-                        )}
-                      </h2>
-                      <button
-                        data-tip="summary-edit"
-                        onClick={() => setEditMenuOpen(true)}
-                        title="Edit match"
-                        className="text-slate-400 hover:text-orange-400 text-base transition-colors"
-                      >✎</button>
-                    </div>
+                  <div className="relative bg-surface rounded-xl border border-slate-700/60 p-3 h-full flex flex-col items-center justify-center gap-1 text-center">
+                    <button
+                      data-tip="summary-edit"
+                      onClick={() => setEditMenuOpen(true)}
+                      title="Edit match"
+                      className="absolute top-2 right-2.5 text-slate-400 hover:text-orange-400 text-base transition-colors"
+                    >✎</button>
+                    {(() => {
+                      const sym = <span className="text-xl font-bold leading-tight">{match.location === 'away' ? '@' : 'vs.'}</span>;
+                      // Opponent logo (same box as ours) replaces their name when uploaded.
+                      const oppSide = (
+                        <span className="flex items-center">
+                          {oppLogo
+                            ? <img src={oppLogo} alt={match.opponent_name ?? 'Opponent'} title={match.opponent_name ?? 'Opponent'} className="h-11 w-14 object-contain object-left shrink-0" />
+                            : <span className="text-xl font-bold leading-tight">{match.opponent_name ?? 'Opponent'}</span>}
+                        </span>
+                      );
+                      // With our logo: 3 equal columns so "vs." sits dead center and both logos are
+                      // the same distance from it. Without: the whole line is centered as before.
+                      return teamColors?.logoDataUrl ? (
+                        <h2 className="w-full grid grid-cols-[1fr_auto_1fr] items-center gap-2 mb-1.5">
+                          <img src={teamColors.logoDataUrl} alt="" className="h-11 w-14 object-contain object-right shrink-0 justify-self-end" />
+                          {sym}
+                          <span className="justify-self-start">{oppSide}</span>
+                        </h2>
+                      ) : (
+                        <h2 className="flex items-center justify-center gap-2 mb-1.5 px-5">{sym}{oppSide}</h2>
+                      );
+                    })()}
                     <p className="text-sm text-slate-400">{info.join(' · ')}</p>
                     {complete && (
                       <div className={`text-2xl font-black tracking-tight ${won ? 'text-emerald-400' : 'text-red-400'}`}>
