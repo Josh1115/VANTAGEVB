@@ -8,6 +8,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { Button } from '../components/ui/Button';
 import { SwipeableMatchCard } from '../components/ui/SwipeableMatchCard';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { TeamLogo } from '../components/shared/TeamLogo';
 
 function loadArchivedIds() {
   try { return new Set(JSON.parse(getStorageItem(STORAGE_KEYS.ARCHIVED_OPPONENTS, '[]'))); }
@@ -50,7 +51,10 @@ function OppReportSection({ opp, tendencies, navigate }) {
         onClick={() => navigate(`/opponents/${opp.id}`)}
         className="w-full flex items-center justify-between px-4 py-3 bg-slate-700/40 hover:bg-slate-700/70 transition-colors"
       >
-        <span className="font-bold text-white">{opp.name}</span>
+        <span className="flex items-center gap-2 min-w-0">
+          <span className="font-bold text-white truncate">{opp.name}</span>
+          <TeamLogo src={opp.logo_data_url} className="h-6 w-auto max-w-[2rem] shrink-0" />
+        </span>
         <span className="text-slate-500 text-lg">›</span>
       </button>
 
