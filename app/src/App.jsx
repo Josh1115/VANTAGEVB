@@ -20,6 +20,14 @@ function AppShell() {
   const [view, setView] = useState('login'); // 'login' | 'signup'
   const hasRedirectedHome = useRef(false);
 
+  // Catch-up auto-scouting a few seconds after sign-in: any finished match that
+  // still has no scouting notes (older games, box scores, games from another device).
+  useEffect(() => {
+    if (loading || !session) return undefined;
+    const t = setTimeout(() => { import('./stats/autoScout').then((m) => m.autoScoutAll()).catch(() => {}); }, 5000);
+    return () => clearTimeout(t);
+  }, [loading, session]);
+
   useEffect(() => {
     if (!loading) {
       document.title = session ? 'VANTAGE' : 'Vantage: Immediate Impact Analytics';

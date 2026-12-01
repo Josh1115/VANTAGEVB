@@ -1849,6 +1849,8 @@ export const useMatchStore = create((set, get) => ({
         our_sets_won: newSetsUs,
         opp_sets_won: newSetsThem,
       });
+      // Auto-scout this finished match for its opponent (background, never blocks).
+      import('../stats/autoScout').then((m) => m.autoScoutMatch(s.matchId)).catch(() => {});
 
       // Delete any orphan in-progress sets (created by old endSet() calls that were never played)
       await db.sets
@@ -1909,6 +1911,7 @@ export const useMatchStore = create((set, get) => ({
         our_sets_won: usWins,
         opp_sets_won: oppWins,
       });
+      if (winner) import('../stats/autoScout').then((m) => m.autoScoutMatch(setRow.match_id)).catch(() => {});
     }
   },
 
@@ -1958,6 +1961,8 @@ export const useMatchStore = create((set, get) => ({
       our_sets_won: newSetsUs,
       opp_sets_won: newSetsThem,
     });
+    // Auto-scout this finished match for its opponent (background, never blocks).
+    import('../stats/autoScout').then((m) => m.autoScoutMatch(s.matchId)).catch(() => {});
 
     await db.sets
       .where('match_id').equals(s.matchId)

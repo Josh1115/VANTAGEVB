@@ -173,6 +173,8 @@ export function BoxScoreEntryModal({ set, matchId, players, onClose, onSaved }) 
           our_sets_won: newSetsUs,
           opp_sets_won: newSetsThem,
         });
+        // Auto-scout this finished match for its opponent (background).
+        import('../../stats/autoScout').then((m) => m.autoScoutMatch(matchId)).catch(() => {});
         await db.sets
           .where('match_id').equals(matchId)
           .filter((row) => row.status === SET_STATUS.IN_PROGRESS)

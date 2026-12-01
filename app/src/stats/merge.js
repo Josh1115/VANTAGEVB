@@ -933,7 +933,12 @@ export async function executeMerge(preview, decisions, { isMaster = true, matchL
     // category, text and creation time all line up after id translation.
     if (Array.isArray(data.opp_tendencies)) {
       const tendencyKey = (t) => `${t.opp_id}|${t.match_id ?? ''}|${t.type}|${t.value}|${t.created_at ?? ''}`;
-      const exKeys = new Set((await db.opp_tendencies.toArray()).map(tendencyKey));
+      const exAll = await db.opp_tendencies.toArray();
+      const exKeys = new Set(exAll.map(tendencyKey));
+      // Matches that already have auto scouting notes on this device: another
+      // device's auto notes for the same match are duplicates (even if worded
+      // slightly differently because it scouted with fewer/more taps).
+      const exAutoMatchIds = new Set(exAll.filter((t) => t.auto && t.match_id != null).map((t) => t.match_id));
       const rows = [];
       for (const t of data.opp_tendencies) {
         const oppId = oppMap.get(t.opp_id);
@@ -952,6 +957,7 @@ export async function executeMerge(preview, decisions, { isMaster = true, matchL
         delete row.id;
         const k = tendencyKey(row);
         if (exKeys.has(k)) continue;
+        if (row.auto && row.match_id != null && exAutoMatchIds.has(row.match_id)) continue;
         exKeys.add(k);
         rows.push(row);
       }

@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useTrimmedLogo } from '../utils/trimLogo';
 import { findMatchOpponent } from '../utils/shrinkLogo';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useUiStore, selectShowToast } from '../store/uiStore';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { useOurSeed } from '../hooks/useOurSeed';
@@ -565,110 +564,7 @@ const TENDENCY_ICONS = {
   note:              '📝',
 };
 
-function generateScoutingSuggestions(stats) {
-  const suggestions = [];
-  if (!stats) return suggestions;
 
-  const opp  = stats.opp  ?? {};
-  const rots = stats.rotation?.rotations ?? {};
-
-  // Attack output
-  if ((opp.k ?? 0) > 0 || (opp.ae ?? 0) > 0) {
-    const aeStr = (opp.ae ?? 0) > 0 ? `, ${opp.ae} AE` : '';
-    suggestions.push({ type: 'attack_pattern', value: `${opp.k ?? 0} kills${aeStr}` });
-  }
-
-  // Block presence
-  if ((opp.blk ?? 0) >= 2) {
-    suggestions.push({ type: 'defense_style', value: `${opp.blk} solo block${opp.blk !== 1 ? 's' : ''}` });
-  }
-
-  // Serving aces / errors
-  if ((opp.ace ?? 0) >= 1) {
-    const seStr = (opp.se ?? 0) > 0 ? `, ${opp.se} serve err` : '';
-    suggestions.push({ type: 'serve_target', value: `${opp.ace} ace${opp.ace !== 1 ? 's' : ''} on us${seStr}` });
-  }
-
-  // Rotation strength / weakness (need ≥ 3 serve-receive opportunities)
-  const rotRows = Object.entries(rots)
-    .map(([n, r]) => ({ n, ...r }))
-    .filter(r => (r.so_opp ?? 0) >= 3);
-
-  if (rotRows.length >= 2) {
-    const sorted = [...rotRows].sort((a, b) => (a.so_pct ?? 0) - (b.so_pct ?? 0));
-    const worst  = sorted[0];
-    const best   = sorted[sorted.length - 1];
-
-    if (worst.so_pct != null) {
-      const pct = Math.round(worst.so_pct * 100);
-      suggestions.push({ type: 'rotation_strength', value: `R${worst.n} held us to ${pct}% SR (${worst.so_win}/${worst.so_opp})` });
-    }
-    if (best.n !== worst.n && best.so_pct != null) {
-      const pct = Math.round(best.so_pct * 100);
-      suggestions.push({ type: 'rotation_weakness', value: `R${best.n} — we sideout ${pct}% (${best.so_win}/${best.so_opp})` });
-    }
-  }
-
-  return suggestions;
-}
-
-function ScoutingReviewModal({ oppName, suggestions, onSave, onSkip }) {
-  const [items,  setItems]  = useState(() => suggestions.map((s, i) => ({ ...s, _id: i, checked: true })));
-  const [saving, setSaving] = useState(false);
-
-  const toggle    = (id)        => setItems(p => p.map(s => s._id === id ? { ...s, checked: !s.checked } : s));
-  const editValue = (id, value) => setItems(p => p.map(s => s._id === id ? { ...s, value } : s));
-
-  const valid = items.filter(s => s.checked && s.value.trim());
-
-  async function handleSave() {
-    setSaving(true);
-    try { await onSave(valid); } finally { setSaving(false); }
-  }
-
-  return (
-    <Modal
-      title={`Scout: ${oppName}`}
-      onClose={onSkip}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onSkip}>Skip</Button>
-          <Button onClick={handleSave} disabled={saving || !valid.length}>
-            {saving ? 'Saving…' : `Save ${valid.length} note${valid.length !== 1 ? 's' : ''}`}
-          </Button>
-        </>
-      }
-    >
-      <p className="text-sm text-slate-400 mb-3">
-        Auto-generated from this match. Uncheck or edit before saving.
-      </p>
-      <div className="space-y-2">
-        {items.map(item => (
-          <div
-            key={item._id}
-            className={`flex items-center gap-3 rounded-lg px-3 py-2.5 cursor-pointer select-none transition-opacity ${
-              item.checked ? 'bg-surface' : 'bg-slate-900/40 opacity-50'
-            }`}
-            onClick={() => toggle(item._id)}
-          >
-            <div className={`w-4 h-4 rounded border flex-shrink-0 flex items-center justify-center transition-colors ${
-              item.checked ? 'bg-primary border-primary' : 'border-slate-600'
-            }`}>
-              {item.checked && <span className="text-white text-[10px] font-bold leading-none">✓</span>}
-            </div>
-            <span className="text-base leading-none">{TENDENCY_ICONS[item.type] ?? '📝'}</span>
-            <input
-              className="flex-1 bg-transparent text-sm text-white focus:outline-none min-w-0"
-              value={item.value}
-              onChange={e => { e.stopPropagation(); editValue(item._id, e.target.value); }}
-              onClick={e => e.stopPropagation()}
-            />
-          </div>
-        ))}
-      </div>
-    </Modal>
-  );
-}
 
 // ── Match Insights Panel ─────────────────────────────────────────────────────
 
@@ -843,10 +739,6 @@ export function MatchSummaryPage() {
   const [addSetSaving,     setAddSetSaving]     = useState(false);
 
   // Scouting auto-populate
-  const showToast = useUiStore(selectShowToast);
-  const [scoutSuggestions, setScoutSuggestions] = useState([]);
-  const autoScoutRan = useRef(false);
-  const [showScoutModal,   setShowScoutModal]   = useState(false);
 
   // Match + sets from Dexie (live)
   const match = useLiveQuery(() => db.matches.get(id), [id]);
@@ -990,59 +882,13 @@ export function MatchSummaryPage() {
       .finally(() => setLoading(false));
   }, [id, statsVersion]);
 
-  // Auto-save scouting notes for the opponent once per completed match — no
-  // prompt. Skipped if this match already has notes (auto or hand-entered,
-  // from this device or synced from another) or was reviewed/skipped under the
-  // old prompt. created_at is derived from the match date so two devices that
-  // both auto-save before syncing produce identical rows, which the sync merge
-  // de-duplicates.
+  // Safety net: auto-scout this match if it somehow wasn't done when it finished
+  // (normally it already was — see stats/autoScout.js). Never adds duplicates.
   useEffect(() => {
-    if (autoScoutRan.current) return;
-    if (!stats || !match || match.status !== 'complete' || !match.opponent_id) return;
-    autoScoutRan.current = true;
-    if (localStorage.getItem(`vbstat_scout_${id}`)) return;
-    const suggestions = generateScoutingSuggestions(stats);
-    if (!suggestions.length) return;
-    (async () => {
-      try {
-        const existing = await db.opp_tendencies.where('match_id').equals(id).count();
-        if (existing > 0) return;
-        const day = String(match.date ?? '').slice(0, 10);
-        const createdAt = /^\d{4}-\d{2}-\d{2}$/.test(day) ? `${day}T12:00:00.000Z` : new Date().toISOString();
-        await db.opp_tendencies.bulkAdd(suggestions.map(sg => ({
-          opp_id:     match.opponent_id,
-          match_id:   id,
-          type:       sg.type,
-          value:      sg.value.trim(),
-          created_at: createdAt,
-          auto:       true,
-        })));
-        localStorage.setItem(`vbstat_scout_${id}`, '1');
-        showToast(`Scouting updated for ${match.opponent_name ?? 'opponent'}`, 'success');
-      } catch { /* best-effort — coach can still add notes with the Scout button */ }
-    })();
-  }, [stats, match, id, showToast]);
+    if (!match || match.status !== 'complete') return;
+    import('../stats/autoScout').then((m) => m.autoScoutMatch(id)).catch(() => {});
+  }, [match?.status, id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function dismissScoutPrompt() {
-    setShowScoutModal(false);
-  }
-
-  async function handleScoutSave(items) {
-    const now = new Date().toISOString();
-    await Promise.all(
-      items.map(item =>
-        db.opp_tendencies.add({
-          opp_id:     match.opponent_id,
-          match_id:   id,
-          type:       item.type,
-          value:      item.value.trim(),
-          created_at: now,
-        })
-      )
-    );
-    dismissScoutPrompt();
-    showToast(`${items.length} scouting note${items.length !== 1 ? 's' : ''} saved`, 'success');
-  }
 
   const displayStats = useMemo(() => {
     if (!stats) return null;
@@ -1678,19 +1524,6 @@ export function MatchSummaryPage() {
               <Button size="sm" variant="secondary" disabled={!stats} onClick={() => setShowCorrections(true)}>
                 ✎ Correct
               </Button>
-              {match.status === 'complete' && match.opponent_id && stats && (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => {
-                    const suggestions = generateScoutingSuggestions(stats);
-                    setScoutSuggestions(suggestions.length ? suggestions : [{ type: 'note', value: '' }]);
-                    setShowScoutModal(true);
-                  }}
-                >
-                  📋 Scout
-                </Button>
-              )}
             </div>
             <p className="mt-3 mb-1.5 text-xs font-bold text-slate-400">Downloadables:</p>
             <div data-tip="summary-downloads" className="flex gap-2 flex-wrap">
@@ -2735,14 +2568,6 @@ export function MatchSummaryPage() {
         />
       )}
 
-      {showScoutModal && match && (
-        <ScoutingReviewModal
-          oppName={match.opponent_name ?? 'Opponent'}
-          suggestions={scoutSuggestions}
-          onSave={handleScoutSave}
-          onSkip={dismissScoutPrompt}
-        />
-      )}
     </div>
   );
 }
