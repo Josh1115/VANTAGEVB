@@ -23,6 +23,33 @@ export function PlayerHero({ player, teamName, logoUrl = null, teamColor = null,
   const infoRef = useRef(null);
   const infoTextRef = useRef(null);
   const statsRef = useRef(null);
+  const firstRef = useRef(null);
+  const lastRef = useRef(null);
+
+  // Phones: if the name is too long to fit, shrink first + last name together
+  // (same size) until both fit, down to 60%. Wide screens keep the normal size.
+  useLayoutEffect(() => {
+    const els = [firstRef.current, lastRef.current].filter(Boolean);
+    const row = rowRef.current;
+    if (!els.length || !row) return undefined;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const fit = () => {
+      els.forEach((e) => { e.style.fontSize = ''; });
+      if (mq.matches) return;
+      let size = parseFloat(getComputedStyle(els[els.length - 1]).fontSize);
+      const min = size * 0.6;
+      while (size > min && els.some((e) => e.scrollWidth > e.clientWidth)) {
+        size -= 1;
+        els.forEach((e) => { e.style.fontSize = `${size}px`; });
+      }
+    };
+    fit();
+    document.fonts?.ready.then(fit).catch(() => {});
+    const ro = new ResizeObserver(fit);
+    ro.observe(row);
+    mq.addEventListener('change', fit);
+    return () => { ro.disconnect(); mq.removeEventListener('change', fit); };
+  }, [first, last]);
   const infoKey = info.map((r) => r.value).join('|');
   useLayoutEffect(() => {
     const row = rowRef.current, box = infoRef.current, text = infoTextRef.current;
@@ -69,8 +96,8 @@ export function PlayerHero({ player, teamName, logoUrl = null, teamColor = null,
             <PlayerAvatar player={player} initials={initials} onEdit={onEditPhoto} />
             {/* Wide screens: name block + info rows stretch to the stats box height */}
             <div className="min-w-0 lg:self-stretch lg:flex lg:flex-col lg:justify-between">
-              {first && <p className="text-[1.6rem] lg:text-3xl font-light uppercase tracking-normal text-white leading-none truncate mb-1" style={NAME_FONT}>{first}</p>}
-              <h1 className="text-[1.6rem] lg:text-3xl font-bold uppercase tracking-normal text-white leading-none truncate" style={NAME_FONT}>
+              {first && <p ref={firstRef} className="text-[1.6rem] lg:text-3xl font-light uppercase tracking-normal text-white leading-none truncate mb-1" style={NAME_FONT}>{first}</p>}
+              <h1 ref={lastRef} className="text-[1.6rem] lg:text-3xl font-bold uppercase tracking-normal text-white leading-none truncate" style={NAME_FONT}>
                 {last}
               </h1>
               {teamName && (
