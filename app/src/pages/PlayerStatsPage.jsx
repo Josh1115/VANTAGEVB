@@ -1139,8 +1139,12 @@ export function PlayerStatsPage() {
                     return (
                       <div key={r.key} className="flex flex-col items-center text-center min-w-0">
                         <div className={`w-16 h-16 rounded-full bg-gradient-to-br ${tier.ring} p-[3px] shadow-lg ${tier.shadow}`}>
-                          <div className={`w-full h-full rounded-full bg-gradient-to-br ${tier.face} border flex items-center justify-center leading-none ${tier.text}`}>
-                            <span className="text-xl font-black tabular-nums">#{r.rank}</span>
+                          <div className={`relative overflow-hidden w-full h-full rounded-full bg-gradient-to-br ${tier.face} border flex items-center justify-center leading-none ${tier.text}`}>
+                            {school?.logo_data_url && (tab === 'season' || tab === 'career') && (
+                              // Faded school logo stamped behind the rank (season + career records only).
+                              <img src={school.logo_data_url} alt="" aria-hidden="true" className="absolute inset-0 m-auto w-[78%] h-[78%] object-contain opacity-25 pointer-events-none" />
+                            )}
+                            <span className="relative text-xl font-black tabular-nums">#{r.rank}</span>
                           </div>
                         </div>
                         <p className="mt-2 text-[11px] font-black uppercase tracking-wide text-white leading-tight line-clamp-2 break-words w-full">{r.label}</p>
