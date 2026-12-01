@@ -121,6 +121,14 @@ export function indexMatchesByKey(exMatches) {
 
 // Whether an incoming record is a newer edit than the one we have locally —
 // used to decide whether to actually adopt its fields once matched.
+// Newer copy wins — except a logo is never wiped by a copy that just doesn't
+// have one (null/undefined, e.g. edited on a device that never got the logo).
+// A deliberate "Remove logo" saves '' (empty), which does sync.
+export function keepLogos(fields, ex, keys) {
+  for (const k of keys) if (fields[k] == null && ex?.[k]) fields[k] = ex[k];
+  return fields;
+}
+
 function isNewer(imp, ex) {
   return (imp.updated_at ?? '') > (ex.updated_at ?? '');
 }
@@ -527,6 +535,7 @@ export async function executeMerge(preview, decisions, { isMaster = true, matchL
         orgMap.set(o.id, ex.id);
         if (isNewer(o, ex)) {
           const { id: _, ...fields } = o;
+          keepLogos(fields, ex, ['logo_data_url']);
           await db.organizations.update(ex.id, fields);
           Object.assign(ex, fields);
           orgNameById.set(ex.id, fields.name);
@@ -621,6 +630,7 @@ export async function executeMerge(preview, decisions, { isMaster = true, matchL
         oppMap.set(o.id, ex.id);
         if (isNewer(o, ex)) {
           const { id: _, ...fields } = o;
+          keepLogos(fields, ex, ['logo_data_url']);
           await db.opponents.update(ex.id, fields);
           Object.assign(ex, fields);
         }
@@ -1026,6 +1036,7 @@ export async function executeMerge(preview, decisions, { isMaster = true, matchL
         if (ex) {
           if (isNewer(c, ex)) {
             const { id: _, team_id: __, ...fields } = c;
+            keepLogos(fields, ex, ['logo_data']);
             await db.player_commits.update(ex.id, fields);
           }
           continue;

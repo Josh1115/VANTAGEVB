@@ -421,7 +421,7 @@ export function OpponentDetailPage() {
             <h2 className="text-2xl font-black text-white leading-tight truncate">{opp.name}</h2>
             <div className="mt-1 flex items-center gap-3 text-xs font-semibold">
               <button type="button" onClick={() => setLogoOpen(true)} className="text-slate-400 hover:text-white underline">Change logo</button>
-              <button type="button" onClick={() => db.opponents.update(opp.id, { logo_data_url: null })} className="text-slate-400 hover:text-red-400 underline">Remove logo</button>
+              <button type="button" onClick={() => db.opponents.update(opp.id, { logo_data_url: '' })} className="text-slate-400 hover:text-red-400 underline">Remove logo</button>
             </div>
           </div>
         </div>
