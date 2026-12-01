@@ -1474,8 +1474,8 @@ export function HomePage() {
               onClick={() => navigate(`/matches/new?season=${nextMatch.season_id}&match=${nextMatch.id}`)}
             >
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 min-w-0 mb-0.5">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-slate-500 leading-none shrink-0">Next</span>
+                <div className="flex items-center gap-1.5 min-w-0 -mt-1 mb-1.5">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-slate-500 leading-none shrink-0">Next Match</span>
                   {nextMatch.match_type === 'tourney' && nextMatch.tournament_name && (
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-violet-900/50 text-violet-300 uppercase tracking-wide leading-none truncate">{nextMatch.tournament_name}</span>
                   )}
