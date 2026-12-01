@@ -15,8 +15,9 @@ describe('PlayerHero renders', () => {
         stats: [{ label: 'KILLS', value: '186', rank: 1 }, { label: 'HIT %', value: '+0.285', rank: 2 }, { label: 'ACES', value: '22', rank: null }, { label: 'DIGS', value: '140', rank: 4 }] },
     })));
     for (const s of ['Jane Q', 'Smith', '#12', '6&#x27;1&quot;', '>OH<', 'Jr.', 'Varsity', 'Captain', 'Committed', 'Ohio State',
-      '2026 Season Stats', '18 MP · 52 SETS · TEAM 14-4', 'KILLS', '186', '1st on team', '2nd on team', '4th on team', 'JQ']) expect(html).toContain(s);
+      '2026 Season Stats', 'KILLS', '186', '1st on team', '2nd on team', '4th on team', 'JQ']) expect(html).toContain(s);
     expect(html).not.toContain('Last season');
+    expect(html).not.toContain('18 MP');
   });
   it('season stats box marks a last-season fallback', () => {
     const html = clean(renderToString(h(PlayerHero, { player: { name: 'Jane Smith' },
