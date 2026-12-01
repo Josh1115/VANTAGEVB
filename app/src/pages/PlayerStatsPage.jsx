@@ -1150,7 +1150,7 @@ export function PlayerStatsPage() {
                         <p className="mt-2 text-[11px] font-black uppercase tracking-wide text-white leading-tight line-clamp-2 break-words w-full">{r.label}</p>
                         <p className="text-xs font-bold text-amber-300 tabular-nums mt-0.5">{r.value}</p>
                         <p className="text-[10px] text-slate-400 leading-tight mt-0.5 line-clamp-2 break-words w-full">
-                          {[r.year, r.opp && `vs ${r.opp}`].filter(Boolean).join(' · ')}
+                          {r.year}{r.year && r.opp && ' · '}{r.opp && <>vs <TeamLogo src={oppLogos?.get(normOppName(r.opp))} className="h-3.5 w-auto max-w-[1.25rem] align-[-3px] mx-0.5" />{r.opp}</>}
                         </p>
                       </div>
                     );
