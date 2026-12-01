@@ -126,7 +126,7 @@ export function PlayerOverview({ games = [], career = null, highs = [], careerHi
                       <span className="text-base leading-none mt-0.5">{f.icon}</span>
                       <span className="flex-1 min-w-0">
                         <span className="block text-sm text-white font-semibold">{f.text}</span>
-                        <span className="block text-[11px] text-slate-400">{f.yearOnly ? 'Team award' : <>vs <TeamLogo src={logoFor(f.opp)} className="h-3.5 w-auto max-w-[1.25rem] align-[-2px] mx-0.5" />{f.opp ?? '—'} · {fmtDate(f.when)}</>}</span>
+                        <span className="block text-[11px] text-slate-400">{f.yearOnly ? 'Team award' : <>vs <TeamLogo src={logoFor(f.opp)} className="h-4 w-auto max-w-[1.5rem] align-[-4px] mx-1" />{f.opp ?? '—'} · {fmtDate(f.when)}</>}</span>
                       </span>
                     </button>
                   </li>

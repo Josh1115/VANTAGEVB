@@ -1715,7 +1715,7 @@ export function RecordsPage() {
                         {orgLogo && (tab === 'season' || tab === 'career') && (
                           // Faded school logo watermark over the list (rows are solid, so it sits on top; taps pass through).
                           <img src={orgLogo} alt="" aria-hidden="true"
-                            className="pointer-events-none select-none absolute inset-x-0 top-8 mx-auto w-3/4 max-w-[320px] max-h-[85%] object-contain opacity-[0.07] z-10" />
+                            className="pointer-events-none select-none absolute inset-x-0 top-8 mx-auto w-[85%] max-w-[380px] max-h-[90%] object-contain opacity-[0.15] z-10" />
                         )}
                         <p className="text-xs font-black uppercase tracking-widest text-slate-500 mb-3">
                           Top {rows.length} — {statDef?.label} · {tabDef?.label}
