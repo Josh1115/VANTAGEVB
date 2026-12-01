@@ -32,13 +32,19 @@ describe('PlayerHero renders', () => {
     expect(pic).toContain('aria-label="Change profile photo"');
     expect(pic).toContain('src="data:image/jpeg;base64,AAA"');
   });
-  it('faded school name sits before the jersey number', () => {
-    const html = clean(renderToString(h(PlayerHero, { player: { name: 'Jane Smith', jersey_number: 7 }, schoolName: 'Lincoln High' })));
-    expect(html).toContain('>LINCOLN<');
-    expect(html).toContain('>HIGH<');
-    expect(html).toMatch(/>#<\/span><span>7</);                            // small # right before the big number
-    expect(html.indexOf('>LINCOLN<')).toBeLessThan(html.indexOf('>#</span><span>7')); // school comes first
-    expect(clean(renderToString(h(PlayerHero, { player: { name: 'Jane Smith' } })))).not.toContain('aria-hidden="true" class="pointer-events-none select-none absolute inset-y-0');
+  it('ESPN order: photo, name, info, stats, commit — no faded school name/number', () => {
+    const snapshot = { title: '2026 Season Stats', stats: [{ label: 'K', value: 120, rank: 1 }] };
+    const html = clean(renderToString(h(PlayerHero, {
+      player: { name: 'Jane Smith', jersey_number: 7 }, schoolName: 'Lincoln High',
+      snapshot, commit: { college: 'Wisconsin', logo_data: 'data:image/png;base64,AAA' },
+    })));
+    expect(html).not.toContain('LINCOLN');
+    expect(html).not.toMatch(/>#<\/span><span>7</);
+    const at = (s) => html.indexOf(s);
+    expect(at('profile photo')).toBeLessThan(at('>Smith<'));
+    expect(at('>Smith<')).toBeLessThan(at('>#7'));
+    expect(at('>#7')).toBeLessThan(at('2026 Season Stats'));
+    expect(at('2026 Season Stats')).toBeLessThan(at('Wisconsin'));
   });
   it('one-word name, no number, no stats', () => {
     const html = clean(renderToString(h(PlayerHero, { player: { name: 'Pele' } })));

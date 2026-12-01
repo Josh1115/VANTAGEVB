@@ -21,7 +21,8 @@ import { gamesFromRecord } from '../utils/gamesFromRecord';
 import { HistorySection } from '../components/history/HistorySection';
 import { commitsSummary, awardsSummary, programSummary } from '../utils/historySummary';
 import { SCHOOL_YEARS, yearOptions, schoolYearFor, rosterChoices } from '../utils/awardWinners';
-import { availableAwardPresets, suggestAwardPresets, isPresetAward, compareAwardPrestige, LEADER_STATS, LEADER_LEVELS, statLeaderName } from '../utils/awardPresets';
+import { availableAwardPresets, suggestAwardPresets, isPresetAward, compareAwardPrestige, LEADER_STATS, LEADER_LEVELS, leaderTypeName, isLeaderType, leaderPlace, winnerAwardName } from '../utils/awardPresets';
+import { convertLeaderAwards } from '../utils/convertLeaderAwards';
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -663,11 +664,11 @@ function AwardTypeModal({ teamId, onClose, editId, initialData, existingNames = 
   const typed = (form.name ?? '').trim();
   const others = existingNames.filter(n => !editId || n !== initialData?.name);
   const typedSuggestions = typed && !isPresetAward(typed) ? suggestAwardPresets(typed, { limit: 4, exclude: others }) : [];
-  const [leader, setLeader] = useState({ stat: '', level: '', place: '' });
+  const [leader, setLeader] = useState({ stat: '', level: '' });
   function setLeaderPart(part, value) {
     const next = { ...leader, [part]: value };
     setLeader(next);
-    const name = statLeaderName(next.stat, next.level, next.place);
+    const name = leaderTypeName(next.stat, next.level);
     if (name) { setForm(f => ({ ...f, name })); setError(''); }
   }
   const leaderPill = (on) => `px-2.5 py-1 rounded-full text-xs font-semibold border ${on ? 'bg-primary border-primary text-white' : 'bg-slate-800 border-slate-600 text-slate-200'}`;
@@ -733,16 +734,11 @@ function AwardTypeModal({ teamId, onClose, editId, initialData, existingNames = 
                   ))}
                 </div>
                 </div>
-                <label className="flex items-center gap-2 py-2.5 text-xs text-slate-300">
-                  Place
-                  <input
-                    type="text" inputMode="numeric" pattern="[0-9]*" maxLength={3} placeholder="1"
-                    value={leader.place}
-                    onChange={e => setLeaderPart('place', e.target.value.replace(/[^0-9]/g, '').replace(/^0+/, ''))}
-                    className="w-16 bg-slate-700 border border-slate-600 rounded-lg px-2 py-1 text-sm text-slate-100 text-center focus:outline-none focus:border-primary"
-                  />
-                  {!statLeaderName(leader.stat, leader.level, leader.place) && <span className="text-slate-500">Pick a stat, level, and place</span>}
-                </label>
+                <p className="py-2.5 text-xs text-slate-400">
+                  {leaderTypeName(leader.stat, leader.level)
+                    ? 'You\'ll enter each player\'s place (2nd, 19th…) when you add winners.'
+                    : 'Pick a stat and where'}
+                </p>
               </div>
             </div>
           </div>
@@ -797,6 +793,10 @@ function AwardWinnerModal({ teamId, typeId, onClose, editId, initialData, awardT
   const [year, setYear] = useState(init.year || '');
   const [schoolYear, setSchoolYear] = useState(init.school_year || '');
   const [timesWon, setTimesWon] = useState(init.times_won || '1');
+  // Stat-leader awards: each winner's place (2nd, 19th…), keyed like picks.
+  const [places, setPlaces] = useState(() => init.player_name && init.place != null
+    ? { [init.player_uid || `name:${init.player_name}`]: String(init.place) } : {});
+  const isLeader = isLeaderType(awardTypes?.find(t => t.id === pickedTypeId)?.name);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const multi = !editId;
@@ -830,6 +830,7 @@ function AwardWinnerModal({ teamId, typeId, onClose, editId, initialData, awardT
     if (pickedTypeId == null) { setError('Pick an award.'); return; }
     if (picks.length === 0)   { setError(typedName ? 'Tap the name to add it.' : 'Pick at least one player.'); return; }
     if (!String(year).trim()) { setError('Year won is required.'); return; }
+    if (isLeader && picks.some(p => !leaderPlace(places[p.key]))) { setError('Enter each player\'s place (1–999).'); return; }
     setSaving(true);
     try {
       const one = picks.length === 1;
@@ -841,6 +842,7 @@ function AwardWinnerModal({ teamId, typeId, onClose, editId, initialData, awardT
         year:        String(year).trim(),
         school_year: (one ? schoolYear : autoSchoolYear(p)) || null,
         times_won:   one && timesWon ? Number(timesWon) : 1,
+        place:       isLeader ? leaderPlace(places[p.key]) : null,
       }));
       if (editId) {
         await db.accolade_winners.update(editId, rows[0]);
@@ -899,7 +901,21 @@ function AwardWinnerModal({ teamId, typeId, onClose, editId, initialData, awardT
                       {!p.uid && <span className="ml-1.5 text-[11px] font-normal text-slate-400">(not on roster)</span>}
                       {picks.length > 1 && autoSchoolYear(p) && <span className="ml-1.5 text-[11px] font-normal text-slate-400">· {autoSchoolYear(p)}</span>}
                     </span>
-                    <button type="button" onClick={() => removePick(p.key)} aria-label={`Remove ${p.name}`} className="text-slate-400 hover:text-white ml-2">✕</button>
+                    <span className="flex items-center shrink-0">
+                      {isLeader && (
+                        <label className="flex items-center gap-1 text-[11px] text-slate-300 ml-2">
+                          Place
+                          <input
+                            type="text" inputMode="numeric" pattern="[0-9]*" maxLength={3} placeholder="1"
+                            aria-label={`${p.name} place`}
+                            value={places[p.key] ?? ''}
+                            onChange={e => { const v = e.target.value.replace(/[^0-9]/g, '').replace(/^0+/, ''); setPlaces(cur => ({ ...cur, [p.key]: v })); setError(''); }}
+                            className="w-12 bg-slate-700 border border-slate-600 rounded px-1.5 py-0.5 text-sm text-slate-100 text-center focus:outline-none focus:border-primary"
+                          />
+                        </label>
+                      )}
+                      <button type="button" onClick={() => removePick(p.key)} aria-label={`Remove ${p.name}`} className="text-slate-400 hover:text-white ml-2">✕</button>
+                    </span>
                   </div>
                 ))}
               </div>
@@ -975,6 +991,9 @@ function WinnerCard({ entry, onEdit, onDelete }) {
       >
         <div className="bg-slate-800 rounded-xl px-4 py-3 border border-slate-700/50">
           <div className="flex items-center gap-2 flex-wrap">
+            {leaderPlace(entry.place) && (
+              <span className="text-[10px] font-black px-1.5 py-0.5 rounded border bg-amber-500/15 text-amber-300 border-amber-500/40">{ordinal(entry.place)}</span>
+            )}
             <span className="text-xs font-bold text-slate-100">{entry.player_name}</span>
             <span className="text-xs text-slate-500">'{String(entry.year).slice(-2)}</span>
             {entry.school_year && (
@@ -1506,6 +1525,8 @@ export function HistoryPage() {
 
   // Live data for the active default season (only when viewing the default team)
   const isDefaultTeam = teamId != null && teamId === defaultTeamId;
+  // Fold old one-award-per-place stat-leader awards into one award per stat + level.
+  useEffect(() => { convertLeaderAwards(teamId).catch(err => console.warn('[History] leader award convert failed:', err)); }, [teamId]);
   const activeSeason = useLiveQuery(
     () => defaultSeasonId && isDefaultTeam
       ? db.seasons.get(defaultSeasonId)
@@ -1633,7 +1654,8 @@ export function HistoryPage() {
   );
 
   const sortedAwardWinners = useMemo(
-    () => [...(awardWinners ?? [])].sort((a, b) => String(b.year).localeCompare(String(a.year))),
+    () => [...(awardWinners ?? [])].sort((a, b) => String(b.year).localeCompare(String(a.year))
+      || (leaderPlace(a.place) ?? 1000) - (leaderPlace(b.place) ?? 1000)),
     [awardWinners]
   );
 
@@ -2014,7 +2036,7 @@ export function HistoryPage() {
       const typeOrder = Object.fromEntries(types.map((t, i) => [t.id, i]));
       const awardRows = winners
         .sort((a, b) => (typeOrder[a.type_id] - typeOrder[b.type_id]) || String(b.year).localeCompare(String(a.year)))
-        .map(w => [typeName[w.type_id] ?? '', w.player_name ?? '', w.year ?? '', w.school_year ?? '', w.times_won ?? '']);
+        .map(w => [winnerAwardName(typeName[w.type_id] ?? '', w.place), w.player_name ?? '', w.year ?? '', w.school_year ?? '', w.times_won ?? '']);
 
       exportSectionedCSV([
         { title: 'SEASONS', columns: ['Year', 'Wins', 'Losses', 'Head Coach', 'Asst Coach', 'Titles', 'Playoff Finish', 'Playoff Seed', 'State Rank', 'National Rank', 'Class Rank', 'Classification', 'Playoff Games'], rows: seasonRows },

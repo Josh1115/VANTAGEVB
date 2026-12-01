@@ -142,11 +142,45 @@ function leaderRank(name) {
   if (!m) return null;
   const place = Number(m[1]);
   if (place < 1 || place > 999) return null;
-  return AWARD_PRESTIGE.indexOf(LEADER_ANCHOR[m[2]]) - 0.5 + place / 1000;
+  return AWARD_PRESTIGE.indexOf(LEADER_ANCHOR[m[2]]) - 0.5 + place / 2000;
+}
+
+// Stat-leader awards are one award per stat + level ("Conference Kills Leader");
+// each winner carries their own `place` (2nd, 19th…).
+export function leaderTypeName(stat, level) {
+  if (!LEADER_STATS.includes(stat) || !LEADER_LEVELS.includes(level)) return '';
+  return `${level} ${stat} Leader`;
+}
+const LEADER_TYPE_RE = /^(conference|district|county|area|state) (kills|aces|blocks|assists|digs) leaders?$/;
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+// { stat, level } for a stat-leader award name, else null.
+export function parseLeaderType(name) {
+  const m = LEADER_TYPE_RE.exec(norm(name));
+  return m ? { level: cap(m[1]), stat: cap(m[2]) } : null;
+}
+export const isLeaderType = (name) => parseLeaderType(name) != null;
+// Old one-award-per-place names ("2nd in Conference in Kills") → { stat, level, place }.
+export function parseOldLeaderName(name) {
+  const m = LEADER_RE.exec(norm(name));
+  if (!m) return null;
+  const place = leaderPlace(m[1]);
+  return place ? { place, level: cap(m[2]), stat: cap(m[3]) } : null;
+}
+// What a single winner earned: "2nd in Conference in Kills" for a stat-leader
+// award with a place, otherwise just the award name.
+export function winnerAwardName(typeName, place) {
+  const t = parseLeaderType(typeName);
+  const n = leaderPlace(place);
+  return t && n ? statLeaderName(t.stat, t.level, n) : String(typeName ?? '');
+}
+// A stat-leader award with no place yet sits at the bottom of its level's band.
+function leaderTypeRank(name) {
+  const t = parseLeaderType(name);
+  return t ? AWARD_PRESTIGE.indexOf(LEADER_ANCHOR[norm(t.level)]) - 0.5 + 999.5 / 2000 : null;
 }
 
 // Lower number = more prestigious.
-export const awardRank = (name) => PRESTIGE_INDEX.get(norm(name)) ?? leaderRank(name) ?? CUSTOM_RANK;
+export const awardRank = (name) => PRESTIGE_INDEX.get(norm(name)) ?? leaderRank(name) ?? leaderTypeRank(name) ?? CUSTOM_RANK;
 
 // Sort helper: most prestigious first, then A→Z.
 export function compareAwardPrestige(a, b) {

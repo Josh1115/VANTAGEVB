@@ -44,7 +44,7 @@ import { PlayerSplits } from '../components/player/PlayerSplits';
 import { PlayerPhotoEditor } from '../components/player/PlayerPhotoEditor';
 import { PlayerShareButton } from '../components/player/PlayerShareCard';
 import { useAuth } from '../contexts/AuthContext';
-import { compareAwardPrestige } from '../utils/awardPresets';
+import { compareAwardPrestige, winnerAwardName } from '../utils/awardPresets';
 import { winnerIsPlayer } from '../utils/awardWinners';
 import { lastGames, seasonSnapshot, buildCareerTable, seasonHighs, computeSplits, achievementsFeed, gameHighTags } from '../utils/playerProfile';
 import { VER_TIERS } from '../components/stats/VERBadge';
@@ -741,8 +741,11 @@ export function PlayerStatsPage() {
     const groups = {};
     for (const w of allTeamWinners) {
       if (!winnerIsPlayer(w, player)) continue;
-      if (!groups[w.type_id]) groups[w.type_id] = { type: typeMap[w.type_id], winners: [] };
-      groups[w.type_id].winners.push(w);
+      // Stat-leader awards split by place so each shows as "2nd in Conference in Kills".
+      const t = typeMap[w.type_id];
+      const key = `${w.type_id}|${w.place ?? ''}`;
+      if (!groups[key]) groups[key] = { type: t && { ...t, name: winnerAwardName(t.name, w.place) }, winners: [] };
+      groups[key].winners.push(w);
     }
     return Object.values(groups)
       .filter(g => g.type)
