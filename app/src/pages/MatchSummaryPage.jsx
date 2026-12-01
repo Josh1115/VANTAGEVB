@@ -45,6 +45,7 @@ import { getMaxPrepsTeamId, maxPrepsProblems } from '../utils/maxPreps';
 import { FORMAT, MATCH_STATUS, ORG_COLOR_HEX } from '../constants';
 import { STORAGE_KEYS, getPlayoffLabel } from '../utils/storage';
 import { matchDateISO } from '../utils/matchDate';
+import { TeamLogo } from '../components/shared/TeamLogo';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine,
   ResponsiveContainer,
@@ -336,7 +337,7 @@ function SetScoreChart({ setData, setLabel, teamName, opponentName, maxScore = 0
   );
 }
 
-function ScoreTimeline({ rawRallies, sets, teamName, opponentName }) {
+function ScoreTimeline({ rawRallies, sets, teamName, opponentName, ourLogo = null, oppLogo = null }) {
   const setCharts = useMemo(() => {
     if (!rawRallies?.length || !sets?.length) return [];
     return [...sets]
@@ -369,10 +370,12 @@ function ScoreTimeline({ rawRallies, sets, teamName, opponentName }) {
       <div className="flex gap-4 mb-1">
         <span className="flex items-center gap-1 text-xs text-slate-400">
           <span className="inline-block w-4 h-0.5 bg-orange-400 rounded" />
+          <TeamLogo src={ourLogo} className="h-4 w-auto max-w-[1.5rem]" />
           {teamName || 'Us'}
         </span>
         <span className="flex items-center gap-1 text-xs text-slate-400">
           <span className="inline-block w-4 h-0.5 bg-slate-400 rounded" />
+          <TeamLogo src={oppLogo} className="h-4 w-auto max-w-[1.5rem]" />
           {opponentName || 'Opp'}
         </span>
       </div>
@@ -1630,6 +1633,8 @@ export function MatchSummaryPage() {
                       sets={selectedSetId ? (sets ?? []).filter(s => s.id === selectedSetId) : (sets ?? [])}
                       teamName={match?.team_name}
                       opponentName={match?.opponent_name}
+                      ourLogo={teamColors?.logoDataUrl ?? null}
+                      oppLogo={oppLogo ?? null}
                     />
                     {(xkTeam.xk1 != null || xkTeam.xk2 != null || xkTeam.xk3 != null) && (
                       <div className="bg-surface rounded-xl p-3">
