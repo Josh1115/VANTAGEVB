@@ -249,11 +249,13 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
             <SwipeableMatchCard key={match.id} onDeleteConfirm={() => onDeleteConfirm(match)}>
               {match.status === MATCH_STATUS.SCHEDULED ? (
                 <div className="w-full bg-surface rounded-xl px-4 py-3 flex items-center justify-between border-l-4 border-transparent">
-                  <div>
+                  <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                    {/* Logo spans both rows; details line sits right under the name */}
+                    <TeamLogo src={match.opp_logo} className="h-9 w-auto max-w-[2.25rem] sm:h-11 sm:max-w-[3rem] shrink-0" />
+                    <div className="min-w-0">
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
                         <span className="whitespace-nowrap">
-                          <TeamLogo src={match.opp_logo} className="h-6 w-auto max-w-[2rem] align-[-6px] mr-1.5" />
                           <PlayoffSeed match={match} />
                           {match.opponent_name ?? 'vs. Unknown'}
                         </span>
@@ -281,6 +283,7 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
                       <span className="text-xs text-slate-400">
                         Scheduled{match.match_time ? ` · ${fmtTime(match.match_time)}` : ''}
                       </span>
+                    </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -325,11 +328,13 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
                       : match.status === MATCH_STATUS.IN_PROGRESS ? 'border-primary' : 'border-transparent'
                   }`}
                 >
-                  <div>
+                  <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                    {/* Logo spans both rows; details line sits right under the name */}
+                    <TeamLogo src={match.opp_logo} className="h-9 w-auto max-w-[2.25rem] sm:h-11 sm:max-w-[3rem] shrink-0" />
+                    <div className="min-w-0">
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
                         <span className="whitespace-nowrap">
-                          <TeamLogo src={match.opp_logo} className="h-6 w-auto max-w-[2rem] align-[-6px] mr-1.5" />
                           <PlayoffSeed match={match} />
                           {match.opponent_name ?? 'vs. Unknown'}
                         </span>
@@ -364,6 +369,7 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
                           {match.conference === 'conference' ? 'CON' : 'NC'}
                         </span>
                       )}
+                    </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
@@ -1699,11 +1705,13 @@ export function HomePage() {
             >
               {match.status === MATCH_STATUS.SCHEDULED ? (
                 <div className="w-full bg-surface rounded-xl px-4 py-3 flex items-center justify-between border-l-4 border-transparent">
-                  <div>
+                  <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                    {/* Logo spans both rows; details line sits right under the name */}
+                    <TeamLogo src={match.opp_logo} className="h-9 w-auto max-w-[2.25rem] sm:h-11 sm:max-w-[3rem] shrink-0" />
+                    <div className="min-w-0">
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
                         <span className="whitespace-nowrap">
-                          <TeamLogo src={match.opp_logo} className="h-6 w-auto max-w-[2rem] align-[-6px] mr-1.5" />
                           <PlayoffSeed match={match} />
                           {match.opponent_name ?? 'vs. Unknown'}
                         </span>
@@ -1741,6 +1749,7 @@ export function HomePage() {
                       <span className="text-xs text-slate-400">
                         {match.season ? `${match.season.name ?? match.season.year} · ` : ''}{fmtDate(match.date)}{match.match_time ? ` · ${fmtTime(match.match_time)}` : ''}
                       </span>
+                    </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -1789,11 +1798,13 @@ export function HomePage() {
                       : 'border-transparent'
                   }`}
                 >
-                  <div>
+                  <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                    {/* Logo spans both rows; details line sits right under the name */}
+                    <TeamLogo src={match.opp_logo} className="h-9 w-auto max-w-[2.25rem] sm:h-11 sm:max-w-[3rem] shrink-0" />
+                    <div className="min-w-0">
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
                         <span className="whitespace-nowrap">
-                          <TeamLogo src={match.opp_logo} className="h-6 w-auto max-w-[2rem] align-[-6px] mr-1.5" />
                           <PlayoffSeed match={match} />
                           {match.opponent_name ?? 'vs. Unknown'}
                         </span>
@@ -1831,6 +1842,7 @@ export function HomePage() {
                       <span className="text-xs text-slate-400">
                         {match.season ? `${match.season.name ?? match.season.year} · ` : ''}{fmtDate(match.date)}{match.match_time ? ` · ${fmtTime(match.match_time)}` : ''}
                       </span>
+                    </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
