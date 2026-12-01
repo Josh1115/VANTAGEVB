@@ -23,7 +23,7 @@ export function PlayerHero({ player, teamName, logoUrl = null, commit, snapshot 
         )}
         {/* zoom (not transform) so the layout grows with it: 1.15x phone/tablet, 1.23x wide screens.
             One row from lg (1024px) up; below that there isn't room for all five. */}
-        <div className={`relative flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-6 [zoom:1.15] lg:[zoom:1.23] ${commit ? '' : 'lg:justify-evenly'}`}>
+        <div className={`relative flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-6 [zoom:1.15] lg:[zoom:1.23] ${commit ? '' : 'lg:justify-around'}`}>
           {/* Photo · name · player info */}
           <div className="flex items-center gap-4 min-w-0">
             <PlayerAvatar player={player} initials={initials} onEdit={onEditPhoto} />
