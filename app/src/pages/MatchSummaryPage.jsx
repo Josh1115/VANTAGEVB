@@ -1684,9 +1684,9 @@ export function MatchSummaryPage() {
                       ) : (
                         <div className="grid grid-cols-2 gap-3">
                           {[
-                            { label: 'Our Timeouts', d: te.us   },
-                            { label: 'Opp Timeouts', d: te.them },
-                          ].map(({ label, d }) => {
+                            { label: 'Our Timeouts', who: 'Our', logo: teamColors?.logoDataUrl ?? null, d: te.us   },
+                            { label: 'Opp Timeouts', who: 'Opp', logo: oppLogo ?? null,                 d: te.them },
+                          ].map(({ label, who, logo, d }) => {
                             const pct   = d.win_pct != null ? Math.round(d.win_pct * 100) : null;
                             const color = pct == null ? 'text-slate-400'
                               : pct >= 55 ? 'text-emerald-400'
@@ -1694,7 +1694,10 @@ export function MatchSummaryPage() {
                               : 'text-red-400';
                             return (
                               <div key={label} className="bg-slate-800/60 rounded-lg p-3 text-center">
-                                <div className="text-[11px] text-slate-400 mb-1">{label}</div>
+                                <div className="text-[11px] text-slate-400 mb-1 flex items-center justify-center gap-1">
+                                  {/* Team logo in place of "Our" / "Opp" when uploaded */}
+                                  {logo ? <TeamLogo src={logo} className="h-5 w-auto max-w-[2rem]" /> : who} Timeouts
+                                </div>
                                 <div className={`text-2xl font-black ${color}`}>
                                   {pct != null ? `${pct}%` : '—'}
                                 </div>
