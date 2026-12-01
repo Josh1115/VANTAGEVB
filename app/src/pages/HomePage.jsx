@@ -215,7 +215,14 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
                     // Opponent logo (if uploaded) above the result dot + H/A/N letter;
                     // smaller logos on busy tourney days so up to 4 still fit.
                     <span key={di} className="flex flex-col items-center gap-0.5">
-                      <TeamLogo src={m.opp_logo} className={dayMatches.length > 2 ? 'h-4 w-auto max-w-[1.15rem]' : dayMatches.length === 2 ? 'h-6 w-auto max-w-[1.15rem]' : 'h-7 w-auto max-w-[2.25rem]'} />
+                      {dayMatches.length === 1 ? (
+                        <TeamLogo src={m.opp_logo} className="h-7 w-auto max-w-[2.25rem]" />
+                      ) : (
+                        // 2+ games: every logo gets the same square box so they match (and line up even if one has no logo)
+                        <span className={`${dayMatches.length > 2 ? 'h-4 w-4' : 'h-5 w-5'} flex items-center justify-center shrink-0`}>
+                          <TeamLogo src={m.opp_logo} className="max-h-full max-w-full w-auto h-auto" />
+                        </span>
+                      )}
                       <span className="flex items-center gap-0.5">
                         <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotCls(m)}`} />
                         {locLabel(m) && (
