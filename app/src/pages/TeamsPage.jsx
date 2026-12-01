@@ -136,15 +136,28 @@ function OrgFormModal({ onClose, org }) {
 
           {/* logo + name */}
           <div className="flex items-center gap-3">
-            <div
-              className="w-11 h-11 rounded-lg bg-slate-700 border border-slate-600 flex items-center justify-center overflow-hidden shrink-0 cursor-pointer"
+            <button
+              type="button"
+              aria-label={logoDataUrl ? 'Change logo' : 'Add logo'}
               onClick={() => setShowLogoPicker(true)}
+              className={`relative w-16 h-14 rounded-lg flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+                logoDataUrl
+                  ? 'bg-slate-700 border border-slate-600'
+                  : 'bg-slate-800 border-2 border-dashed border-slate-500 hover:border-slate-300 text-slate-400 hover:text-white'
+              }`}
             >
-              {logoDataUrl
-                ? <img src={logoDataUrl} alt="logo" className="max-w-full max-h-full object-contain" />
-                : <span className="text-xl text-slate-500">🏫</span>
-              }
-            </div>
+              {logoDataUrl ? (
+                <>
+                  <img src={logoDataUrl} alt="logo" className="max-w-full max-h-full object-contain rounded-lg" />
+                  <span className="absolute -bottom-1.5 -right-1.5 w-5 h-5 rounded-full bg-primary text-white text-[10px] flex items-center justify-center border border-slate-900">✎</span>
+                </>
+              ) : (
+                <span className="flex flex-col items-center leading-none">
+                  <span className="text-lg">📷</span>
+                  <span className="text-[10px] font-bold mt-1 whitespace-nowrap">Add Logo</span>
+                </span>
+              )}
+            </button>
             <div className="flex-1">
               <input
                 className={inputCls + (nameError ? ' border-red-500' : '')}
