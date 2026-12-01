@@ -8,6 +8,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { Button } from '../components/ui/Button';
 import { SwipeableMatchCard } from '../components/ui/SwipeableMatchCard';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { findOrCreateOpponent } from '../stats/queries';
 import { TeamLogo } from '../components/shared/TeamLogo';
 
 function loadArchivedIds() {
@@ -96,6 +97,19 @@ export function OpponentListPage() {
   const [view,          setView]          = useState('scouting');
   const [deleteTarget,  setDeleteTarget]  = useState(null); // { id, name }
   const [deleting,      setDeleting]      = useState(false);
+  // "+ Add Opponent": for schools only typed in (pre-Vantage playoffs/records) so
+  // they get a page where a logo can be added. Reuses an existing same-name opponent.
+  const [addOpen,       setAddOpen]       = useState(false);
+  const [addName,       setAddName]       = useState('');
+  async function handleAddOpponent(e) {
+    e.preventDefault();
+    const name = addName.trim();
+    if (!name) return;
+    const opp = await findOrCreateOpponent(name);
+    setAddOpen(false);
+    setAddName('');
+    navigate(`/opponents/${opp.id}`);
+  }
   const [selectedTeamId, setSelectedTeamId] = useState(() => getIntStorage(STORAGE_KEYS.DEFAULT_TEAM_ID, null));
   const [archivedIds,   setArchivedIds]   = useState(loadArchivedIds);
   const [showArchived,  setShowArchived]  = useState(false);
@@ -248,7 +262,29 @@ export function OpponentListPage() {
       <PageHeader
         title="Opponents"
         backTo="/"
+        action={
+          <button
+            type="button"
+            onClick={() => setAddOpen((o) => !o)}
+            className="px-2.5 py-1 rounded-lg bg-primary text-white text-xs font-bold"
+          >
+            + Add Opponent
+          </button>
+        }
       />
+      {addOpen && (
+        <form onSubmit={handleAddOpponent} className="mx-4 mt-3 flex gap-2">
+          <input
+            type="text"
+            value={addName}
+            onChange={(e) => setAddName(e.target.value)}
+            placeholder="School name (e.g. Fremd)"
+            autoFocus
+            className="flex-1 bg-surface border border-slate-600 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary placeholder:text-slate-600"
+          />
+          <Button type="submit" disabled={!addName.trim()}>Add</Button>
+        </form>
+      )}
 
       {/* View toggle */}
       <div className="flex bg-slate-800 rounded-xl p-1 gap-1 mx-4 mt-3">
