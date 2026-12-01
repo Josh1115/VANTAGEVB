@@ -1,6 +1,8 @@
 import { fmtHitting } from '../../stats/formatters';
 import { useState } from 'react';
 import { fmtDate } from '../../utils/playerProfile';
+import { TeamLogo } from '../shared/TeamLogo';
+import { normOppName } from '../../stats/queries';
 
 const box = 'bg-slate-900/60 border border-slate-700/60 rounded-xl p-3';
 const head = 'text-xs font-black uppercase tracking-wider text-white';
@@ -11,7 +13,8 @@ const CAREER_COLS = [['sp', 'SP'], ['k', 'K'], ['kps', 'K/S'], ['hit_pct', 'HIT%
 const cell = (r, k) => (k === 'hit_pct' ? (r[k] == null ? '—' : fmtHitting(r[k])) : k === 'kps' ? (r[k] == null ? '—' : r[k].toFixed(1)) : n(r[k]));
 
 // Overview tab: recent matches, career by season, season highs, achievements.
-export function PlayerOverview({ games = [], career = null, highs = [], careerHighs = [], feed = [], onOpenTab, onOpenMatch }) {
+export function PlayerOverview({ games = [], career = null, highs = [], careerHighs = [], feed = [], onOpenTab, onOpenMatch, oppLogos = null }) {
+  const logoFor = (name) => oppLogos?.get(normOppName(name)) ?? null;
   const [showAllFeed, setShowAllFeed] = useState(false);
   return (
     <div className="p-3 space-y-3">
@@ -37,7 +40,7 @@ export function PlayerOverview({ games = [], career = null, highs = [], careerHi
                 {games.map((g) => (
                   <tr key={g._key} className="border-t border-slate-800">
                     <td className="py-1.5 pr-2 text-slate-300">{g.date}</td>
-                    <td className="py-1.5 pr-2 text-white font-semibold truncate max-w-[7rem]">{g.opp}</td>
+                    <td className="py-1.5 pr-2 text-white font-semibold truncate max-w-[7rem]"><TeamLogo src={logoFor(g.opp)} className="h-4 w-auto max-w-[1.5rem] align-[-3px] mr-1.5" />{g.opp}</td>
                     <td className="py-1.5 pr-2 font-bold">
                       {g.result ? <span className={g.result === 'W' ? 'text-emerald-400' : 'text-red-400'}>{g.result} <span className="text-slate-400 font-semibold">{g.score}</span></span> : <span className="text-slate-500">—</span>}
                     </td>
@@ -96,7 +99,7 @@ export function PlayerOverview({ games = [], career = null, highs = [], careerHi
                         <button className="w-full flex items-center gap-2 py-1.5 text-left" onClick={() => onOpenMatch?.(h.matchId)}>
                           <span className="w-20 shrink-0 text-sm text-slate-300">{h.label}</span>
                           <span className="shrink-0 text-sm text-white font-black tabular-nums">{h.hit ? fmtHitting(h.value) : n(h.value)}</span>
-                          <span className="ml-auto min-w-0 truncate text-right text-sm font-semibold text-slate-400">vs {h.opp} · {h.date}</span>
+                          <span className="ml-auto min-w-0 truncate text-right text-sm font-semibold text-slate-400">vs <TeamLogo src={logoFor(h.opp)} className="h-4 w-auto max-w-[1.5rem] align-[-3px] mx-1" />{h.opp} · {h.date}</span>
                         </button>
                       </li>
                     ))}

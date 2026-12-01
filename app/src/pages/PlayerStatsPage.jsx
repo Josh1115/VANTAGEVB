@@ -913,7 +913,7 @@ export function PlayerStatsPage() {
         !stats?.playerRow ? (
           <EmptyState title="No stats yet" description="Record a match to see stats here." />
         ) : (
-          <PlayerOverview games={overviewGames} career={careerTable} highs={overviewHighs} careerHighs={careerHighs} feed={feed} onOpenTab={setMainTab} onOpenMatch={openMatch} />
+          <PlayerOverview games={overviewGames} career={careerTable} highs={overviewHighs} careerHighs={careerHighs} feed={feed} onOpenTab={setMainTab} onOpenMatch={openMatch} oppLogos={oppLogos} />
         )
       ) : mainTab === 'splits' ? (
         !stats?.playerRow ? (
