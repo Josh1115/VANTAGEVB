@@ -88,7 +88,7 @@ export function PlayerHero({ player, teamName, logoUrl = null, commit, snapshot 
             <div className="flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-6 min-w-0">
               {snapshot && (
                 <div ref={statsRef} className="w-full lg:w-auto lg:min-w-[18rem] min-w-0 rounded-xl border border-white/10 bg-slate-900/80 overflow-hidden">
-                  <div className="flex items-baseline justify-between gap-2 px-3 pt-2">
+                  <div className="flex items-baseline justify-between gap-2 px-3 py-1.5 bg-slate-700/60 border-b border-white/10">
                     <p className="text-[10px] font-black uppercase tracking-wider text-white">
                       {snapshot.title}{snapshot.last && <span className="ml-1.5 text-slate-400">· Last season</span>}
                     </p>
