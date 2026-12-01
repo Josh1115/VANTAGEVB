@@ -193,8 +193,7 @@ export function LogoPickerModal({ onSave, onClose }) {
               {processedDataUrl && (
                 <div className="text-center">
                   <p className="text-xs text-slate-500 mb-1">After removal</p>
-                  <div className="w-24 h-24 rounded-lg bg-slate-700 flex items-center justify-center overflow-hidden"
-                    style={{ backgroundImage: 'repeating-conic-gradient(#334155 0% 25%, #1e293b 0% 50%)', backgroundSize: '12px 12px' }}>
+                  <div className="w-24 h-24 rounded-lg bg-slate-700 flex items-center justify-center overflow-hidden">
                     <img src={processedDataUrl} alt="processed" className="max-w-full max-h-full object-contain" />
                   </div>
                 </div>

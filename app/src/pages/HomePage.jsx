@@ -1042,7 +1042,9 @@ export function HomePage() {
             className="group flex-1 basis-0 min-w-0 card-top-glow btn-shimmer bg-primary/90 hover:bg-primary rounded-xl px-3 py-4 text-center flex items-center justify-center gap-3 transition-[transform,filter,background-color] duration-75 active:scale-[0.97] active:brightness-90 animate-slide-up-fade shadow-lg"
             style={{ animationDelay: '0ms' }}
           >
-            <span className="text-5xl inline-block vb-ball-spin">🏐</span>
+            {seasonRecord?.logoUrl
+              ? <img src={seasonRecord.logoUrl} alt="" className="h-12 w-12 object-contain shrink-0" />
+              : <span className="text-5xl inline-block vb-ball-spin">🏐</span>}
             <div>
               {gameDayMatch ? (
                 <>

@@ -14,7 +14,7 @@ export const BANNER_COLORS = {
 };
 const BANNER_DEFAULT = { bg: '#1e3a8a', trim: '#fbbf24', text: '#fef9c3', bright: '#93c5fd' };
 
-export function ChampionshipBanner({ title, year, orgName, primaryColorId, secondaryColorId, className = 'w-40' }) {
+export function ChampionshipBanner({ title, year, orgName, logoUrl = null, primaryColorId, secondaryColorId, className = 'w-40' }) {
   const primary   = BANNER_COLORS[primaryColorId] ?? BANNER_DEFAULT;
   const trimColor = secondaryColorId && BANNER_COLORS[secondaryColorId]
     ? BANNER_COLORS[secondaryColorId].bright
@@ -30,8 +30,11 @@ export function ChampionshipBanner({ title, year, orgName, primaryColorId, secon
   const orgLines   = wrapSvgText(orgName, 9);
   const titleLines = wrapSvgText(title,   13);
 
+  // Line above the year sits as far from the top of the digits (cap height ≈ 0.72em)
+  // as the line below sits from their baseline (130 − 116 = 14).
+  const topLineY    = Math.round(116 - yearFontSize * 0.72 - 14);
   const orgBlockH   = orgLines.length * orgLineHeight;
-  const orgStartY   = Math.round(26 + (46 - orgBlockH) / 2) + orgBaselineOff;
+  const orgStartY   = Math.round(26 + (topLineY - 28 - orgBlockH) / 2) + orgBaselineOff;
   const titleBlockH = titleLines.length * 13;
   const titleStartY = Math.round(132 + (33 - titleBlockH) / 2) + 10;
 
@@ -44,11 +47,15 @@ export function ChampionshipBanner({ title, year, orgName, primaryColorId, secon
       <path d="M 10,18 L 110,18 L 110,168 L 60,200 L 10,168 Z" fill={primary.bg}/>
       <path d="M 18,26 L 102,26 L 102,161 L 60,188 L 18,161 Z"
         fill="none" stroke={trimColor} strokeWidth="1.4" strokeOpacity="0.7"/>
-      <text x="60" y={orgStartY} fill={primary.text} fontSize={orgFontSize} fontWeight="900"
-        textAnchor="middle" fontFamily="system-ui, sans-serif" letterSpacing="0.5">
-        {orgLines.map((line, i) => <tspan key={i} x="60" dy={i === 0 ? 0 : orgLineHeight}>{line}</tspan>)}
-      </text>
-      <line x1="24" y1="74" x2="96" y2="74" stroke={trimColor} strokeWidth="0.8" strokeOpacity="0.5"/>
+      {logoUrl ? (
+        <image href={logoUrl} x="21" y="29" width="78" height={topLineY - 32} preserveAspectRatio="xMidYMid meet" />
+      ) : (
+        <text x="60" y={orgStartY} fill={primary.text} fontSize={orgFontSize} fontWeight="900"
+          textAnchor="middle" fontFamily="system-ui, sans-serif" letterSpacing="0.5">
+          {orgLines.map((line, i) => <tspan key={i} x="60" dy={i === 0 ? 0 : orgLineHeight}>{line}</tspan>)}
+        </text>
+      )}
+      <line x1="24" y1={topLineY} x2="96" y2={topLineY} stroke={trimColor} strokeWidth="0.8" strokeOpacity="0.5"/>
       <text x="60" y="116" fill={primary.text} fontSize={yearFontSize} fontWeight="900"
         textAnchor="middle" fontFamily="system-ui, sans-serif">
         {yearStr}
@@ -62,7 +69,7 @@ export function ChampionshipBanner({ title, year, orgName, primaryColorId, secon
   );
 }
 
-export function ChampionshipBannersSection({ titledSeasons, orgName, primaryColorId, secondaryColorId, bannerClassName }) {
+export function ChampionshipBannersSection({ titledSeasons, orgName, logoUrl = null, primaryColorId, secondaryColorId, bannerClassName }) {
   if (!titledSeasons.length) return null;
   const counts = countTitleTypes(titledSeasons);
   return (
@@ -86,6 +93,7 @@ export function ChampionshipBannersSection({ titledSeasons, orgName, primaryColo
               title={s.title}
               year={s.year}
               orgName={orgName}
+              logoUrl={logoUrl}
               primaryColorId={primaryColorId}
               secondaryColorId={secondaryColorId}
               className={bannerClassName}

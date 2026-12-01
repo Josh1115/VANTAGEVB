@@ -1707,6 +1707,7 @@ export function HistoryPage() {
 
   const multiTeam = gender ? (genderTeams[gender]?.length ?? 0) > 1 : false;
   const orgName   = orgs?.find(o => o.id === orgId)?.name ?? '';
+  const orgLogo   = orgs?.find(o => o.id === orgId)?.logo_data_url ?? null;
 
   const selectCls = 'w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-primary';
 
@@ -2203,6 +2204,7 @@ export function HistoryPage() {
                 <ChampionshipBannersSection
                   titledSeasons={titledSeasons}
                   orgName={orgName}
+                  logoUrl={orgLogo}
                   primaryColorId={teamPrimaryColor}
                   secondaryColorId={teamSecondaryColor}
                   bannerClassName="w-[104px]"

@@ -860,6 +860,7 @@ export function PlayerStatsPage() {
         player={player}
         teamName={team?.name}
         schoolName={school?.name}
+        logoUrl={school?.logo_data_url ?? null}
         commit={commit}
         snapshot={snapshot}
         graduated={isSeniorYear(player.year) && player.is_active === false && !player.removed}

@@ -138,7 +138,6 @@ function OrgFormModal({ onClose, org }) {
           <div className="flex items-center gap-3">
             <div
               className="w-11 h-11 rounded-lg bg-slate-700 border border-slate-600 flex items-center justify-center overflow-hidden shrink-0 cursor-pointer"
-              style={logoDataUrl ? { backgroundImage: 'repeating-conic-gradient(#334155 0% 25%, #1e293b 0% 50%)', backgroundSize: '8px 8px' } : {}}
               onClick={() => setShowLogoPicker(true)}
             >
               {logoDataUrl
@@ -888,8 +887,7 @@ function OrgSection({ org, onEditOrg, onDeleteOrg, onAddTeam, onEditTeam, onDele
       <div className="px-5 py-4 border-b border-slate-700 flex items-center justify-between">
         <div className="flex items-center gap-3">
           {org.logo_data_url && (
-            <div className="w-9 h-9 rounded overflow-hidden shrink-0 flex items-center justify-center"
-              style={{ backgroundImage: 'repeating-conic-gradient(#334155 0% 25%, #1e293b 0% 50%)', backgroundSize: '6px 6px' }}>
+            <div className="w-9 h-9 rounded overflow-hidden shrink-0 flex items-center justify-center">
               <img src={org.logo_data_url} alt="" className="max-w-full max-h-full object-contain" />
             </div>
           )}

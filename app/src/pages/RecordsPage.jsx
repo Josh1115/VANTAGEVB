@@ -1491,6 +1491,7 @@ export function RecordsPage() {
   const tabDef    = TABS.find(t => t.value === tab);
   const multiTeam = gender ? (genderTeams[gender]?.length ?? 0) > 1 : false;
   const orgName   = orgs?.find(o => o.id === orgId)?.name ?? '';
+  const orgLogo   = orgs?.find(o => o.id === orgId)?.logo_data_url ?? null;
 
   const currentOrg  = useMemo(() => (orgs ?? []).find(o => o.id === orgId) ?? null, [orgs, orgId]);
   const orgColors   = Array.isArray(currentOrg?.colors) ? currentOrg.colors : [];
@@ -1638,6 +1639,7 @@ export function RecordsPage() {
                 <ChampionshipBannersSection
                   titledSeasons={titledSeasons}
                   orgName={orgName}
+                  logoUrl={orgLogo}
                   primaryColorId={teamPrimaryColor}
                   secondaryColorId={teamSecondaryColor}
                   bannerClassName="w-[104px]"

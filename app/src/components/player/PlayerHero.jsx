@@ -6,7 +6,7 @@ import { PlayerAvatar } from './PlayerPhotoEditor';
 // player info, recent season stats, college commit. On phones: photo + name +
 // info on top, stats and commit underneath. Height matches ESPN player headers
 // (measured 340px phone / 161px desktop incl. border), contents centered.
-export function PlayerHero({ player, teamName, commit, snapshot = null, graduated = false, onEditPhoto }) {
+export function PlayerHero({ player, teamName, logoUrl = null, commit, snapshot = null, graduated = false, onEditPhoto }) {
   const parts = String(player?.name ?? '').trim().split(/\s+/);
   const first = parts.length > 1 ? parts.slice(0, -1).join(' ') : '';
   const last  = parts[parts.length - 1] ?? '';
@@ -16,6 +16,11 @@ export function PlayerHero({ player, teamName, commit, snapshot = null, graduate
   return (
     <section className="border-b border-slate-800">
       <div className="relative overflow-hidden bg-gradient-to-br from-primary/45 via-slate-900 to-bg px-4 pt-5 pb-4 min-h-[339px] lg:min-h-[160px] flex flex-col justify-center">
+        {/* ESPN-style faded school logo behind the photo */}
+        {logoUrl && (
+          <img src={logoUrl} alt="" aria-hidden="true"
+            className="pointer-events-none select-none absolute -left-8 top-0 h-56 lg:top-1/2 lg:-translate-y-1/2 lg:h-[150%] w-auto max-w-none object-contain opacity-[0.12]" />
+        )}
         {/* zoom (not transform) so the layout grows with it: 1.15x phone/tablet, 1.23x wide screens.
             One row from lg (1024px) up; below that there isn't room for all five. */}
         <div className="relative flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-6 [zoom:1.15] lg:[zoom:1.23]">
@@ -31,7 +36,12 @@ export function PlayerHero({ player, teamName, commit, snapshot = null, graduate
             {info.length > 0 && (
               <div className="shrink-0 pl-4 border-l border-white/15 min-w-0">
                 {info.map((line) => (
-                  <p key={line} className="text-xs font-semibold text-slate-300 whitespace-nowrap leading-relaxed">{line}</p>
+                  <p key={line} className="text-xs font-semibold text-slate-300 whitespace-nowrap leading-relaxed flex items-center justify-center gap-1">
+                    {logoUrl && teamName && line.includes(teamName) && (
+                      <img src={logoUrl} alt="" className="h-3.5 w-3.5 object-contain shrink-0" />
+                    )}
+                    {line}
+                  </p>
                 ))}
               </div>
             )}

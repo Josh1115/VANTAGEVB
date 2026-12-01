@@ -254,7 +254,7 @@ function firstInitialLastName(full) {
   return `${parts[0][0]}. ${parts.slice(1).join(' ')}`;
 }
 
-export const ScoreHeader = memo(function ScoreHeader({ liberoPlayer, liberoPlayer2, teamName, opponentName, onTimeoutCalled, onAssignLibero, onAssignLibero2, flipLayout = false }) {
+export const ScoreHeader = memo(function ScoreHeader({ liberoPlayer, liberoPlayer2, teamName, teamLogo = null, opponentName, onTimeoutCalled, onAssignLibero, onAssignLibero2, flipLayout = false }) {
   const flipped = flipLayout;
   const {
     ourScore, oppScore, ourSetsWon, oppSetsWon, setNumber, serveSide,
@@ -361,6 +361,17 @@ export const ScoreHeader = memo(function ScoreHeader({ liberoPlayer, liberoPlaye
   }
 
   const nudgeSide = nudgeOpen === 'us' ? SIDE.US : SIDE.THEM;
+  // Team mark beside each score (TV score-bug style): our logo if uploaded, else the abbreviation.
+  // Fixed box so the scoreboard keeps the same size either way.
+  const teamBadge = (side, outer) => (
+    <span className={`flex items-center ${outer === 'left' ? 'justify-start' : 'justify-end'} h-[7.5vmin] w-[9vmin] shrink-0`}>
+      {side === 'us' && teamLogo
+        ? <img src={teamLogo} alt={teamName || 'Us'} className="max-h-full max-w-full object-contain" />
+        : <span className="text-[2.6vmin] font-black uppercase tracking-wider text-white leading-none break-words">
+            {side === 'us' ? (teamName || 'HOM') : (opponentName || 'AWY')}
+          </span>}
+    </span>
+  );
   const nudgeLabel = nudgeOpen === 'us' ? (teamName || 'HOME') : (opponentName || 'AWAY');
 
   // Set point / match point detection
@@ -479,13 +490,11 @@ export const ScoreHeader = memo(function ScoreHeader({ liberoPlayer, liberoPlaye
             onPointerDown={(e) => onScoreDown(flipped ? 'them' : 'us', e)}
             onPointerUp={() => onScoreUp(flipped ? 'them' : 'us')}
             onPointerLeave={() => onScoreUp(flipped ? 'them' : 'us')}
-            className={`flex flex-col items-center justify-center px-[3vmin] cursor-pointer select-none transition-opacity ${(flipped ? themHolding : usHolding) ? 'opacity-40' : ''}`}
+            className={`flex items-center justify-center gap-[0.7vmin] pl-[0.9vmin] pr-[1.8vmin] cursor-pointer select-none transition-opacity ${(flipped ? themHolding : usHolding) ? 'opacity-40' : ''}`}
             style={{ background: 'linear-gradient(180deg, rgba(232,83,11,0.10) 0%, rgba(232,83,11,0.03) 100%)', borderRight: '1px solid rgba(232,83,11,0.2)' }}
             title="Hold 3s to adjust score"
           >
-            <span className="text-[2vmin] font-bold uppercase tracking-widest text-white leading-none mb-[0.4vmin]">
-              {flipped ? (opponentName || 'AWY') : (teamName || 'HOM')}
-            </span>
+            {teamBadge(flipped ? 'them' : 'us', 'left')}
             <span
               key={flipped ? `them-${oppScore}` : `us-${ourScore}`}
               className={`block text-[5.85vmin] font-black tabular-nums leading-[1] score-pop ${flipped ? `text-slate-100 ${theirScoreCls}` : `text-amber-400 ${ourScoreCls}`}`}
@@ -516,13 +525,10 @@ export const ScoreHeader = memo(function ScoreHeader({ liberoPlayer, liberoPlaye
             onPointerDown={(e) => onScoreDown(flipped ? 'us' : 'them', e)}
             onPointerUp={() => onScoreUp(flipped ? 'us' : 'them')}
             onPointerLeave={() => onScoreUp(flipped ? 'us' : 'them')}
-            className={`flex flex-col items-center justify-center px-[3vmin] cursor-pointer select-none transition-opacity ${(flipped ? usHolding : themHolding) ? 'opacity-40' : ''}`}
+            className={`flex items-center justify-center gap-[0.7vmin] pl-[1.8vmin] pr-[0.9vmin] cursor-pointer select-none transition-opacity ${(flipped ? usHolding : themHolding) ? 'opacity-40' : ''}`}
             style={{ background: 'linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.01) 100%)', borderLeft: '1px solid rgba(255,255,255,0.08)' }}
             title="Hold 3s to adjust score"
           >
-            <span className="text-[2vmin] font-bold uppercase tracking-widest text-white leading-none mb-[0.4vmin]">
-              {flipped ? (teamName || 'HOM') : (opponentName || 'AWY')}
-            </span>
             <span
               key={flipped ? `us-${ourScore}` : `them-${oppScore}`}
               className={`block text-[5.85vmin] font-black tabular-nums leading-[1] score-pop ${flipped ? `text-amber-400 ${ourScoreCls}` : `text-slate-100 ${theirScoreCls}`}`}
@@ -536,6 +542,7 @@ export const ScoreHeader = memo(function ScoreHeader({ liberoPlayer, liberoPlaye
             >
               {String(flipped ? ourScore : oppScore).padStart(2, '0')}
             </span>
+            {teamBadge(flipped ? 'us' : 'them', 'right')}
           </div>
 
           {/* Serve indicator — right (outside of right score panel) */}
