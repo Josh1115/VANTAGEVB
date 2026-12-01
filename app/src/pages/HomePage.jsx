@@ -1470,54 +1470,54 @@ export function HomePage() {
 
           {nextMatch ? (
             <div
-              className="group flex-1 card-top-glow bg-surface rounded-xl p-3 text-left flex items-center gap-2.5 cursor-pointer active:scale-[0.97] transition-transform"
+              className="group flex-1 min-w-0 card-top-glow bg-primary/90 hover:bg-primary rounded-xl p-3 text-center flex items-center justify-center gap-2.5 cursor-pointer active:scale-[0.97] transition-[transform,background-color] duration-75"
               onClick={() => navigate(`/matches/new?season=${nextMatch.season_id}&match=${nextMatch.id}`)}
             >
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 min-w-0 -mt-1 mb-1.5">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-slate-500 leading-none shrink-0">Next Match</span>
+              <div className="min-w-0">
+                <div className="flex items-center justify-center gap-1.5 min-w-0 -mt-1 mb-1.5">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-orange-100/80 leading-none shrink-0">Next Match</span>
                   {nextMatch.match_type === 'tourney' && nextMatch.tournament_name && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-violet-900/50 text-violet-300 uppercase tracking-wide leading-none truncate">{nextMatch.tournament_name}</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/25 text-violet-200 uppercase tracking-wide leading-none truncate">{nextMatch.tournament_name}</span>
                   )}
                   {nextMatch.match_type === 'ihsa-playoffs' && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-900/50 text-cyan-400 uppercase tracking-wide leading-none truncate">{nextMatch.playoff_round || playoffLabel}</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/25 text-cyan-200 uppercase tracking-wide leading-none truncate">{nextMatch.playoff_round || playoffLabel}</span>
                   )}
                 </div>
                 {/* Big logo spanning the name + details rows (opponent's if uploaded, else ours) */}
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center justify-center gap-2 min-w-0">
                 <TeamLogo src={nextMatch.opp_logo || seasonRecord?.logoUrl} className="h-11 w-auto max-w-[3rem] shrink-0" />
-                <div className="min-w-0 flex-1">
-                <div className="font-semibold text-base truncate leading-tight">
+                <div className="min-w-0">
+                <div className="font-bold text-base text-white truncate leading-tight">
                   <PlayoffSeed match={nextMatch} />
                   {nextMatch.opponent_name ?? 'TBD'}
                   {nextMatch.opponent_maxpreps_rank != null && (
-                    <span className="text-slate-400 font-normal"> #{nextMatch.opponent_maxpreps_rank}</span>
+                    <span className="text-orange-100/80 font-normal"> #{nextMatch.opponent_maxpreps_rank}</span>
                   )}
                   {nextMatch.opponent_record && (
-                    <span className="text-slate-400 font-normal"> ({nextMatch.opponent_record})</span>
+                    <span className="text-orange-100/80 font-normal"> ({nextMatch.opponent_record})</span>
                   )}
                 </div>
-                <div className="flex items-center gap-1 flex-wrap">
+                <div className="flex items-center justify-center gap-1 flex-wrap">
                   {nextMatch.location && (
                     <span className={`text-[10px] font-bold px-1 py-0.5 rounded uppercase ${
-                      nextMatch.location === 'home' ? 'bg-emerald-900/50 text-emerald-400' :
-                      nextMatch.location === 'away' ? 'bg-red-900/50 text-red-400' :
-                                                      'bg-slate-700 text-slate-400'
+                      nextMatch.location === 'home' ? 'bg-black/25 text-emerald-300' :
+                      nextMatch.location === 'away' ? 'bg-black/25 text-red-300' :
+                                                      'bg-black/25 text-slate-200'
                     }`}>
                       {nextMatch.location === 'home' ? 'H' : nextMatch.location === 'away' ? 'A' : 'N'}
                     </span>
                   )}
                   {nextMatch.conference && (
                     <span className={`text-[10px] font-bold px-1 py-0.5 rounded uppercase ${
-                      nextMatch.conference === 'conference' ? 'bg-blue-900/50 text-blue-400' : 'bg-slate-700 text-slate-400'
+                      nextMatch.conference === 'conference' ? 'bg-black/25 text-blue-200' : 'bg-black/25 text-slate-200'
                     }`}>
                       {nextMatch.conference === 'conference' ? 'CON' : 'NC'}
                     </span>
                   )}
                   <span className={`text-xs truncate ${
-                    nextMatchDayLabel === 'TODAY' ? 'font-black text-primary' :
-                    nextMatchDayLabel === 'TOMORROW' ? 'font-bold text-amber-400' :
-                    'text-slate-400'
+                    nextMatchDayLabel === 'TODAY' ? 'font-black text-white' :
+                    nextMatchDayLabel === 'TOMORROW' ? 'font-bold text-white' :
+                    'text-orange-100/80'
                   }`}>
                     {nextMatchDayLabel === 'TODAY' ? '🏐 TODAY' : nextMatchDayLabel === 'TOMORROW' ? 'TOMORROW' : fmtDate(nextMatch.date)}
                     {nextMatch.match_time ? ` · ${fmtTime(nextMatch.match_time)}` : ''}
@@ -1529,13 +1529,13 @@ export function HomePage() {
               {nextMatch.status === MATCH_STATUS.SCHEDULED ? (
                 <button
                   onClick={(e) => { e.stopPropagation(); openEditMatch(nextMatch); }}
-                  className="text-slate-400 hover:text-white px-1.5 py-1 rounded transition-colors text-base leading-none"
+                  className="text-orange-100/70 hover:text-white px-1.5 py-1 rounded transition-colors text-base leading-none"
                   title="Edit match"
                 >
                   ✎
                 </button>
               ) : (
-                <span className="text-slate-500">›</span>
+                <span className="text-lg text-orange-100/70">›</span>
               )}
             </div>
           ) : null}
