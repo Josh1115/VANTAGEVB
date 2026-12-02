@@ -27,6 +27,8 @@ import { applyInferredSeasonFinish, snapshotSeasonRoster, isSeniorYear } from '.
 import { SeasonScheduleTab } from '../components/team/SeasonScheduleTab';
 import { groupRoster } from '../utils/rosterGroups';
 import { CourtRoster } from '../components/team/CourtRoster';
+import { TeamPhoto } from '../components/team/TeamPhoto';
+import { useAuth } from '../contexts/AuthContext';
 
 const POS_COLOR = { S: 'blue', OH: 'orange', OPP: 'orange', MB: 'green', L: 'gray', DS: 'gray', RS: 'orange' };
 
@@ -140,6 +142,7 @@ function RosterGroupHeader({ label, count }) {
 }
 
 export function TeamDetailPage() {
+  const { session: authSession } = useAuth() ?? {};
   const { teamId } = useParams();
   const navigate = useNavigate();
   const id = Number(teamId);
@@ -372,6 +375,9 @@ export function TeamDetailPage() {
 
       {tab === 'roster' && (
         <div className="p-4 md:p-6">
+          {/* Team photo — one per season */}
+          <TeamPhoto season={selectedSeason} user={authSession?.user} />
+
           {/* Coaching Staff — reflects selected season */}
           {selectedSeason && (
             <div className="mb-5">

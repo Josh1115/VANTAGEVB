@@ -173,13 +173,7 @@ function CropScreen({ src, busy, onCancel, onDone }) {
       <div className="flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3">
         <button className="text-white text-[15px] font-semibold" onClick={onCancel} disabled={busy}>Cancel</button>
         <p className="text-white text-[15px] font-bold">Move and Scale</p>
-        <button
-          className="text-primary text-[15px] font-black disabled:opacity-40"
-          disabled={!nat || busy}
-          onClick={() => onDone(renderCrop(imgRef.current, box, zoom, off.dx, off.dy))}
-        >
-          {busy ? 'Saving…' : 'Done'}
-        </button>
+        <span className="w-[52px]" aria-hidden="true" />
       </div>
       <div className="flex-1 flex flex-col items-center justify-center gap-6">
         <div
@@ -206,6 +200,13 @@ function CropScreen({ src, busy, onCancel, onDone }) {
           aria-label="Zoom"
           className="w-[min(80vw,320px)] accent-primary"
         />
+        <button
+          className="w-[min(80vw,320px)] py-3 rounded-xl bg-primary text-white text-base font-black hover:brightness-110 active:scale-95 transition disabled:opacity-40"
+          disabled={!nat || busy}
+          onClick={() => onDone(renderCrop(imgRef.current, box, zoom, off.dx, off.dy))}
+        >
+          {busy ? 'Saving…' : 'Done'}
+        </button>
         <p className="text-xs text-slate-400">Drag to move · pinch or slide to zoom</p>
       </div>
     </div>
