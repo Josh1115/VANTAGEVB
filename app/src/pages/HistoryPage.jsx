@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { CollegeLogo } from '../components/shared/CollegeLogo';
 import { loadColleges, searchColleges, findCollege, imageFileToLogoDataUrl } from '../utils/collegeLogos';
+import { removeLogoBackground } from '../utils/removeBackground';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, ReferenceLine } from 'recharts';
 import { db } from '../db/schema';
@@ -482,8 +483,33 @@ function CommitModal({ teamId, onClose, editId, initialData }) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    try { set('logo_data', await imageFileToLogoDataUrl(file)); }
+    try { set('logo_data', await imageFileToLogoDataUrl(file)); setBgUndo(null); setBgNote(''); }
     catch { setError('That file could not be read as an image.'); }
+  }
+
+  // Remove background: erase the solid colour around the uploaded logo.
+  // `bgUndo` keeps the original so it can be put back before saving.
+  const [bgUndo, setBgUndo] = useState(null);
+  const [bgNote, setBgNote] = useState('');
+  const [bgBusy, setBgBusy] = useState(false);
+  async function handleRemoveBackground() {
+    setBgBusy(true);
+    try {
+      const out = await removeLogoBackground(form.logo_data);
+      if (!out) { setBgNote('No plain background found to remove.'); return; }
+      setBgUndo(form.logo_data);
+      set('logo_data', out);
+      setBgNote('Background removed.');
+    } catch {
+      setBgNote('Could not remove the background from this image.');
+    } finally {
+      setBgBusy(false);
+    }
+  }
+  function handleUndoBackground() {
+    set('logo_data', bgUndo);
+    setBgUndo(null);
+    setBgNote('');
   }
 
   async function handleSave() {
@@ -579,10 +605,19 @@ function CommitModal({ teamId, onClose, editId, initialData }) {
                   <input type="file" accept="image/*" className="hidden" onChange={handleLogoFile} />
                 </label>
                 {form.logo_data && (
-                  <button type="button" onClick={() => set('logo_data', null)} className="text-xs text-slate-400 text-left hover:text-red-400">Remove uploaded logo</button>
+                  bgUndo ? (
+                    <button type="button" onClick={handleUndoBackground} className="text-xs font-semibold text-primary text-left">Undo background removal</button>
+                  ) : (
+                    <button type="button" onClick={handleRemoveBackground} disabled={bgBusy} className="text-xs font-semibold text-primary text-left disabled:opacity-50">
+                      {bgBusy ? 'Removing…' : 'Remove background'}
+                    </button>
+                  )
+                )}
+                {form.logo_data && (
+                  <button type="button" onClick={() => { set('logo_data', null); setBgUndo(null); setBgNote(''); }} className="text-xs text-slate-400 text-left hover:text-red-400">Remove uploaded logo</button>
                 )}
                 <span className="text-[11px] text-slate-500">
-                  {form.logo_data ? 'Using your uploaded logo.' : previewCommit.logo_espn_id ? 'Found automatically.' : 'Pick a college from the list, or upload one.'}
+                  {bgNote ? bgNote : form.logo_data ? 'Using your uploaded logo.' : previewCommit.logo_espn_id ? 'Found automatically.' : 'Pick a college from the list, or upload one.'}
                 </span>
               </div>
             </div>
