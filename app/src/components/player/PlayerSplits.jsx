@@ -27,11 +27,11 @@ export function PlayerSplits({ splits = [] }) {
     <div className="p-3 space-y-3">
       {groups.map((g) => (
         <div key={g.title} className="bg-slate-900/60 border border-slate-700/60 rounded-xl p-3">
-          <p className="text-xs font-black uppercase tracking-wider text-white mb-2">{g.title}</p>
+          <p className="text-sm font-black uppercase tracking-wider text-white mb-2">{g.title}</p>
           <div className="overflow-x-auto">
-            <table className="w-full text-xs tabular-nums">
+            <table className="w-full text-sm tabular-nums">
               <thead>
-                <tr className="text-slate-400 text-[10px] uppercase">
+                <tr className="text-slate-400 text-xs uppercase">
                   <th className="text-left font-bold py-1 pr-2">Split</th>
                   {COLS.map(([, l]) => <th key={l} className="text-right font-bold py-1 pl-2">{l}</th>)}
                 </tr>
@@ -46,7 +46,7 @@ export function PlayerSplits({ splits = [] }) {
               </tbody>
             </table>
           </div>
-          {g.title === 'By Rotation' && <p className="mt-1.5 text-[10px] text-slate-500">Totals while we were in each rotation (per-set numbers don't apply).</p>}
+          {g.title === 'By Rotation' && <p className="mt-1.5 text-xs text-slate-500">Totals while we were in each rotation (per-set numbers don't apply).</p>}
         </div>
       ))}
     </div>
