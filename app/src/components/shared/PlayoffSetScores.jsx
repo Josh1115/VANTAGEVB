@@ -63,6 +63,8 @@ function SetScoresLine({ scores }) {
 
 // A season's playoff rounds in shared columns, so each field starts in the same place
 // on every row. The seed and set score columns only exist if some round uses them.
+const ROUND_COL_MIN = '8.25rem';
+
 export function PlayoffRoundsList({ rounds }) {
   const oppLogos = useOpponentLogos();
   const hasLogos = rounds.some(r => logoFor(oppLogos, r.opponent));
@@ -70,7 +72,9 @@ export function PlayoffRoundsList({ rounds }) {
   const maxSets = Math.max(0, ...rounds.map(r => r.set_scores?.length ?? 0));
   const hasSets = maxSets > 0;
   const columns = [
-    'max-content',
+    // Same minimum width in every season's list, so the W/L tags and logos line
+    // up from one season box to the next (fits "Sectional Semifinal 🏆").
+    `minmax(${ROUND_COL_MIN}, max-content)`,
     'max-content',
     hasLogos && 'max-content',
     hasSeeds && 'max-content',
@@ -94,7 +98,7 @@ export function PlayoffRoundsList({ rounds }) {
           </span>
           {hasLogos && (
             <span className="flex items-center">
-              <TeamLogo src={logoFor(oppLogos, r.opponent)} className="h-5 w-auto max-w-[1.75rem]" />
+              <TeamLogo src={logoFor(oppLogos, r.opponent)} className="h-5 w-7 !object-center" keepSpace />
             </span>
           )}
           {hasSeeds && (
