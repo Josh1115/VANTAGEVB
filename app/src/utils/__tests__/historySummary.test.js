@@ -4,8 +4,8 @@ import { commitsSummary, awardsSummary, programSummary } from '../historySummary
 describe('History section summaries', () => {
   it('commits', () => {
     expect(commitsSummary([])).toMatch(/^No commits yet/);
-    expect(commitsSummary([{ player_name: 'Jane Smith', college: 'Ohio State' }])).toBe('1 commit · Latest: Jane Smith → Ohio State');
-    expect(commitsSummary([{ player_name: 'A', college: 'X' }, { player_name: 'B', college: 'Y' }])).toBe('2 commits · Latest: A → X');
+    expect(commitsSummary([{ player_name: 'Jane Smith', college: 'Ohio State' }])).toBe('1 commit');
+    expect(commitsSummary([{ player_name: 'A', college: 'X' }, { player_name: 'B', college: 'Y' }])).toBe('2 commits');
   });
   it('awards — newest winner by year, ignores deleted award types', () => {
     const types = [{ id: 1, name: 'Team MVP' }, { id: 2, name: 'All-Conference' }];

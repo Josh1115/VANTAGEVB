@@ -5,9 +5,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 export function commitsSummary(sortedCommits) {
   const list = sortedCommits ?? [];
   if (!list.length) return 'No commits yet — tap + Commit to add one';
-  const c = list[0];
-  const latest = c.player_name && c.college ? ` · Latest: ${c.player_name} → ${c.college}` : '';
-  return `${plural(list.length, 'commit')}${latest}`;
+  return plural(list.length, 'commit');
 }
 
 export function awardsSummary(types, winners) {

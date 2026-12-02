@@ -1712,7 +1712,7 @@ export function RecordsPage() {
                     ) : computeError ? (
                       <EmptyState icon="⚠️" title="Failed to load records" description="Something went wrong computing the leaderboard. Try switching tabs or reloading." />
                     ) : rows.length === 0 ? (
-                      <EmptyState icon="📋" title="No records yet" description="Add historical records or complete matches to build the leaderboard" />
+                      <EmptyState icon="📋" title="No records yet" description="Records fill in automatically from finished matches. Tap + Entry to add records from before Vantage." />
                     ) : (
                       <div className="space-y-1.5">
                         <p className="text-xs font-black uppercase tracking-widest text-slate-500 mb-3">

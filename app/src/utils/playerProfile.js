@@ -1,4 +1,5 @@
 import { preAppTotal, comboClubs, clubLineValue } from './seasonRecords';
+import { compareAwardPrestige } from './awardPresets';
 // Pure helpers for the pro-style player profile (hero stat strip, team ranks,
 // last-5 games, season vs career). No React / DB so they can be unit-tested.
 
@@ -176,7 +177,8 @@ export function computeSplits(contacts, matches, pid, statsFor) {
 // ── #4 Achievements feed ──────────────────────────────────────────────────
 // lines = computePlayerMatchLines output (any order); clubTiers =
 // CAREER_CLUB_TIERS; preApp = player row; awardGroups = page award groups.
-// Newest first. Each item: { kind, icon, text, when, matchId? }.
+// Awards first (most prestigious first, then newest), then everything else
+// newest first. Each item: { kind, icon, text, when, matchId? }.
 const STAT_NAME = { k: 'kills', ace: 'aces', blk: 'blocks', ast: 'assists', dig: 'digs' };
 const CLUB_STAT_NAME = { ...STAT_NAME, pts: 'points', pa: 'serve receptions', p3: 'perfect passes', bs: 'solo blocks', sp: 'sets played' };
 export function achievementsFeed(lines, clubTiers, preApp, awardGroups = []) {
@@ -210,9 +212,11 @@ export function achievementsFeed(lines, clubTiers, preApp, awardGroups = []) {
     if (tens.length >= 3 && !firstTriple) { firstTriple = true; items.push({ kind: 'triple', icon: '🔥', text: 'First triple-double', ...at, seq: seq++ }); }
   }
   for (const g of awardGroups ?? []) {
-    for (const w of g.winners ?? []) items.push({ kind: 'award', icon: '🏆', text: `${g.type?.name ?? 'Award'}${w.year ? ` (${w.year})` : ''}`, when: w.year ? `${w.year}-12-31` : '', seq: seq++, yearOnly: true });
+    for (const w of g.winners ?? []) items.push({ kind: 'award', icon: '🏆', award: g.type?.name ?? 'Award', text: `${g.type?.name ?? 'Award'}${w.year ? ` (${w.year})` : ''}`, when: w.year ? `${w.year}-12-31` : '', seq: seq++, yearOnly: true });
   }
-  return items.sort((a, b) => String(b.when ?? '').localeCompare(String(a.when ?? '')) || b.seq - a.seq);
+  const newest = (a, b) => String(b.when ?? '').localeCompare(String(a.when ?? '')) || b.seq - a.seq;
+  const awards = items.filter((i) => i.kind === 'award').sort((a, b) => compareAwardPrestige(a.award, b.award) || newest(a, b));
+  return [...awards, ...items.filter((i) => i.kind !== 'award').sort(newest)];
 }
 
 // ISO date → 9/8/26 (parsed as parts so it never shifts a day by timezone)

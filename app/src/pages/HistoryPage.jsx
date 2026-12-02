@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { CollegeLogo } from '../components/shared/CollegeLogo';
 import { loadColleges, searchColleges, findCollege, imageFileToLogoDataUrl } from '../utils/collegeLogos';
 import { removeLogoBackground } from '../utils/removeBackground';
@@ -461,6 +462,30 @@ const DIV_COLORS = {
   'Club':    'bg-slate-600/30 text-slate-400 border-slate-600/30',
 };
 
+// Count boxes for the College Commits header: total, then each level that has commits.
+const DIV_ORDER = ['NCAA D1', 'NCAA D2', 'NCAA D3', 'NAIA', 'JUCO', 'Club'];
+function CommitCountBoxes({ commits }) {
+  if (!commits?.length) return null;
+  const counts = {};
+  for (const c of commits) counts[c.division] = (counts[c.division] ?? 0) + 1;
+  const levels = [...DIV_ORDER, ...Object.keys(counts).filter((d) => !DIV_ORDER.includes(d))].filter((d) => counts[d]);
+  const box = 'flex flex-col items-center justify-center min-w-[3.25rem] px-2 py-1 rounded-lg border';
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      <div className={`${box} bg-primary/15 border-primary/40 text-orange-200`}>
+        <span className="text-lg font-black leading-none tabular-nums text-white">{commits.length}</span>
+        <span className="text-[10px] font-bold uppercase tracking-wide mt-0.5">Total</span>
+      </div>
+      {levels.map((d) => (
+        <div key={d} className={`${box} ${DIV_COLORS[d] ?? DIV_COLORS.Club}`}>
+          <span className="text-lg font-black leading-none tabular-nums">{counts[d]}</span>
+          <span className="text-[10px] font-bold uppercase tracking-wide mt-0.5 whitespace-nowrap">{d.replace('NCAA ', '')}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 const EMPTY_COMMIT = { player_name: '', grad_year: '', college: '', division: 'NCAA D1', logo_espn_id: null, logo_data: null };
 
 function CommitModal({ teamId, onClose, editId, initialData }) {
@@ -647,7 +672,7 @@ function CommitModal({ teamId, onClose, editId, initialData }) {
   );
 }
 
-function CommitCard({ entry, onEdit, onDelete }) {
+function CommitCard({ entry, onEdit, onDelete, onOpenPlayer = null }) {
   const divCls = DIV_COLORS[entry.division] ?? DIV_COLORS['Club'];
   const REVEAL = 130;
   const { slideStyle, handleTouchStart, handleTouchMove, handleTouchEnd, clickCapture, reset } = useSwipeReveal(REVEAL);
@@ -665,7 +690,17 @@ function CommitCard({ entry, onEdit, onDelete }) {
           <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="font-bold text-slate-100 truncate">{entry.player_name}</span>
+              {onOpenPlayer ? (
+                <button
+                  onClick={onOpenPlayer}
+                  className="font-bold text-slate-100 truncate underline decoration-slate-500 underline-offset-2 hover:text-primary hover:decoration-primary transition-colors text-left"
+                  title="Open player profile"
+                >
+                  {entry.player_name}
+                </button>
+              ) : (
+                <span className="font-bold text-slate-100 truncate">{entry.player_name}</span>
+              )}
               <span className="text-xs text-slate-500 shrink-0">'{String(entry.grad_year).slice(-2)}</span>
             </div>
             <div className="flex items-center gap-1 shrink-0">
@@ -1491,6 +1526,19 @@ export function HistoryPage() {
       : Promise.resolve([]),
     [teamId]
   );
+  // Commit name → this team's Vantage player (same name match the player page
+  // uses to find its commit), so the name can open the player's profile.
+  const navigate = useNavigate();
+  const commitPlayerIds = useLiveQuery(async () => {
+    if (!teamId) return {};
+    const ps = await db.players.where('team_id').equals(teamId).filter((p) => !p.removed).toArray();
+    const map = {};
+    for (const p of ps) {
+      const key = p.name?.trim().toLowerCase();
+      if (key && !(key in map)) map[key] = p.id;
+    }
+    return map;
+  }, [teamId]) ?? {};
   const awardTypes = useLiveQuery(
     () => teamId
       ? db.accolade_types.where('team_id').equals(teamId).toArray()
@@ -2249,7 +2297,8 @@ export function HistoryPage() {
                 <HistorySection
                   icon="🎓"
                   title="College Commits"
-                  summary={commitsSummary(sortedCommits)}
+                  summary={sortedCommits.length ? null : commitsSummary(sortedCommits)}
+                  stats={<CommitCountBoxes commits={sortedCommits} />}
                   open={commitsOpen}
                   onToggle={() => setCommitsOpen(o => { const next = !o; localStorage.setItem(STORAGE_KEYS.HISTORY_COMMITS_OPEN, String(next)); return next; })}
                   addLabel="+ Commit"
@@ -2266,7 +2315,15 @@ export function HistoryPage() {
                     ) : (
                       <div className="space-y-2">
                         {sortedCommits.map(c => (
-                          <CommitCard key={c.id} entry={c} onEdit={setEditCommit} onDelete={setConfirmDeleteCommit} />
+                          <CommitCard
+                            key={c.id}
+                            entry={c}
+                            onEdit={setEditCommit}
+                            onDelete={setConfirmDeleteCommit}
+                            onOpenPlayer={commitPlayerIds[c.player_name?.trim().toLowerCase()]
+                              ? () => navigate(`/teams/${teamId}/players/${commitPlayerIds[c.player_name.trim().toLowerCase()]}`)
+                              : null}
+                          />
                         ))}
                       </div>
                     )

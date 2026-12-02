@@ -15,6 +15,7 @@ import { PageHeader } from '../components/layout/PageHeader';
 import { TabBar } from '../components/ui/Tab';
 import { Spinner } from '../components/ui/Spinner';
 import { EmptyState } from '../components/ui/EmptyState';
+import { Button } from '../components/ui/Button';
 import { StatTable } from '../components/stats/StatTable';
 import { ServeReticlePlot } from '../components/stats/ServeReticlePlot';
 import { RotationSpotlight } from '../components/stats/RotationSpotlight';
@@ -822,7 +823,12 @@ export function ReportsPage() {
 
       {/* No matches in season */}
       {!loading && selectedSeasonId && stats === null && (
-        <EmptyState icon="📋" title="No matches found" description="Record matches to see season analytics" />
+        <EmptyState
+          icon="📋"
+          title="No matches yet this season"
+          description="Once you finish a match, this page fills in with rotation, serving, passing and attacking breakdowns."
+          action={<Button onClick={() => navigate('/matches/new')}>Start a Match</Button>}
+        />
       )}
 
       {/* Filters excluded all matches */}

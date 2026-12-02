@@ -11,12 +11,13 @@ export const PAGE_TIPS = {
     { text: 'On game day, the big Start button starts today’s scheduled match in one tap.', show: 'dash-start' },
     { text: 'Use Schedule Match to add games ahead of time — then game day is one tap.', show: 'dash-schedule' },
     { text: 'Follow the Getting Started checklist to finish setting up your team.', show: 'dash-getting-started' },
-    { text: 'Your stats sync to the cloud automatically. Tap Sync Now to sync right away — always do this before switching to another phone or tablet.', show: 'dash-sync' },
+    { text: 'Tap Sync to save your stats to the cloud. Always do this before switching to another iPad or computer.', show: 'dash-sync' },
   ] },
   team: { title: 'Team & Roster', guide: '/help/roster', tips: [
     'Tap a player to see their stats, awards, and career numbers.',
     'At the end of the year, use Graduate Seniors to move them off your active roster. Their stats stay saved.',
     'Past Players lets you bring back anyone you removed.',
+    'Tap Edit to fix a name or number. To remove a player, swipe their row left (on a computer, hover and click the 🗑).',
   ] },
   season: { title: 'Season', guide: '/help/season-history', tips: [
     'Tap any match to see its full box score and stats.',
@@ -31,10 +32,13 @@ export const PAGE_TIPS = {
     'Tap a player, then tap what they did (kill, dig, ace…). The score updates for you.',
     { text: 'Made a mistake? UNDO takes back the last tap and tells you what it undid.', show: 'live-undo' },
     { text: 'Tap SETTINGS on the bottom bar for the spray chart, player name format, and other live options.', show: 'live-settings' },
+    'To rotate, press and HOLD a ROT button for a moment. Holding (not tapping) stops accidental rotations.',
+    'Tap STATS on the bottom bar to check live stats without leaving the match.',
   ] },
   summary: { title: 'Match Summary', guide: '/help/match-summary', tips: [
     { text: 'Tap ✎ to fix the match info, score, or lineup after the game.', show: 'summary-edit' },
     { text: 'Downloadables has PDF, CSV, and MaxPreps files for this match.', show: 'summary-downloads' },
+    'Scroll to the Score Timeline for lead changes, ties, and the biggest lead in each set. Hold a point on the graph to see the score.',
   ] },
   player: { title: 'Player', guide: '/help/player-report', tips: [
     'The Awards tab shows every medal and record this player has earned.',
@@ -54,6 +58,7 @@ export const PAGE_TIPS = {
   ] },
   opponents: { title: 'Opponents', guide: '/help/scouting', tips: [
     'Tap a team to see your record against them and what they tend to do.',
+    'Scouting notes are written automatically after every finished match. Open a team to add your own notes or upload their logo.',
   ] },
   settings: { title: 'Settings', guide: null, tips: [
     { text: 'Personalization: your program name, colors, and look.', show: 'settings-tab-personalization', click: true },

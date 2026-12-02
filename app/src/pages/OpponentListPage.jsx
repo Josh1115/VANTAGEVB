@@ -318,7 +318,7 @@ export function OpponentListPage() {
             <EmptyState
               icon="🔭"
               title="No scouting reports yet"
-              description="Add tendencies or notes from an opponent's profile to build your scouting library."
+              description="Scouting reports are written automatically after each finished match. You can also add your own notes from an opponent's page."
               action={<Button onClick={() => setView('opponents')}>View Opponents</Button>}
             />
           ) : reportOpps.map(opp => (
@@ -339,7 +339,7 @@ export function OpponentListPage() {
             <EmptyState
               icon="🔭"
               title="No opponents yet"
-              description="Opponents are created automatically when you set up a match."
+              description="Opponents are added automatically when you schedule or set up a match. You can also tap + Add Opponent."
             />
           ) : (
             <>

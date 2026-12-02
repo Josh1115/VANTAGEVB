@@ -136,7 +136,16 @@ describe('#4 achievementsFeed', () => {
     expect(texts).toContain('First double-double');
     expect(texts).not.toContain('First triple-double');
     expect(texts).toContain('Team MVP (2025)');
-    expect(feed[feed.length - 1].text).toBe('Team MVP (2025)'); // oldest last
+    expect(feed[0].text).toBe('Team MVP (2025)'); // awards come first
+  });
+  it('awards: most prestigious first, then newest; milestones after', () => {
+    const feed = achievementsFeed(lines, tiers, null, [
+      { type: { name: 'Team MVP' }, winners: [{ year: '2025' }] },
+      { type: { name: 'All-State' }, winners: [{ year: '2024' }, { year: '2025' }] },
+    ]);
+    const awards = feed.filter((f) => f.kind === 'award').map((f) => f.text);
+    expect(awards).toEqual(['All-State (2025)', 'All-State (2024)', 'Team MVP (2025)']);
+    expect(feed.slice(0, 3).every((f) => f.kind === 'award')).toBe(true);
   });
   it('no lines, no awards = empty', () => expect(achievementsFeed([], tiers, null)).toEqual([]));
 });
