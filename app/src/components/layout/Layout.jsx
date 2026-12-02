@@ -289,9 +289,11 @@ export function Layout() {
 
       {toast && toast.variant !== 'undo' && (
         <div
-          className={`fixed left-1/2 -translate-x-1/2 z-[9999] px-4 py-2 rounded-lg text-sm font-medium shadow-lg
+          className={`fixed left-1/2 -translate-x-1/2 z-[9999] px-4 py-2 rounded-lg text-sm font-medium shadow-lg text-center w-max max-w-[calc(100vw-2rem)]
             ${toast.variant === 'error' ? 'bg-red-600' : toast.variant === 'success' ? 'bg-green-600' : 'bg-slate-700'}`}
-          style={{ top: 'max(1rem, env(safe-area-inset-top))' }}
+          // Well below the status bar and the blurred strip newer iPads draw
+          // along the top edge, so the toast is never clipped or blurred.
+          style={{ top: 'max(3.5rem, calc(env(safe-area-inset-top, 0px) + 1.75rem))' }}
         >
           {toast.message}
         </div>

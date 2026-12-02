@@ -49,5 +49,11 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // `hero:` — player header computer layout: computers 1024px+ (same as lg)
+    // AND touch-screen tablets of any orientation (700px+), which get that
+    // layout shrunk evenly (PlayerHero sets the zoom). Touch-only, so computer
+    // browsers look exactly the same at every window size.
+    ({ addVariant }) => addVariant('hero', ['@media (min-width: 1024px)', '@media (pointer: coarse) and (min-width: 700px)']),
+  ],
 }
