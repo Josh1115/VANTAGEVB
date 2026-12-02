@@ -15,14 +15,23 @@ export function setScoreFlow(pts) {
 }
 
 // Match totals from [{ setNumber, flow }]: counts add up; biggest lead and
-// deficit keep the set they happened in (first set wins a tie).
+// deficit list every set where that biggest margin happened (ties included).
 export function matchScoreFlow(sets) {
-  const total = { leadChanges: 0, ties: 0, maxLead: 0, maxLeadSet: null, maxDeficit: 0, maxDeficitSet: null };
+  const total = { leadChanges: 0, ties: 0, maxLead: 0, maxLeadSets: [], maxDeficit: 0, maxDeficitSets: [] };
   for (const { setNumber, flow } of sets ?? []) {
     total.leadChanges += flow.leadChanges;
     total.ties += flow.ties;
-    if (flow.maxLead > total.maxLead) { total.maxLead = flow.maxLead; total.maxLeadSet = setNumber; }
-    if (flow.maxDeficit > total.maxDeficit) { total.maxDeficit = flow.maxDeficit; total.maxDeficitSet = setNumber; }
+    if (flow.maxLead > 0 && flow.maxLead > total.maxLead) { total.maxLead = flow.maxLead; total.maxLeadSets = [setNumber]; }
+    else if (flow.maxLead > 0 && flow.maxLead === total.maxLead) total.maxLeadSets.push(setNumber);
+    if (flow.maxDeficit > 0 && flow.maxDeficit > total.maxDeficit) { total.maxDeficit = flow.maxDeficit; total.maxDeficitSets = [setNumber]; }
+    else if (flow.maxDeficit > 0 && flow.maxDeficit === total.maxDeficit) total.maxDeficitSets.push(setNumber);
   }
   return total;
+}
+
+// [2] → 'Set 2', [1, 3] → 'Sets 1 & 3', [1, 2, 4] → 'Sets 1, 2 & 4'
+export function setsLabel(nums) {
+  if (!nums?.length) return null;
+  if (nums.length === 1) return `Set ${nums[0]}`;
+  return `Sets ${nums.slice(0, -1).join(', ')} & ${nums[nums.length - 1]}`;
 }

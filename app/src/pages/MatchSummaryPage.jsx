@@ -45,7 +45,7 @@ import { getMaxPrepsTeamId, maxPrepsProblems } from '../utils/maxPreps';
 import { FORMAT, MATCH_STATUS, ORG_COLOR_HEX } from '../constants';
 import { STORAGE_KEYS, getPlayoffLabel } from '../utils/storage';
 import { matchDateISO } from '../utils/matchDate';
-import { setScoreFlow, matchScoreFlow } from '../stats/scoreFlow';
+import { setScoreFlow, matchScoreFlow, setsLabel } from '../stats/scoreFlow';
 import { TeamLogo } from '../components/shared/TeamLogo';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine,
@@ -337,9 +337,9 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 function FlowBox({ label, value, sub }) {
   return (
     <div className="bg-slate-800 rounded-lg px-2 py-2 text-center">
-      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{label}</p>
-      <p className="text-lg font-bold text-slate-100 tabular-nums">{value}</p>
-      {sub && <p className="text-[10px] text-slate-500">{sub}</p>}
+      <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">{label}</p>
+      <p className="text-2xl font-bold text-slate-100 tabular-nums">{value}</p>
+      {sub && <p className="text-xs text-slate-500">{sub}</p>}
     </div>
   );
 }
@@ -362,7 +362,7 @@ function SetScoreChart({ setData, setLabel, teamName, opponentName, ourLogo = nu
         </LineChart>
       </ResponsiveContainer>
       {flow && (
-        <p className="text-[11px] text-slate-500 mt-0.5">
+        <p className="text-[11px] text-slate-500 mt-0.5 text-center">
           {plural(flow.leadChanges, 'lead change')} · {plural(flow.ties, 'tie')}
           {flow.maxLead > 0 && ` · led by ${flow.maxLead}`}
           {flow.maxDeficit > 0 && ` · trailed by ${flow.maxDeficit}`}
@@ -435,8 +435,8 @@ function ScoreTimeline({ rawRallies, sets, teamName, opponentName, ourLogo = nul
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
         <FlowBox label="Lead Changes" value={totals.leadChanges} />
         <FlowBox label="Ties" value={totals.ties} />
-        <FlowBox label="Biggest Lead" value={totals.maxLead > 0 ? `+${totals.maxLead}` : '—'} sub={totals.maxLeadSet ? `Set ${totals.maxLeadSet}` : null} />
-        <FlowBox label="Biggest Deficit" value={totals.maxDeficit > 0 ? `−${totals.maxDeficit}` : '—'} sub={totals.maxDeficitSet ? `Set ${totals.maxDeficitSet}` : null} />
+        <FlowBox label="Biggest Lead" value={totals.maxLead > 0 ? `+${totals.maxLead}` : '—'} sub={setsLabel(totals.maxLeadSets)} />
+        <FlowBox label="Biggest Deficit" value={totals.maxDeficit > 0 ? `−${totals.maxDeficit}` : '—'} sub={setsLabel(totals.maxDeficitSets)} />
       </div>
     </div>
   );

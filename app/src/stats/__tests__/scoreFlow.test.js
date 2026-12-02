@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { setScoreFlow, matchScoreFlow } from '../scoreFlow';
+import { setScoreFlow, matchScoreFlow, setsLabel } from '../scoreFlow';
 
 const run = (seq) => { // 'u'/'o' per rally
   const pts = [{ us: 0, opp: 0 }]; let us = 0, opp = 0;
@@ -26,6 +26,19 @@ describe('matchScoreFlow', () => {
       { setNumber: 1, flow: { leadChanges: 2, ties: 3, maxLead: 2, maxDeficit: 4 } },
       { setNumber: 2, flow: { leadChanges: 1, ties: 1, maxLead: 6, maxDeficit: 1 } },
     ]);
-    expect(t).toEqual({ leadChanges: 3, ties: 4, maxLead: 6, maxLeadSet: 2, maxDeficit: 4, maxDeficitSet: 1 });
+    expect(t).toEqual({ leadChanges: 3, ties: 4, maxLead: 6, maxLeadSets: [2], maxDeficit: 4, maxDeficitSets: [1] });
+  });
+});
+
+describe('ties for biggest lead', () => {
+  it('lists every set with the same biggest margin', () => {
+    const f = (maxLead, maxDeficit) => ({ leadChanges: 0, ties: 0, maxLead, maxDeficit });
+    const t = matchScoreFlow([{ setNumber: 1, flow: f(5, 2) }, { setNumber: 2, flow: f(3, 2) }, { setNumber: 3, flow: f(5, 0) }]);
+    expect(t.maxLeadSets).toEqual([1, 3]);
+    expect(t.maxDeficitSets).toEqual([1, 2]);
+    expect(setsLabel(t.maxLeadSets)).toBe('Sets 1 & 3');
+    expect(setsLabel([1, 2, 4])).toBe('Sets 1, 2 & 4');
+    expect(setsLabel([2])).toBe('Set 2');
+    expect(setsLabel([])).toBe(null);
   });
 });
