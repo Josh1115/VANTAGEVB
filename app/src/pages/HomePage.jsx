@@ -18,7 +18,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { usePlan } from '../hooks/usePlan';
 import { renewalReminderDays } from '../utils/planLimits';
 import { useStorageEstimate } from '../hooks/useStorageEstimate';
-import { syncWithCloud } from '../stats/backup';
+import { syncWithCloud, SYNC_STEP_LABELS } from '../stats/backup';
 import { friendlySyncError } from '../utils/syncErrorMessage';
 import { Button } from '../components/ui/Button';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -492,6 +492,7 @@ export function HomePage() {
   const [showNewSeason, setShowNewSeason] = useState(false);
   const renewalDays = renewalReminderDays(tier, daysUntilExpiry);
   const [cloudSaving, setCloudSaving] = useState(false);
+  const [syncStep, setSyncStep] = useState(null);
   const [lastSyncedAt, setLastSyncedAt] = useState(() => {
     const raw = getStorageItem(STORAGE_KEYS.LAST_CLOUD_SYNC);
     return raw ? Number(raw) : null;
@@ -514,15 +515,18 @@ export function HomePage() {
   async function handleSaveToCloud() {
     setCloudSaving(true);
     try {
-      await syncWithCloud(supabase, session, { teamsAllowed, matchLimit, isMaster });
+      const result = await syncWithCloud(supabase, session, { teamsAllowed, matchLimit, isMaster, onProgress: setSyncStep });
       const now = Date.now();
       setStorageItem(STORAGE_KEYS.LAST_CLOUD_SYNC, now);
       setLastSyncedAt(now);
-      showToast('Saved to cloud — close the app so other devices pick it up.', 'success');
+      showToast(result === 'unchanged'
+        ? 'Already up to date — nothing new to sync.'
+        : 'Saved to cloud — close the app so other devices pick it up.', 'success');
     } catch (e) {
       showToast(friendlySyncError(e, 'Sync failed'), 'error');
     } finally {
       setCloudSaving(false);
+      setSyncStep(null);
     }
   }
   const [matchView, setMatchView] = useState(() => {
@@ -1989,7 +1993,7 @@ export function HomePage() {
               disabled={cloudSaving}
               onClick={handleSaveToCloud}
             >
-              {cloudSaving ? 'Syncing…' : 'Sync Now'}
+              {cloudSaving ? (SYNC_STEP_LABELS[syncStep] ?? 'Syncing…') : 'Sync Now'}
             </Button>
             <p className="text-[11px] text-slate-500 text-center mt-1">
               {lastSyncedAt ? `Last synced ${fmtRelativeTime(lastSyncedAt)}` : 'Not yet synced to the cloud'}

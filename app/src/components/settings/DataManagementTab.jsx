@@ -9,7 +9,7 @@ import { supabase } from '../../utils/supabase';
 import { STORAGE_KEYS, setStorageItem, getIntStorage } from '../../utils/storage';
 import { resetTrialCreated } from '../../utils/trialMatchCount';
 import { legacyMaxPrepsId, teamDisplayLabel } from '../../utils/maxPreps';
-import { exportBackup, importBackup, restoreAutoBackup, saveToCloud, restoreFromCloud, syncWithCloud } from '../../stats/backup';
+import { exportBackup, importBackup, restoreAutoBackup, saveToCloud, restoreFromCloud, syncWithCloud, SYNC_STEP_LABELS } from '../../stats/backup';
 import { findDuplicatePlayerGroups, findDuplicateOpponentGroups, findDuplicateOrgGroups, findDuplicateTeamGroups } from '../../stats/dedupe';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
@@ -55,6 +55,7 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
   const [restoringId,         setRestoringId]         = useState(null);
   const [confirmRestoreBackup, setConfirmRestoreBackup] = useState(null);
   const [cloudSaving,         setCloudSaving]         = useState(false);
+  const [syncStep, setSyncStep] = useState(null);
   const [cloudRestoring,      setCloudRestoring]      = useState(false);
   const [lastCloudSave,       setLastCloudSave]       = useState(null);
   const [confirmCloudRestore, setConfirmCloudRestore] = useState(false);
@@ -125,14 +126,17 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
   async function handleSaveToCloud() {
     setCloudSaving(true);
     try {
-      await syncWithCloud(supabase, session, { teamsAllowed, matchLimit, isMaster });
+      const result = await syncWithCloud(supabase, session, { teamsAllowed, matchLimit, isMaster, onProgress: setSyncStep });
       setLastCloudSave(new Date().toISOString());
-      showToast('Saved to cloud — close the app so other devices pick it up.', 'success');
+      showToast(result === 'unchanged'
+        ? 'Already up to date — nothing new to sync.'
+        : 'Saved to cloud — close the app so other devices pick it up.', 'success');
       onStorageChange?.();
     } catch (e) {
       showToast(friendlySyncError(e, 'Sync failed'), 'error');
     } finally {
       setCloudSaving(false);
+      setSyncStep(null);
     }
   }
 
@@ -363,7 +367,7 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
               disabled={cloudSaving}
               onClick={handleSaveToCloud}
             >
-              {cloudSaving ? 'Syncing…' : 'Sync Now'}
+              {cloudSaving ? (SYNC_STEP_LABELS[syncStep] ?? 'Syncing…') : 'Sync Now'}
             </Button>
             <Button
               className="flex-1"

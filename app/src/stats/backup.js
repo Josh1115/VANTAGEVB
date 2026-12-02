@@ -5,6 +5,7 @@ import { supabase } from '../utils/supabase';
 import { parseMergePreviewFromData, executeMerge, autoSyncDecision, tombstoneKeyForMatch, isMatchTombstoneOutdated, dedupeLocalMatches } from './merge';
 import { cascadeDeleteMatchRow } from './queries';
 import { resetContactCache } from './contactCache';
+import { uploadPayloadFile, removePayloadFile, resolveCloudPayload, isStoragePointer } from './cloudPayload';
 import { TRIAL_MATCH_LIMIT, AUTO_SYNC_ENABLED } from '../constants';
 
 const BACKUP_VERSION = 1;
@@ -225,8 +226,8 @@ export const SAFETY_LABELS = ['before_sync', 'before_restore'];
 const MAX_SAFETY_BACKUPS = 2;
 
 // Local snapshot of the whole database into auto_backups, then prune.
-export async function saveLocalSnapshot(label) {
-  const data = await collectBackupData();
+export async function saveLocalSnapshot(label, data) {
+  data = data ?? await collectBackupData();
   await db.auto_backups.add({ created_at: new Date().toISOString(), label, data });
   const all = await db.auto_backups.orderBy('created_at').toArray();
   const safety = all.filter((b) => SAFETY_LABELS.includes(b.label));
@@ -239,9 +240,9 @@ export async function saveLocalSnapshot(label) {
 }
 
 // Never let a failed safety copy (e.g. storage full) block the sync itself.
-async function safetySnapshot(label) {
+async function safetySnapshot(label, data) {
   try {
-    if ((await db.teams.count()) > 0) await saveLocalSnapshot(label);
+    if ((await db.teams.count()) > 0) await saveLocalSnapshot(label, data);
   } catch (e) {
     console.warn(`[backup] ${label} snapshot failed`, e);
   }
@@ -333,20 +334,62 @@ export async function importBackup(file, { teamsAllowed = Infinity, matchLimit =
 
 // ── Cloud sync ────────────────────────────────────────────────────────────────
 
+// Tiny read of the cloud row: its timestamp + which file it points to (no data).
+async function readCloudMeta(supabase, userId) {
+  const { data, error } = await supabase
+    .from('backups')
+    .select('created_at, path:payload->>storage_path')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data ?? null;
+}
+
+// Uploads `payload` (default: everything on this device) — as a compressed file
+// when cloud file storage is available, otherwise inline in the row (old way).
 // `expectCreatedAt` (optional) = the cloud row's created_at this device last
 // read. When given, the upload only goes through if nobody else uploaded since
 // (optimistic lock): null = "there was no row", so insert; a string = update
 // only if created_at still matches. Returns false when another device got
 // there first (caller re-pulls and merges); true when saved. Without it, a
-// plain overwrite (used by "Save to Cloud").
-export async function saveToCloud(supabase, session, { expectCreatedAt } = {}) {
+// plain overwrite (used when clearing all data).
+// `previousPath` = the file the row pointed to before; removed once replaced.
+export async function saveToCloud(supabase, session, { expectCreatedAt, payload, previousPath, onProgress } = {}) {
   const user = session?.user;
   if (!user) throw new Error('Not signed in');
-  const payload = await collectBackupData();
-  const row = { user_id: user.id, label: 'manual', payload, created_at: new Date().toISOString() };
-  const saved = await writeCloudRow(supabase, user, row, expectCreatedAt);
-  if (saved) await rememberUpload(user.id, row.created_at, payload);
-  return saved;
+  payload = payload ?? await collectBackupData();
+  onProgress?.('uploading');
+
+  if (previousPath === undefined && expectCreatedAt === undefined) {
+    previousPath = (await readCloudMeta(supabase, user.id).catch(() => null))?.path ?? null;
+  }
+
+  let rowPayload = payload;
+  let newPath = null;
+  try {
+    rowPayload = await uploadPayloadFile(supabase, user.id, payload);
+    newPath = rowPayload.storage_path;
+  } catch (e) {
+    // File storage not set up / unavailable — fall back to the old inline row.
+    console.warn('[backup] file upload failed, saving inline', e);
+    rowPayload = payload;
+  }
+
+  const row = { user_id: user.id, label: 'manual', payload: rowPayload, created_at: new Date().toISOString() };
+  let saved;
+  try {
+    saved = await writeCloudRow(supabase, user, row, expectCreatedAt);
+  } catch (e) {
+    await removePayloadFile(supabase, newPath);
+    throw e;
+  }
+  if (!saved) {
+    await removePayloadFile(supabase, newPath); // lost the race — our file is unused
+    return false;
+  }
+  if (previousPath && previousPath !== newPath) await removePayloadFile(supabase, previousPath);
+  await rememberUpload(user.id, row.created_at, payload);
+  return true;
 }
 
 async function writeCloudRow(supabase, user, row, expectCreatedAt) {
@@ -371,13 +414,13 @@ async function writeCloudRow(supabase, user, row, expectCreatedAt) {
   return Array.isArray(data) && data.length > 0;
 }
 
-// ── "Nothing changed" shortcut ────────────────────────────────────────────────
+// ── "What changed since last sync" ────────────────────────────────────────────
 // After each successful upload, remember a fingerprint (SHA-256) of exactly
-// what was uploaded plus the cloud row's timestamp. On the next sync, if the
-// cloud row still has that timestamp (no other device uploaded) and local data
-// still has that fingerprint, the merge + upload would change nothing — skip
-// them. Re-syncing a few minutes apart used to re-upload the whole database
-// each time, which made the server time out.
+// what was uploaded plus the cloud row's timestamp. Next sync:
+//   • cloud timestamp unchanged + same fingerprint → nothing to do at all
+//   • cloud timestamp unchanged, local changed     → cloud is just our last
+//     upload, so skip the download + merge and only upload
+//   • cloud timestamp changed (another device)     → full download + merge
 const SYNC_FP_PREFIX = 'vbstat_sync_fp_';
 // Settings that change on their own (not coach data) — ignored by the fingerprint.
 const FP_IGNORED_SETTINGS = [STORAGE_KEYS.LAST_CLOUD_SYNC, STORAGE_KEYS.PROFILE_CACHE];
@@ -394,23 +437,18 @@ async function fingerprint(payload) {
 // Supabase returns timestamps as "+00:00" while we write "Z" — compare as times.
 const sameTime = (a, b) => a != null && b != null && Date.parse(a) === Date.parse(b);
 
+function lastUpload(userId) {
+  try { return JSON.parse(localStorage.getItem(SYNC_FP_PREFIX + userId) || 'null'); } catch { return null; }
+}
+
 async function rememberUpload(userId, createdAt, payload) {
   try {
     localStorage.setItem(SYNC_FP_PREFIX + userId, JSON.stringify({ createdAt, fp: await fingerprint(payload) }));
   } catch { /* shortcut is optional — a full sync still works without it */ }
 }
 
-// True when neither the cloud nor this device changed since our last upload.
-async function nothingChangedSinceLastSync(supabase, userId) {
-  try {
-    const saved = JSON.parse(localStorage.getItem(SYNC_FP_PREFIX + userId) || 'null');
-    if (!saved?.fp) return false;
-    const { data, error } = await supabase.from('backups').select('created_at').eq('user_id', userId).maybeSingle();
-    if (error || !sameTime(data?.created_at, saved.createdAt)) return false;
-    return (await fingerprint(await collectBackupData())) === saved.fp;
-  } catch {
-    return false; // when unsure, do the full sync
-  }
+function forgetUpload(userId) {
+  try { localStorage.removeItem(SYNC_FP_PREFIX + userId); } catch { /* ignore */ }
 }
 
 // ── Timeout retry ─────────────────────────────────────────────────────────────
@@ -423,21 +461,26 @@ function isTimeoutError(e) {
   return e?.code === '57014' || status === 504 || status === 408
     || msg.includes('timeout') || msg.includes('timed out') || msg.includes('statement canceled');
 }
+function isMissingFileError(e) {
+  const status = Number(e?.status ?? e?.statusCode ?? e?.originalError?.status ?? 0);
+  return status === 404 || status === 400 || /not.?found/i.test(String(e?.message ?? ''));
+}
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export const SYNC_RACE_MESSAGE = 'Another device was syncing at the same time. Nothing was lost — tap Sync again.';
 const SYNC_ATTEMPTS = 3;
 
-export async function restoreFromCloud(supabase, { teamsAllowed = Infinity, matchLimit = Infinity, session } = {}) {
+export async function restoreFromCloud(supabase, { teamsAllowed = Infinity, matchLimit = Infinity, session, onProgress } = {}) {
   const user = session?.user;
   if (!user) throw new Error('Not signed in');
+  onProgress?.('downloading');
   const { data, error } = await supabase
     .from('backups')
     .select('payload, created_at')
     .eq('user_id', user.id)
     .single();
   if (error) throw error;
-  let payload = migrateBackup(data.payload);
+  let payload = migrateBackup(await resolveCloudPayload(supabase, data.payload));
   const missingTables = REQUIRED_TABLES.filter((t) => !Array.isArray(payload[t]));
   if (missingTables.length > 0) {
     throw new Error(`Cloud backup is missing required tables: ${missingTables.join(', ')}`);
@@ -450,10 +493,12 @@ export async function restoreFromCloud(supabase, { teamsAllowed = Infinity, matc
   const over = matchLimitOverage(payload, matchLimit);
   if (over) throw matchLimitError(over, matchLimit, 'restoring');
 
+  onProgress?.('merging');
   // Undo point: a local copy of this device's data before the cloud copy replaces it.
   await safetySnapshot('before_restore');
   await applyBackupData(payload);
   await resetContactCache();
+  forgetUpload(user.id); // local data was replaced — next sync does a full check
 
   // A cloud payload written by a device from before the placeholder-dedup fix
   // can itself contain duplicate scheduled entries — clean them up on the way in.
@@ -475,34 +520,57 @@ export async function restoreFromCloud(supabase, { teamsAllowed = Infinity, matc
 // the same account on different devices (e.g. Varsity + JV) don't erase each other's data
 // when they sync — each device's new/unique records are additive, matched by team/season/
 // opponent/date rather than by row id, so two different games are always kept as two rows.
-export async function syncWithCloud(supabase, session, { teamsAllowed = Infinity, matchLimit = Infinity, isMaster = false } = {}) {
+//
+// Returns 'unchanged' (already in sync, nothing sent) or 'synced'.
+// `onProgress(step)` gets 'checking' | 'downloading' | 'merging' | 'uploading'.
+// Tapping Sync again while a sync is still running joins that same sync.
+export const SYNC_STEP_LABELS = {
+  checking: 'Checking…', downloading: 'Downloading…', merging: 'Merging…', uploading: 'Uploading…',
+};
+let syncInFlight = null;
+export function syncWithCloud(supabase, session, opts = {}) {
+  if (syncInFlight) return syncInFlight;
+  syncInFlight = runSync(supabase, session, opts).finally(() => { syncInFlight = null; });
+  return syncInFlight;
+}
+
+async function runSync(supabase, session, { teamsAllowed = Infinity, matchLimit = Infinity, isMaster = false, onProgress } = {}) {
   const user = session?.user;
   if (!user) throw new Error('Not signed in');
 
   const localTeamCount = await db.teams.count();
   if (localTeamCount === 0) {
     // Nothing local to merge with — behave like a plain restore (respects plan limits).
-    await restoreFromCloud(supabase, { session, teamsAllowed, matchLimit });
-    return;
+    await restoreFromCloud(supabase, { session, teamsAllowed, matchLimit, onProgress });
+    return 'synced';
   }
 
-  // Nothing new on either side since the last sync → already in sync.
-  if (await nothingChangedSinceLastSync(supabase, user.id)) return;
+  onProgress?.('checking');
+  // Gather this device's data once; reused for the check, the safety copy and the upload.
+  let local = await collectBackupData();
+  const fp = await fingerprint(local);
+  const last = lastUpload(user.id);
+  let meta = null;
+  try { meta = await readCloudMeta(supabase, user.id); } catch { /* full sync below */ }
+  // Cloud still holds exactly what this device uploaded last time.
+  const cloudIsOurs = !!(last?.fp && meta && sameTime(meta.created_at, last.createdAt));
+  if (cloudIsOurs && fp === last.fp) return 'unchanged';
 
   // Undo point: a local copy before the cloud merge changes anything here
   // (Settings → Auto-Saves → BEFORE SYNC).
-  await safetySnapshot('before_sync');
+  await safetySnapshot('before_sync', local);
 
   // Pull → merge → upload, but the upload only lands if no other device
   // uploaded in between (otherwise it would erase that device's new data).
   // Lost the race → pull again and merge their changes in, up to 3 tries.
   // Server timed out → wait a few seconds and try again (up to 2 more times).
+  let skipPull = cloudIsOurs;
   let races = 0;
   let timeouts = 0;
   for (;;) {
     let saved;
     try {
-      saved = await syncOnce(supabase, session, user, { matchLimit, isMaster });
+      saved = await syncOnce(supabase, session, user, { matchLimit, isMaster, onProgress, skipPull, local, meta });
     } catch (e) {
       if (isTimeoutError(e) && timeouts < SYNC_TIMEOUT_RETRY_MS.length) {
         await wait(SYNC_TIMEOUT_RETRY_MS[timeouts++]);
@@ -510,35 +578,62 @@ export async function syncWithCloud(supabase, session, { teamsAllowed = Infinity
       }
       throw e;
     }
-    if (saved) return;
+    if (saved) return 'synced';
+    skipPull = false; // someone else uploaded — must pull their changes now
+    local = null;
     if (++races >= SYNC_ATTEMPTS) throw new Error(SYNC_RACE_MESSAGE);
   }
 }
 
-async function syncOnce(supabase, session, user, { matchLimit, isMaster }) {
-  const { data: cloudRow, error } = await supabase
-    .from('backups')
-    .select('payload, created_at')
-    .eq('user_id', user.id)
-    .maybeSingle();
-  if (error) throw error;
+async function syncOnce(supabase, session, user, { matchLimit, isMaster, onProgress, skipPull, local, meta }) {
+  let expectCreatedAt;
+  let previousPath;
+  let changed = !local;
 
-  if (cloudRow?.payload) {
-    const cloudData = migrateBackup({ ...cloudRow.payload });
-    const preview = await parseMergePreviewFromData(cloudData);
-    if (!preview.valid) {
-      // Don't silently fall through to uploading local-only data — that would
-      // overwrite the cloud copy with a snapshot that never merged in whatever
-      // was already there (e.g. another device's match). Stop and surface it.
-      throw new Error(`Cloud sync failed (${preview.error || 'could not read cloud backup'}) — nothing was uploaded. Try again, or contact support if this keeps happening.`);
+  if (skipPull) {
+    // Cloud = this device's last upload, which local already contains.
+    expectCreatedAt = meta.created_at;
+    previousPath = meta.path ?? null;
+  } else {
+    onProgress?.('downloading');
+    const { data: cloudRow, error } = await supabase
+      .from('backups')
+      .select('payload, created_at')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (error) throw error;
+    expectCreatedAt = cloudRow?.created_at ?? null;
+    previousPath = isStoragePointer(cloudRow?.payload) ? cloudRow.payload.storage_path : null;
+
+    if (cloudRow?.payload) {
+      let resolved;
+      try {
+        resolved = await resolveCloudPayload(supabase, cloudRow.payload);
+      } catch (e) {
+        // The file vanished between reading the row and downloading it: another
+        // device just uploaded a newer one (and removed this one). Treat it like
+        // a lost race — the caller re-reads the row and tries again.
+        if (isStoragePointer(cloudRow.payload) && isMissingFileError(e)) return false;
+        throw e;
+      }
+      const cloudData = migrateBackup({ ...resolved });
+      onProgress?.('merging');
+      const preview = await parseMergePreviewFromData(cloudData);
+      if (!preview.valid) {
+        // Don't silently fall through to uploading local-only data — that would
+        // overwrite the cloud copy with a snapshot that never merged in whatever
+        // was already there (e.g. another device's match). Stop and surface it.
+        throw new Error(`Cloud sync failed (${preview.error || 'could not read cloud backup'}) — nothing was uploaded. Try again, or contact support if this keeps happening.`);
+      }
+      // No one is present to resolve conflicts during an automatic sync — see
+      // autoSyncDecision for the rules (local wins unless it's an untouched
+      // scheduled placeholder and the incoming copy is further along or newer).
+      const decisions = {};
+      for (const c of preview.conflicts) decisions[c.importedId] = autoSyncDecision(c);
+      await executeMerge(preview, decisions, { isMaster, matchLimit });
+      await resetContactCache();
+      changed = true;
     }
-    // No one is present to resolve conflicts during an automatic sync — see
-    // autoSyncDecision for the rules (local wins unless it's an untouched
-    // scheduled placeholder and the incoming copy is further along or newer).
-    const decisions = {};
-    for (const c of preview.conflicts) decisions[c.importedId] = autoSyncDecision(c);
-    await executeMerge(preview, decisions, { isMaster, matchLimit });
-    await resetContactCache();
   }
 
   // Collapse duplicate / left-over "scheduled" placeholder matches (e.g. the
@@ -546,8 +641,9 @@ async function syncOnce(supabase, session, user, { matchLimit, isMaster }) {
   // behind after the game was played) into the single real game, so every
   // device converges on one match per game. Only ever removes a scheduled match
   // with no recorded stats.
-  await dedupeLocalMatches();
+  if ((await dedupeLocalMatches()) > 0) changed = true;
 
-  return saveToCloud(supabase, session, { expectCreatedAt: cloudRow?.created_at ?? null });
+  // Re-gather only if the merge/clean-up actually changed local data.
+  const payload = changed ? await collectBackupData() : local;
+  return saveToCloud(supabase, session, { expectCreatedAt, payload, previousPath, onProgress });
 }
-

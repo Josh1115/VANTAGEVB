@@ -23,22 +23,28 @@ vi.mock('../merge', () => ({
 vi.mock('../queries', () => ({ cascadeDeleteMatchRow: vi.fn() }));
 
 const { syncWithCloud, SYNC_RACE_MESSAGE, saveLocalSnapshot, SYNC_TIMEOUT_RETRY_MS } = await import('../backup');
-const { executeMerge } = await import('../merge');
+const { executeMerge, parseMergePreviewFromData } = await import('../merge');
 
-// Fake Supabase `backups` table holding one row; `bumpOnRead` simulates another
-// device uploading between our read and our write.
-function fakeSupabase({ row, bumpOnRead = 0 }) {
-  const state = { row, reads: 0, writes: [] };
+// Fake Supabase: a `backups` table holding one row + a file store.
+// `bumpOnRead` simulates another device uploading between our full read and
+// our write. `storageDown` simulates file storage not being set up yet.
+function fakeSupabase({ row, bumpOnRead = 0, storageDown = false }) {
+  const state = { row, reads: 0, metaReads: 0, writes: [], files: new Map(), uploads: 0 };
   const from = () => {
     const q = { filters: {} };
-    q.select = () => q;
+    q.select = (cols = '') => { q.cols = cols; return q; };
     q.eq = (k, v) => { q.filters[k] = v; return q; };
     q.maybeSingle = async () => {
+      if (q.cols.includes('path:')) {
+        state.metaReads++;
+        return { data: state.row ? { created_at: state.row.created_at, path: state.row.payload?.storage_path ?? null } : null, error: null };
+      }
       state.reads++;
       const snap = state.row ? { ...state.row } : null;
       if (state.reads <= bumpOnRead && state.row) state.row = { ...state.row, created_at: `other-${state.reads}` };
       return { data: snap, error: null };
     };
+    q.single = async () => ({ data: state.row, error: null });
     q.insert = async (r) => {
       if (state.row) return { error: { code: '23505' } };
       state.row = r; state.writes.push('insert'); return { error: null };
@@ -54,7 +60,19 @@ function fakeSupabase({ row, bumpOnRead = 0 }) {
     q.upsert = async (r) => { state.row = r; state.writes.push('upsert'); return { error: null }; };
     return q;
   };
-  return { client: { from }, state };
+  const storage = {
+    from: () => ({
+      upload: async (path, blob) => {
+        if (storageDown) return { error: { message: 'Bucket not found', statusCode: '404' } };
+        state.uploads++; state.files.set(path, blob); return { error: null };
+      },
+      download: async (path) => (state.files.has(path)
+        ? { data: state.files.get(path), error: null }
+        : { data: null, error: { message: 'Object not found', status: 400 } }),
+      remove: async (paths) => { for (const p of paths) state.files.delete(p); return { error: null }; },
+    }),
+  };
+  return { client: { from, storage }, state };
 }
 const session = { user: { id: 'u' } };
 
@@ -171,5 +189,133 @@ describe('server timeout retry', () => {
     executeMerge.mockImplementationOnce(async () => { throw new Error('boom'); });
     await expect(syncWithCloud(client, session)).rejects.toThrow('boom');
     expect(executeMerge).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('compressed cloud file', () => {
+  beforeEach(() => { executeMerge.mockClear(); parseMergePreviewFromData.mockClear(); for (const k in mem) delete mem[k]; });
+
+  it('uploads a gzip file and the row only holds a small pointer', async () => {
+    const { client, state } = fakeSupabase({ row: { payload: { a: 1 }, created_at: 't1' } });
+    await syncWithCloud(client, session);
+    const ptr = state.row.payload;
+    expect(ptr.storage_path).toMatch(/^u\/.+\.json\.gz$/);
+    expect(ptr.encoding).toBe('gzip');
+    expect(ptr.matches).toBeUndefined();
+    expect(state.files.size).toBe(1);
+  });
+
+  it('a device reading the file gets the exact data back (round trip)', async () => {
+    const { client, state } = fakeSupabase({ row: { payload: { a: 1 }, created_at: 't1' } });
+    await syncWithCloud(client, session);
+    for (const k in mem) delete mem[k]; // pretend this is another device
+    state.row = { ...state.row, created_at: '2030-01-01T00:00:00.000Z' };
+    await syncWithCloud(client, session);
+    const got = parseMergePreviewFromData.mock.calls.at(-1)[0];
+    expect(got.version).toBe(1);
+    expect(Array.isArray(got.matches)).toBe(true);
+  });
+
+  it('old file is removed after a new one replaces it', async () => {
+    const { client, state } = fakeSupabase({ row: { payload: { a: 1 }, created_at: 't1' } });
+    await syncWithCloud(client, session);
+    const first = state.row.payload.storage_path;
+    mem.vbstat_coach_name = 'changed';
+    await syncWithCloud(client, session);
+    expect(state.files.size).toBe(1);
+    expect(state.files.has(first)).toBe(false);
+  });
+
+  it('file storage not set up → falls back to the old inline row', async () => {
+    const { client, state } = fakeSupabase({ row: { payload: { a: 1 }, created_at: 't1' }, storageDown: true });
+    await syncWithCloud(client, session);
+    expect(state.row.payload.storage_path).toBeUndefined();
+    expect(Array.isArray(state.row.payload.matches)).toBe(true);
+  });
+
+  it('lost the race → our unused file is deleted', async () => {
+    const { client, state } = fakeSupabase({ row: { payload: { a: 1 }, created_at: 't1' }, bumpOnRead: 99 });
+    await expect(syncWithCloud(client, session)).rejects.toThrow(SYNC_RACE_MESSAGE);
+    expect(state.files.size).toBe(0);
+  });
+
+  it('file vanished mid-download (other device replaced it) → re-reads and succeeds', async () => {
+    const { client, state } = fakeSupabase({ row: { payload: { storage_path: 'u/gone.json.gz', encoding: 'gzip' }, created_at: 't1' } });
+    const realMaybe = client.from;
+    let n = 0;
+    client.from = () => {
+      const q = realMaybe();
+      const ms = q.maybeSingle;
+      q.maybeSingle = async () => {
+        const r = await ms();
+        if (!q.cols.includes('path:') && ++n === 1) state.row = { payload: { a: 1 }, created_at: 't2' };
+        return r;
+      };
+      return q;
+    };
+    await syncWithCloud(client, session);
+    expect(n).toBe(2);
+    expect(state.writes).toEqual(['update']);
+  });
+});
+
+describe('upload-only when just this device changed', () => {
+  beforeEach(() => { executeMerge.mockClear(); for (const k in mem) delete mem[k]; });
+
+  it('cloud unchanged since our last upload → no download, no merge, just upload', async () => {
+    const { client, state } = fakeSupabase({ row: { payload: { a: 1 }, created_at: 't1' } });
+    await syncWithCloud(client, session);
+    const readsAfterFirst = state.reads;
+    mem.vbstat_coach_name = 'changed';
+    expect(await syncWithCloud(client, session)).toBe('synced');
+    expect(state.reads).toBe(readsAfterFirst);
+    expect(executeMerge).toHaveBeenCalledTimes(1);
+    expect(state.writes).toEqual(['update', 'update']);
+  });
+
+  it('upload-only lost the race → falls back to a full download + merge', async () => {
+    const { client, state } = fakeSupabase({ row: { payload: { a: 1 }, created_at: 't1' } });
+    await syncWithCloud(client, session);
+    mem.vbstat_coach_name = 'changed';
+    // another device uploads right after our quick check
+    const realFrom = client.from;
+    client.from = () => {
+      const q = realFrom();
+      const ms = q.maybeSingle;
+      q.maybeSingle = async () => { const r = await ms(); if (q.cols.includes('path:')) state.row = { ...state.row, created_at: 'other' }; return r; };
+      return q;
+    };
+    await syncWithCloud(client, session);
+    expect(executeMerge).toHaveBeenCalledTimes(2);
+    expect(state.writes).toEqual(['update', 'update']);
+  });
+
+  it('returns "unchanged" when nothing changed', async () => {
+    const { client } = fakeSupabase({ row: { payload: { a: 1 }, created_at: 't1' } });
+    await syncWithCloud(client, session);
+    expect(await syncWithCloud(client, session)).toBe('unchanged');
+  });
+});
+
+describe('double tap / two buttons', () => {
+  beforeEach(() => { executeMerge.mockClear(); for (const k in mem) delete mem[k]; });
+  it('a second sync while one is running joins it instead of starting another', async () => {
+    const { client, state } = fakeSupabase({ row: { payload: { a: 1 }, created_at: 't1' } });
+    const a = syncWithCloud(client, session);
+    const b = syncWithCloud(client, session);
+    expect(a).toBe(b);
+    await Promise.all([a, b]);
+    expect(executeMerge).toHaveBeenCalledTimes(1);
+    expect(state.writes).toEqual(['update']);
+  });
+});
+
+describe('progress steps', () => {
+  beforeEach(() => { for (const k in mem) delete mem[k]; });
+  it('reports checking → downloading → merging → uploading', async () => {
+    const { client } = fakeSupabase({ row: { payload: { a: 1 }, created_at: 't1' } });
+    const steps = [];
+    await syncWithCloud(client, session, { onProgress: (s) => steps.push(s) });
+    expect(steps).toEqual(['checking', 'downloading', 'merging', 'uploading']);
   });
 });
