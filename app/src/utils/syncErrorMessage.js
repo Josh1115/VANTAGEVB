@@ -1,4 +1,5 @@
 import { reportError } from './errorReporting';
+import { APP_UPDATE_ERROR } from './appUpdate';
 
 // Turns a raw sync/restore error (browser, Supabase or Dexie wording) into a
 // plain-English reason a coach can act on. `prefix` names what failed, e.g.
@@ -12,6 +13,7 @@ export function friendlySyncError(e, prefix = 'Sync failed') {
   const status = Number(e?.status ?? e?.statusCode ?? 0);
   const has    = (...words) => words.some((w) => lower.includes(w));
 
+  if (name === APP_UPDATE_ERROR) return msg;
   if (has('another device was syncing')) return `${prefix}: ${msg}`;
 
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;

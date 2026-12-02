@@ -7,6 +7,7 @@ import { cascadeDeleteMatchRow } from './queries';
 import { resetContactCache } from './contactCache';
 import { uploadPayloadFile, removePayloadFile, resolveCloudPayload, isStoragePointer } from './cloudPayload';
 import { TRIAL_MATCH_LIMIT, AUTO_SYNC_ENABLED } from '../constants';
+import { assertLatestApp } from '../utils/appUpdate';
 
 const BACKUP_VERSION = 1;
 
@@ -471,6 +472,7 @@ export const SYNC_RACE_MESSAGE = 'Another device was syncing at the same time. N
 const SYNC_ATTEMPTS = 3;
 
 export async function restoreFromCloud(supabase, { teamsAllowed = Infinity, matchLimit = Infinity, session, onProgress } = {}) {
+  await assertLatestApp();
   const user = session?.user;
   if (!user) throw new Error('Not signed in');
   onProgress?.('downloading');
@@ -537,6 +539,7 @@ export function syncWithCloud(supabase, session, opts = {}) {
 async function runSync(supabase, session, { teamsAllowed = Infinity, matchLimit = Infinity, isMaster = false, onProgress } = {}) {
   const user = session?.user;
   if (!user) throw new Error('Not signed in');
+  await assertLatestApp();
 
   const localTeamCount = await db.teams.count();
   if (localTeamCount === 0) {

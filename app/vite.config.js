@@ -5,9 +5,14 @@ import { readFileSync } from 'node:fs'
 
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8'))
 
+// Unique id for each build. Baked into the app AND written to /version.json, so
+// an open app can tell it is out of date before syncing (utils/appUpdate.js).
+const buildId = String(Date.now())
+
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(version),
+    __BUILD_ID__: JSON.stringify(buildId),
   },
   base: '/',
   server: {
@@ -35,6 +40,13 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    {
+      name: 'version-file',
+      apply: 'build',
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ build: buildId }) })
+      },
+    },
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icons/*.png', 'offline.html', 'fonts/*.woff2'],
