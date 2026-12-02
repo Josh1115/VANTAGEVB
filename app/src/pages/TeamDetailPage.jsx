@@ -532,6 +532,7 @@ export function TeamDetailPage() {
                 <CourtRoster
                   groups={groupRoster(historicalRoster, 'position')}
                   onOpen={(p) => navigate(`/teams/${teamId}/players/${p.id}`)}
+                  onEdit={setEditPlayer}
                 />
               ) : (
               <div className="space-y-5">
@@ -564,6 +565,13 @@ export function TeamDetailPage() {
                         {player.year && <span className="text-xs text-slate-400">{player.year}</span>}
                       </div>
                     </div>
+                    {/* Ended/past season: edit only (fix names, numbers) — no delete. */}
+                    <button
+                      onClick={(e) => { e.stopPropagation(); setEditPlayer(player); }}
+                      className="text-slate-400 hover:text-white text-sm shrink-0"
+                    >
+                      Edit
+                    </button>
                   </div>
                 ))}
                 </div>
@@ -1031,7 +1039,7 @@ export function TeamDetailPage() {
           teamId={id}
           player={editPlayer}
           onClose={() => { setShowPlayerModal(false); setEditPlayer(null); }}
-          onDelete={editPlayer ? () => { setDeletePlayer(editPlayer); setEditPlayer(null); } : undefined}
+          onDelete={editPlayer && isCurrentSeason ? () => { setDeletePlayer(editPlayer); setEditPlayer(null); } : undefined}
         />
       )}
 

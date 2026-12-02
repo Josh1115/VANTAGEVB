@@ -45,6 +45,7 @@ import { getMaxPrepsTeamId, maxPrepsProblems } from '../utils/maxPreps';
 import { FORMAT, MATCH_STATUS, ORG_COLOR_HEX } from '../constants';
 import { STORAGE_KEYS, getPlayoffLabel } from '../utils/storage';
 import { matchDateISO } from '../utils/matchDate';
+import { setScoreFlow, matchScoreFlow } from '../stats/scoreFlow';
 import { TeamLogo } from '../components/shared/TeamLogo';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine,
@@ -311,7 +312,39 @@ function MatchNotes({ matchId, initialNotes }) {
 
 // ── Score Timeline Chart ─────────────────────────────────────────────────────
 
-function SetScoreChart({ setData, setLabel, teamName, opponentName, maxScore = 0 }) {
+// Hover pop-up: each side's logo (or name when no logo is uploaded) + score.
+function ScoreTip({ active, payload, teamName, opponentName, ourLogo, oppLogo }) {
+  if (!active || !payload?.length) return null;
+  const row = payload[0].payload;
+  const side = (logo, name, val, color) => (
+    <div className="flex items-center gap-2">
+      {logo
+        ? <TeamLogo src={logo} className="h-5 w-auto max-w-[2rem]" />
+        : <span className="text-xs" style={{ color }}>{name}</span>}
+      <span className="font-bold tabular-nums" style={{ color }}>{val}</span>
+    </div>
+  );
+  return (
+    <div className="rounded-lg px-3 py-2 space-y-1" style={{ background: '#1e293b', border: '1px solid #334155' }}>
+      {side(ourLogo, teamName || 'Us', row.us, '#e8530b')}
+      {side(oppLogo, opponentName || 'Opp', row.opp, '#cbd5e1')}
+    </div>
+  );
+}
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+function FlowBox({ label, value, sub }) {
+  return (
+    <div className="bg-slate-800 rounded-lg px-2 py-2 text-center">
+      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{label}</p>
+      <p className="text-lg font-bold text-slate-100 tabular-nums">{value}</p>
+      {sub && <p className="text-[10px] text-slate-500">{sub}</p>}
+    </div>
+  );
+}
+
+function SetScoreChart({ setData, setLabel, teamName, opponentName, ourLogo = null, oppLogo = null, maxScore = 0, flow = null }) {
   const yMax = Math.max(25, maxScore + 2);
   const yTicks = [];
   for (let t = 5; t <= yMax; t += 5) yTicks.push(t);
@@ -323,16 +356,18 @@ function SetScoreChart({ setData, setLabel, teamName, opponentName, maxScore = 0
           <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
           <XAxis dataKey="x" hide />
           <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} domain={[0, yMax]} ticks={yTicks} interval={0} allowDecimals={false} />
-          <Tooltip
-            contentStyle={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8 }}
-            labelStyle={{ color: '#cbd5e1' }}
-            formatter={(val, name) => [val, name === 'us' ? (teamName || 'Us') : (opponentName || 'Opp')]}
-            labelFormatter={() => ''}
-          />
+          <Tooltip content={<ScoreTip teamName={teamName} opponentName={opponentName} ourLogo={ourLogo} oppLogo={oppLogo} />} />
           <Line type="monotone" dataKey="us"  stroke="#e8530b" strokeWidth={2} dot={false} name="us" />
           <Line type="monotone" dataKey="opp" stroke="#94a3b8" strokeWidth={2} dot={false} name="opp" />
         </LineChart>
       </ResponsiveContainer>
+      {flow && (
+        <p className="text-[11px] text-slate-500 mt-0.5">
+          {plural(flow.leadChanges, 'lead change')} · {plural(flow.ties, 'tie')}
+          {flow.maxLead > 0 && ` · led by ${flow.maxLead}`}
+          {flow.maxDeficit > 0 && ` · trailed by ${flow.maxDeficit}`}
+        </p>
+      )}
     </div>
   );
 }
@@ -357,10 +392,15 @@ function ScoreTimeline({ rawRallies, sets, teamName, opponentName, ourLogo = nul
           pts.push({ x: pts.length, us, opp });
         }
         const maxScore = Math.max(...pts.map(d => Math.max(d.us, d.opp)), 1);
-        return { set, pts, maxScore };
+        return { set, pts, maxScore, flow: setScoreFlow(pts) };
       })
       .filter(Boolean);
   }, [rawRallies, sets]);
+
+  const totals = useMemo(
+    () => matchScoreFlow(setCharts.map(c => ({ setNumber: c.set.set_number, flow: c.flow }))),
+    [setCharts],
+  );
 
   if (!setCharts.length) return <p className="text-slate-500 text-sm text-center py-4">No rally data yet.</p>;
 
@@ -379,16 +419,25 @@ function ScoreTimeline({ rawRallies, sets, teamName, opponentName, ourLogo = nul
           {opponentName || 'Opp'}
         </span>
       </div>
-      {setCharts.map(({ set, pts, maxScore }) => (
+      {setCharts.map(({ set, pts, maxScore, flow }) => (
         <SetScoreChart
           key={set.id}
           setData={pts}
           setLabel={`Set ${set.set_number}`}
           teamName={teamName}
           opponentName={opponentName}
+          ourLogo={ourLogo}
+          oppLogo={oppLogo}
           maxScore={maxScore}
+          flow={flow}
         />
       ))}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+        <FlowBox label="Lead Changes" value={totals.leadChanges} />
+        <FlowBox label="Ties" value={totals.ties} />
+        <FlowBox label="Biggest Lead" value={totals.maxLead > 0 ? `+${totals.maxLead}` : '—'} sub={totals.maxLeadSet ? `Set ${totals.maxLeadSet}` : null} />
+        <FlowBox label="Biggest Deficit" value={totals.maxDeficit > 0 ? `−${totals.maxDeficit}` : '—'} sub={totals.maxDeficitSet ? `Set ${totals.maxDeficitSet}` : null} />
+      </div>
     </div>
   );
 }
