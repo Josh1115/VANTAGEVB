@@ -83,7 +83,8 @@ export function SeasonDetailPage() {
     const playerNames   = Object.fromEntries(players.map((p) => [p.id, p.name]));
     const playerJerseys = Object.fromEntries(players.map((p) => [p.id, p.jersey_number ?? '']));
 
-    return { season, team, matches, playerNames, playerJerseys };
+    const org = team?.org_id ? await db.organizations.get(team.org_id) : null;
+    return { season, team, matches, playerNames, playerJerseys, orgLogo: org?.logo_data_url || null };
   }, [id]);
 
 
@@ -201,7 +202,7 @@ export function SeasonDetailPage() {
       </button>
     </div>
   );
-  const { season, team, matches, playerNames, playerJerseys } = data;
+  const { season, team, matches, playerNames, playerJerseys, orgLogo } = data;
 
 
   async function handleMaxPreps(e, matchId) {
@@ -474,7 +475,7 @@ export function SeasonDetailPage() {
               {seasonStats.contacts.some((c) => c.action === 'attack' && c.from_x != null) && (
                 <div data-tip="season-shot-chart" className="bg-slate-900/60 border border-slate-700/60 rounded-xl p-3">
                   <p className="text-xs font-black uppercase tracking-wider text-white text-center mb-2">Shot Chart</p>
-                  <ShotChartPanel contacts={seasonStats.contacts} playerNames={seasonStats.shotNames} />
+                  <ShotChartPanel contacts={seasonStats.contacts} playerNames={seasonStats.shotNames} usLogo={orgLogo} />
                 </div>
               )}
 

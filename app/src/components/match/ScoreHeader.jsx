@@ -1,3 +1,4 @@
+import { TeamLogo } from '../shared/TeamLogo';
 import { memo, useEffect, useRef, useState } from 'react';
 import { useMatchStore } from '../../store/matchStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -84,7 +85,7 @@ function WinProbBadge({ matchWinProb }) {
   );
 }
 
-function RunStrip({ teamStats: t, oppStats: o, currentRun, teamName, opponentName, matchWinProb, showWinProb }) {
+function RunStrip({ teamStats: t, oppStats: o, currentRun, teamName, opponentName, matchWinProb, showWinProb, teamLogo = null, opponentLogo = null }) {
   const n    = (v) => v ?? 0;
   const pct  = (v) => v != null ? Math.round(v * 100) + '%' : '—';
   const dec1 = (v) => v != null ? v.toFixed(1) : '—';
@@ -152,7 +153,13 @@ function RunStrip({ teamStats: t, oppStats: o, currentRun, teamName, opponentNam
             }}
           >🏐</span>
           <span className={`relative text-[15px] font-bold tracking-wide ${currentRun.side === 'us' ? 'text-orange-400' : 'text-red-400'} ${currentRun.count >= 6 ? 'flame-pulse-intense' : 'flame-pulse'}`}>
-            🔥 {currentRun.side === 'us' ? (teamName || 'HOME') : (opponentName || 'AWAY')} {currentRun.count} RUN
+            🔥 {(() => {
+              // Team logo in place of the name when there is one.
+              const logo = currentRun.side === 'us' ? teamLogo : opponentLogo;
+              return logo
+                ? <TeamLogo src={logo} className="h-[18px] w-auto max-w-[2.5rem] align-[-4px]" />
+                : (currentRun.side === 'us' ? (teamName || 'HOME') : (opponentName || 'AWAY'));
+            })()} {currentRun.count} RUN
           </span>
         </div>
       )}
@@ -605,6 +612,8 @@ export const ScoreHeader = memo(function ScoreHeader({ liberoPlayer, liberoPlaye
         currentRun={currentRun}
         teamName={teamName}
         opponentName={opponentName}
+        teamLogo={teamLogo}
+        opponentLogo={opponentLogo}
         matchWinProb={matchWinProb}
         showWinProb={showWinProb}
       />

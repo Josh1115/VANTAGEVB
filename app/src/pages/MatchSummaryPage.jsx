@@ -1809,7 +1809,7 @@ export function MatchSummaryPage() {
                 {displayStats?.contacts && (
                   <div className="bg-slate-900/60 border border-slate-700/60 rounded-xl p-3">
                     <p className="text-xs font-black uppercase tracking-wider text-white text-center mb-2">Shot Chart</p>
-                    <ShotChartPanel contacts={displayStats.contacts} playerNames={shotPlayerNames} />
+                    <ShotChartPanel contacts={displayStats.contacts} playerNames={shotPlayerNames} usLogo={teamColors?.logoDataUrl ?? null} themLogo={oppLogo ?? null} />
                   </div>
                 )}
 

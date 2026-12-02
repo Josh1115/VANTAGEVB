@@ -956,8 +956,8 @@ export function PlayerStatsPage() {
                   {statTab === 'serving' && (
                     <ServeReticlePlot contacts={stats.contacts.filter((c) => c.player_id === pid)} serveType={serveView} showPlayerPills={false} />
                   )}
-                  {statTab === 'attacking' && <PlayerShotChartBox contacts={stats.contacts} playerId={pid} />}
-                  {statTab === 'setting' && <PlayerShotChartBox contacts={stats.contacts} playerId={pid} mode="setter" title="Kills Off Sets" />}
+                  {statTab === 'attacking' && <PlayerShotChartBox usLogo={school?.logo_data_url || null} contacts={stats.contacts} playerId={pid} />}
+                  {statTab === 'setting' && <PlayerShotChartBox usLogo={school?.logo_data_url || null} contacts={stats.contacts} playerId={pid} mode="setter" title="Kills Off Sets" />}
                 </div>
               )}
             </div>

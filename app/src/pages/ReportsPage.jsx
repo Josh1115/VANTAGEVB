@@ -318,6 +318,12 @@ export function ReportsPage() {
     const org = team ? orgs.find(o => o.id === team.org_id) : (orgs.length === 1 ? orgs[0] : null);
     return org?.name ?? '';
   }, [orgs, teams, selectedTeamId]);
+  const orgLogo = useMemo(() => {
+    if (!orgs?.length) return null;
+    const team = (teams ?? []).find(t => String(t.id) === String(selectedTeamId));
+    const org = team ? orgs.find(o => o.id === team.org_id) : (orgs.length === 1 ? orgs[0] : null);
+    return org?.logo_data_url || null;
+  }, [orgs, teams, selectedTeamId]);
 
   // Auto-select when only one team or season exists and nothing is chosen yet
   useEffect(() => {
@@ -1375,7 +1381,7 @@ export function ReportsPage() {
                     {contacts.length > 0 && (
                       <div className="bg-slate-900/60 border border-slate-700/60 rounded-xl p-3">
                         <p className="text-xs font-black uppercase tracking-wider text-white text-center mb-2">Shot Chart</p>
-                        <ShotChartPanel contacts={contacts} playerNames={shotPlayerNames} />
+                        <ShotChartPanel contacts={contacts} playerNames={shotPlayerNames} usLogo={orgLogo} />
                       </div>
                     )}
                     {(() => {

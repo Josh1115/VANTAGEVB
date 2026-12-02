@@ -666,6 +666,8 @@ export function LiveMatchPage() {
       {menuOpen && (
         <ErrorBoundary fallback={<PopupErrorFallback onClose={() => setMenuOpen(false)} />}>
         <MenuDrawer
+          teamLogo={teamLogo}
+          opponentLogo={opponentLogo}
           onClose={() => setMenuOpen(false)}
           flipLayout={flipLayout}
           onFlipLayout={handleToggleFlip}
@@ -786,6 +788,8 @@ export function LiveMatchPage() {
               key={pendingAttackContact.contactId}
               pending={pendingAttackContact}
               playerLabel={label}
+              usLogo={teamLogo}
+              themLogo={opponentLogo}
               priorShots={shotContacts(committedContacts, { playerId: pid }).filter((c) => c.id !== pendingAttackContact.contactId)}
               // "Place initial contact" hint for the team's first 3 attacks of the match
               showHint={allMatchContacts.filter((c) => c.action === 'attack' && !c.opponent_contact).length <= 3}

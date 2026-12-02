@@ -542,7 +542,7 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
                 <StatTable columns={TAB_COLUMNS['attacking']} rows={playerRows} totalsRow={totalsRow} />
               )}
               {attackView === 'shots' && (
-                <ShotChartPanel contacts={setContacts} playerNames={shotPlayerNames} className="mt-2" />
+                <ShotChartPanel contacts={setContacts} playerNames={shotPlayerNames} className="mt-2" usLogo={matchLogos.ours} themLogo={matchLogos.theirs} />
               )}
               {attackView === 'position' && (
                 <div className="space-y-1">

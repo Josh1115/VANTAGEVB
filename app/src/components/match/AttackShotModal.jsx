@@ -75,7 +75,7 @@ function ErrorOptions({ errType, onType, big = false, compact = false }) {
 // Live pop-up after an attack: tap 1 = where the hitter hit from,
 // tap 2 = where the ball landed (skipped for NET/BLK errors).
 // SKIP before tap 1 saves nothing; SKIP after tap 1 keeps the hit-from spot.
-export function AttackShotModal({ pending, playerLabel, priorShots = [], showHint = false, onConfirm, onDismiss }) {
+export function AttackShotModal({ pending, playerLabel, priorShots = [], showHint = false, onConfirm, onDismiss, usLogo = null, themLogo = null }) {
   const courtRef = useRef(null);
   const [from, setFrom] = useState(null);
   const [flipped, toggleFlip] = useShotFlip();
@@ -245,6 +245,8 @@ export function AttackShotModal({ pending, playerLabel, priorShots = [], showHin
           sideLabelGap={extras ? 1.15 : 1.6}
           sideLabelSize={extras ? 0.5 : undefined}
           shots={priorShots}
+          usLogo={usLogo}
+          themLogo={themLogo}
           showLegend={false}
           flipped={flipped}
           overlay={<>

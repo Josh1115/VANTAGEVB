@@ -1,3 +1,4 @@
+import { TeamLogo } from '../shared/TeamLogo';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Drawer } from '../ui/Drawer';
@@ -95,7 +96,7 @@ const ICONS = {
 export function MenuDrawer({
   onClose, flipLayout = false, onFlipLayout,
   courtViewMode = 'smart', onCourtViewMode,
-  teamName, opponentName, onEndMatch,
+  teamName, opponentName, onEndMatch, teamLogo = null, opponentLogo = null,
 }) {
   // Same setting as Settings → Live Match → Attack Shot Chart; the store reads
   // it at each attack, so turning it off here takes effect on the next attack.
@@ -179,11 +180,14 @@ export function MenuDrawer({
           <div className="flex flex-col gap-4">
             <MenuCard title="Adjust Score">
               {[
-                { label: teamName || 'Home', score: ourScore, side: SIDE.US },
-                { label: opponentName || 'Away', score: oppScore, side: SIDE.THEM },
-              ].map(({ label, score, side }) => (
+                { label: teamName || 'Home', score: ourScore, side: SIDE.US, logo: teamLogo },
+                { label: opponentName || 'Away', score: oppScore, side: SIDE.THEM, logo: opponentLogo },
+              ].map(({ label, score, side, logo }) => (
                 <div key={side} className="flex items-center justify-between px-4 py-2.5">
-                  <span className="text-sm font-semibold text-white truncate max-w-[140px]">{label}</span>
+                  <span className="flex items-center gap-2 min-w-0">
+                    <TeamLogo src={logo} className="h-6 w-auto max-w-[2rem] flex-shrink-0" />
+                    <span className="text-sm font-semibold text-white truncate max-w-[140px]">{label}</span>
+                  </span>
                   <div className="flex items-center gap-2">
                     <ScoreBtn onPress={() => fudgeScore(side, -1)}>−</ScoreBtn>
                     <span className="w-8 text-center text-xl font-black text-white tabular-nums">{score}</span>
