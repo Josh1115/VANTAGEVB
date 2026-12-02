@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
+import { Fragment, useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
 import { TeamLogo } from '../components/shared/TeamLogo';
 import { findMatchOpponent } from '../utils/shrinkLogo';
 import { PlayoffSeed } from '../components/ui/PlayoffSeed';
@@ -9,7 +9,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { MATCH_STATUS } from '../constants';
 import { fmtDate, fmtHitting, fmtPct } from '../stats/formatters';
-import { currentStreak, seasonOpener, sortByDateTime } from '../utils/seasonSummary';
+import { currentStreak, seasonOpener, sortByDateTime, postseasonSide } from '../utils/seasonSummary';
+import { PostseasonDivider } from '../components/shared/PostseasonDivider';
 import { allTimeRank, resolveSeasonFinish, seasonTitles } from '../utils/seasonUtils';
 import { computePlayerStats, computeTeamStats } from '../stats/engine';
 import { deleteMatch, getContactsForMatches } from '../stats/queries';
@@ -1708,7 +1709,9 @@ export function HomePage() {
             />
           )}
 
-          {recentMatches !== undefined && matchView !== 'schedule' && displayMatches.map((match, idx) => (
+          {recentMatches !== undefined && matchView !== 'schedule' && displayMatches.map((match, idx, list) => (
+            <Fragment key={match.id}>
+            {postseasonSide(list, idx) && <PostseasonDivider below={postseasonSide(list, idx) === 'below'} />}
             <SwipeableMatchCard
               key={match.id}
               onDeleteConfirm={() => setConfirmDelete(match)}
@@ -1918,6 +1921,7 @@ export function HomePage() {
                 </div>
               )}
             </SwipeableMatchCard>
+            </Fragment>
           ))}
         </section>
 

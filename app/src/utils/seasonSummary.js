@@ -35,6 +35,14 @@ export const newestFirst = (matches) => [...(matches ?? [])].sort(sortByDateTime
 // In a newest-first list, true on the first regular-season card that follows
 // a postseason card — that's where the POSTSEASON divider goes.
 export const isPlayoffMatch = (m) => m?.match_type === 'ihsa-playoffs';
+// Either order: 'above' / 'below' (where the postseason games are) when the
+// line goes right before list[i] — the first switch between regular season and
+// postseason — else null.
+export function postseasonSide(list, i) {
+  const l = list ?? [];
+  if (i <= 0 || i !== l.findIndex((m, j) => j > 0 && isPlayoffMatch(l[j - 1]) !== isPlayoffMatch(m))) return null;
+  return isPlayoffMatch(l[i - 1]) ? 'above' : 'below';
+}
 export function isPostseasonBoundary(list, i) {
   return i > 0 && i === (list ?? []).findIndex((m, j) => j > 0 && isPlayoffMatch(list[j - 1]) && !isPlayoffMatch(m));
 }
