@@ -344,6 +344,12 @@ export async function saveToCloud(supabase, session, { expectCreatedAt } = {}) {
   if (!user) throw new Error('Not signed in');
   const payload = await collectBackupData();
   const row = { user_id: user.id, label: 'manual', payload, created_at: new Date().toISOString() };
+  const saved = await writeCloudRow(supabase, user, row, expectCreatedAt);
+  if (saved) await rememberUpload(user.id, row.created_at, payload);
+  return saved;
+}
+
+async function writeCloudRow(supabase, user, row, expectCreatedAt) {
   if (expectCreatedAt === undefined) {
     const { error } = await supabase.from('backups').upsert(row, { onConflict: 'user_id' });
     if (error) throw error;
@@ -364,6 +370,60 @@ export async function saveToCloud(supabase, session, { expectCreatedAt } = {}) {
   if (error) throw error;
   return Array.isArray(data) && data.length > 0;
 }
+
+// ── "Nothing changed" shortcut ────────────────────────────────────────────────
+// After each successful upload, remember a fingerprint (SHA-256) of exactly
+// what was uploaded plus the cloud row's timestamp. On the next sync, if the
+// cloud row still has that timestamp (no other device uploaded) and local data
+// still has that fingerprint, the merge + upload would change nothing — skip
+// them. Re-syncing a few minutes apart used to re-upload the whole database
+// each time, which made the server time out.
+const SYNC_FP_PREFIX = 'vbstat_sync_fp_';
+// Settings that change on their own (not coach data) — ignored by the fingerprint.
+const FP_IGNORED_SETTINGS = [STORAGE_KEYS.LAST_CLOUD_SYNC, STORAGE_KEYS.PROFILE_CACHE];
+
+async function fingerprint(payload) {
+  const { exportedAt: _skip, settings = {}, ...rest } = payload;
+  const kept = { ...settings };
+  for (const k of FP_IGNORED_SETTINGS) delete kept[k];
+  const bytes = new TextEncoder().encode(JSON.stringify({ ...rest, settings: kept }));
+  const hash = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Supabase returns timestamps as "+00:00" while we write "Z" — compare as times.
+const sameTime = (a, b) => a != null && b != null && Date.parse(a) === Date.parse(b);
+
+async function rememberUpload(userId, createdAt, payload) {
+  try {
+    localStorage.setItem(SYNC_FP_PREFIX + userId, JSON.stringify({ createdAt, fp: await fingerprint(payload) }));
+  } catch { /* shortcut is optional — a full sync still works without it */ }
+}
+
+// True when neither the cloud nor this device changed since our last upload.
+async function nothingChangedSinceLastSync(supabase, userId) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SYNC_FP_PREFIX + userId) || 'null');
+    if (!saved?.fp) return false;
+    const { data, error } = await supabase.from('backups').select('created_at').eq('user_id', userId).maybeSingle();
+    if (error || !sameTime(data?.created_at, saved.createdAt)) return false;
+    return (await fingerprint(await collectBackupData())) === saved.fp;
+  } catch {
+    return false; // when unsure, do the full sync
+  }
+}
+
+// ── Timeout retry ─────────────────────────────────────────────────────────────
+// A server timeout cancels the request, so retrying after a short wait is safe
+// (the optimistic lock still protects other devices' uploads).
+export const SYNC_TIMEOUT_RETRY_MS = [3000, 6000];
+function isTimeoutError(e) {
+  const msg = String(e?.message ?? '').toLowerCase();
+  const status = Number(e?.status ?? e?.statusCode ?? 0);
+  return e?.code === '57014' || status === 504 || status === 408
+    || msg.includes('timeout') || msg.includes('timed out') || msg.includes('statement canceled');
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export const SYNC_RACE_MESSAGE = 'Another device was syncing at the same time. Nothing was lost — tap Sync again.';
 const SYNC_ATTEMPTS = 3;
@@ -426,6 +486,9 @@ export async function syncWithCloud(supabase, session, { teamsAllowed = Infinity
     return;
   }
 
+  // Nothing new on either side since the last sync → already in sync.
+  if (await nothingChangedSinceLastSync(supabase, user.id)) return;
+
   // Undo point: a local copy before the cloud merge changes anything here
   // (Settings → Auto-Saves → BEFORE SYNC).
   await safetySnapshot('before_sync');
@@ -433,11 +496,23 @@ export async function syncWithCloud(supabase, session, { teamsAllowed = Infinity
   // Pull → merge → upload, but the upload only lands if no other device
   // uploaded in between (otherwise it would erase that device's new data).
   // Lost the race → pull again and merge their changes in, up to 3 tries.
-  for (let attempt = 0; attempt < SYNC_ATTEMPTS; attempt++) {
-    const saved = await syncOnce(supabase, session, user, { matchLimit, isMaster });
+  // Server timed out → wait a few seconds and try again (up to 2 more times).
+  let races = 0;
+  let timeouts = 0;
+  for (;;) {
+    let saved;
+    try {
+      saved = await syncOnce(supabase, session, user, { matchLimit, isMaster });
+    } catch (e) {
+      if (isTimeoutError(e) && timeouts < SYNC_TIMEOUT_RETRY_MS.length) {
+        await wait(SYNC_TIMEOUT_RETRY_MS[timeouts++]);
+        continue;
+      }
+      throw e;
+    }
     if (saved) return;
+    if (++races >= SYNC_ATTEMPTS) throw new Error(SYNC_RACE_MESSAGE);
   }
-  throw new Error(SYNC_RACE_MESSAGE);
 }
 
 async function syncOnce(supabase, session, user, { matchLimit, isMaster }) {
