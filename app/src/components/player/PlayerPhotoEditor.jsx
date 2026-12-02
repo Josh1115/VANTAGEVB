@@ -34,6 +34,30 @@ export function PlayerAvatar({ player, initials, onEdit }) {
   );
 }
 
+// Roster card circle: the player's photo, or an empty circle with a small
+// camera badge that opens the photo editor (no photo yet → tap to add one).
+export function RosterAvatar({ player, onAddPhoto }) {
+  if (player?.photo_data) {
+    return (
+      <div className="w-[53px] h-[53px] -my-[4.5px] rounded-full bg-slate-700 overflow-hidden shrink-0">
+        <img src={player.photo_data} alt="" className="w-full h-full object-cover" />
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={(e) => { e.stopPropagation(); onAddPhoto?.(player); }}
+      aria-label={`Add photo for ${player?.name ?? 'player'}`}
+      className="relative w-[53px] h-[53px] -my-[4.5px] rounded-full bg-slate-700 shrink-0 hover:brightness-110 active:scale-95 transition"
+    >
+      <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-primary text-white border-2 border-surface flex items-center justify-center shadow">
+        <CameraIcon className="w-2.5 h-2.5" />
+      </span>
+    </button>
+  );
+}
+
 // Step 1: bottom sheet (Take photo / Choose from library / Remove / Cancel).
 // Step 2: full-screen round crop — drag to move, pinch or slider to zoom.
 // Portaled to <body> so position:fixed is never trapped by the page's

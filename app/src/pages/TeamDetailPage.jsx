@@ -28,6 +28,7 @@ import { SeasonScheduleTab } from '../components/team/SeasonScheduleTab';
 import { groupRoster } from '../utils/rosterGroups';
 import { CourtRoster } from '../components/team/CourtRoster';
 import { TeamPhoto } from '../components/team/TeamPhoto';
+import { RosterAvatar, PlayerPhotoEditor } from '../components/player/PlayerPhotoEditor';
 import { useAuth } from '../contexts/AuthContext';
 
 const POS_COLOR = { S: 'blue', OH: 'orange', OPP: 'orange', MB: 'green', L: 'gray', DS: 'gray', RS: 'orange' };
@@ -143,6 +144,7 @@ function RosterGroupHeader({ label, count }) {
 
 export function TeamDetailPage() {
   const { session: authSession } = useAuth() ?? {};
+  const [photoPlayer, setPhotoPlayer] = useState(null);   // roster card → add photo
   const { teamId } = useParams();
   const navigate = useNavigate();
   const id = Number(teamId);
@@ -473,9 +475,8 @@ export function TeamDetailPage() {
                         className="group bg-surface rounded-xl px-4 py-3 flex items-center gap-3 cursor-pointer active:brightness-110"
                         onClick={() => navigate(`/teams/${teamId}/players/${player.id}`)}
                       >
-                        <div className="w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center font-mono font-bold text-primary shrink-0">
-                          #{player.jersey_number}
-                        </div>
+                        <RosterAvatar player={player} onAddPhoto={setPhotoPlayer} />
+                        <span className="w-9 ml-1.5 font-mono font-bold text-primary shrink-0">#{player.jersey_number}</span>
                         <div className="flex-1 min-w-0">
                           <div className="font-semibold truncate">
                             {player.name}
@@ -551,9 +552,8 @@ export function TeamDetailPage() {
                     className="bg-surface rounded-xl px-4 py-3 flex items-center gap-3 cursor-pointer active:brightness-110"
                     onClick={() => navigate(`/teams/${teamId}/players/${player.id}`)}
                   >
-                    <div className="w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center font-mono font-bold text-primary shrink-0">
-                      #{player.jersey_number}
-                    </div>
+                    <RosterAvatar player={player} onAddPhoto={setPhotoPlayer} />
+                    <span className="w-9 ml-1.5 font-mono font-bold text-primary shrink-0">#{player.jersey_number}</span>
                     <div className="flex-1 min-w-0">
                       <div className="font-semibold truncate">
                         {player.name}
@@ -1038,6 +1038,10 @@ export function TeamDetailPage() {
 
       {showImportModal && (
         <RosterImportModal teamId={id} onClose={() => setShowImportModal(false)} />
+      )}
+
+      {photoPlayer && (
+        <PlayerPhotoEditor player={photoPlayer} user={authSession?.user} onClose={() => setPhotoPlayer(null)} />
       )}
 
       {(showPlayerModal || editPlayer) && (
