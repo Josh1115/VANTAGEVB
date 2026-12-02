@@ -479,12 +479,14 @@ export function SeasonScheduleTab({ seasonId }) {
                             className="w-full flex items-center justify-between text-sm px-2 py-1.5 rounded-lg bg-slate-800/50 hover:bg-slate-700/50 transition-colors disabled:cursor-default disabled:hover:bg-slate-800/50"
                           >
                             <div className="flex items-center gap-2 min-w-0">
-                              {m.status === MATCH_STATUS.COMPLETE && (
-                                <span className={`text-[10px] font-black px-1.5 py-0.5 rounded shrink-0 ${won ? 'bg-emerald-900/60 text-emerald-400' : lost ? 'bg-red-900/60 text-red-400' : 'bg-slate-700 text-slate-400'}`}>
+                              {m.status === MATCH_STATUS.COMPLETE ? (
+                                <span className={`text-[10px] font-black w-5 text-center py-0.5 rounded shrink-0 ${won ? 'bg-emerald-900/60 text-emerald-400' : lost ? 'bg-red-900/60 text-red-400' : 'bg-slate-700 text-slate-400'}`}>
                                   {won ? 'W' : 'L'}
                                 </span>
+                              ) : (
+                                <span aria-hidden className="w-5 shrink-0" />
                               )}
-                              <TeamLogo src={m.opp_logo} className="h-5 w-auto max-w-[1.75rem] shrink-0" />
+                              <TeamLogo src={m.opp_logo} className="h-5 w-7 !object-center shrink-0" keepSpace />
                               <span className="text-slate-200 truncate">{m.opponent_name}</span>
                               {m.tournament_round && (
                                 <span className="text-[10px] text-slate-500 capitalize shrink-0">{m.tournament_round}</span>
@@ -544,7 +546,7 @@ export function SeasonScheduleTab({ seasonId }) {
                     <div className="w-full bg-surface rounded-xl px-4 py-3 flex items-center justify-between">
                       <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
                         {/* Logo spans both rows; details line sits right under the name */}
-                        <TeamLogo src={match.opp_logo} className="h-9 w-auto max-w-[2.25rem] sm:h-11 sm:max-w-[3rem] shrink-0" />
+                        <TeamLogo src={match.opp_logo} className="h-9 w-9 sm:h-11 sm:w-12 !object-center shrink-0" keepSpace />
                         <div className="min-w-0">
                         <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                           <span>

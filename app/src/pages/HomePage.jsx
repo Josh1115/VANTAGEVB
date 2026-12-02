@@ -258,7 +258,7 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
                 <div className="w-full bg-surface rounded-xl px-4 py-3 flex items-center justify-between border-l-4 border-transparent">
                   <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
                     {/* Logo spans both rows; details line sits right under the name */}
-                    <TeamLogo src={match.opp_logo} className="h-9 w-auto max-w-[2.25rem] sm:h-11 sm:max-w-[3rem] shrink-0" />
+                    <TeamLogo src={match.opp_logo} className="h-9 w-9 sm:h-11 sm:w-12 !object-center shrink-0" keepSpace />
                     <div className="min-w-0">
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
@@ -337,7 +337,7 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
                 >
                   <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
                     {/* Logo spans both rows; details line sits right under the name */}
-                    <TeamLogo src={match.opp_logo} className="h-9 w-auto max-w-[2.25rem] sm:h-11 sm:max-w-[3rem] shrink-0" />
+                    <TeamLogo src={match.opp_logo} className="h-9 w-9 sm:h-11 sm:w-12 !object-center shrink-0" keepSpace />
                     <div className="min-w-0">
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
@@ -1069,7 +1069,7 @@ export function HomePage() {
             style={{ animationDelay: '0ms' }}
           >
             {seasonRecord?.logoUrl
-              ? <img src={seasonRecord.logoUrl} alt="" className="h-12 w-12 object-contain shrink-0" />
+              ? <TeamLogo src={seasonRecord.logoUrl} className="h-[3.3rem] w-[3.3rem] !object-center shrink-0" />
               : <span className="text-5xl inline-block vb-ball-spin">🏐</span>}
             <div>
               {gameDayMatch ? (
@@ -1718,7 +1718,7 @@ export function HomePage() {
                 <div className="w-full bg-surface rounded-xl px-4 py-3 flex items-center justify-between border-l-4 border-transparent">
                   <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
                     {/* Logo spans both rows; details line sits right under the name */}
-                    <TeamLogo src={match.opp_logo} className="h-9 w-auto max-w-[2.25rem] sm:h-11 sm:max-w-[3rem] shrink-0" />
+                    <TeamLogo src={match.opp_logo} className="h-9 w-9 sm:h-11 sm:w-12 !object-center shrink-0" keepSpace />
                     <div className="min-w-0">
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
@@ -1811,7 +1811,7 @@ export function HomePage() {
                 >
                   <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
                     {/* Logo spans both rows; details line sits right under the name */}
-                    <TeamLogo src={match.opp_logo} className="h-9 w-auto max-w-[2.25rem] sm:h-11 sm:max-w-[3rem] shrink-0" />
+                    <TeamLogo src={match.opp_logo} className="h-9 w-9 sm:h-11 sm:w-12 !object-center shrink-0" keepSpace />
                     <div className="min-w-0">
                     <div className="font-semibold flex items-center gap-1.5 flex-wrap">
                       <span>
