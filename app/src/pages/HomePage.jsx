@@ -18,6 +18,7 @@ import { useUiStore, selectShowToast } from '../store/uiStore';
 import { useAuth } from '../contexts/AuthContext';
 import { usePlan } from '../hooks/usePlan';
 import { renewalReminderDays } from '../utils/planLimits';
+import { useTrialStats, trialStatsSentence } from '../hooks/useTrialStats';
 import { useStorageEstimate } from '../hooks/useStorageEstimate';
 import { syncWithCloud, SYNC_STEP_LABELS } from '../stats/backup';
 import { friendlySyncError } from '../utils/syncErrorMessage';
@@ -488,7 +489,8 @@ export function HomePage() {
   const [confirmLogout, setConfirmLogout] = useState(false);
   const showToast = useUiStore(selectShowToast);
   const { session, profile, refreshProfile } = useAuth();
-  const { teamsAllowed, matchLimit, isMaster, isActive, tier, expiresAt, daysUntilExpiry } = usePlan();
+  const { plan, teamsAllowed, matchLimit, isMaster, isActive, tier, expiresAt, daysUntilExpiry } = usePlan();
+  const trialStats = useTrialStats(plan === 'trial');
   // Start New Season wizard (gender → level → end old season → returning players).
   const [showNewSeason, setShowNewSeason] = useState(false);
   const renewalDays = renewalReminderDays(tier, daysUntilExpiry);
@@ -1560,6 +1562,29 @@ export function HomePage() {
         </div>
 
         <NetDivider />
+
+        {/* ── Trial progress: matches used + what they've built so far ── */}
+        {trialStats && (
+          <div className="mx-4 mb-6 rounded-xl border border-orange-700/50 bg-orange-950/30 px-4 py-3">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-orange-300">Free Trial</p>
+              <p className="text-xs text-slate-300 tabular-nums">
+                <span className="font-black text-white">{trialStats.used}</span> of {trialStats.limit} matches used
+              </p>
+            </div>
+            <div className="mt-2 h-2 rounded-full bg-slate-700 overflow-hidden">
+              <div className="h-full bg-primary rounded-full" style={{ width: `${(trialStats.used / trialStats.limit) * 100}%` }} />
+            </div>
+            {trialStatsSentence(trialStats) && (
+              <p className="mt-2 text-sm text-slate-300">
+                So far you&apos;ve built <span className="font-semibold text-white">{trialStatsSentence(trialStats)}</span>.
+              </p>
+            )}
+            <button onClick={() => navigate('/upgrade')} className="text-sm font-bold text-primary hover:text-orange-300 mt-1">
+              Keep it all — see plans →
+            </button>
+          </div>
+        )}
 
         {/* ── Recent matches ── */}
         <section className="relative">

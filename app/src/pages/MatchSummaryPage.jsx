@@ -40,6 +40,8 @@ import { ReviseSetModal } from '../components/match/ReviseSetModal';
 import { BoxScoreEntryModal } from '../components/match/BoxScoreEntryModal';
 import { VideoCorrectionsModal } from '../components/match/VideoCorrectionsModal';
 import { Modal } from '../components/ui/Modal';
+import { TrialUnlockedModal } from '../components/match/TrialUnlockedModal';
+import { usePlan } from '../hooks/usePlan';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { getMaxPrepsTeamId, maxPrepsProblems } from '../utils/maxPreps';
 import { FORMAT, MATCH_STATUS, ORG_COLOR_HEX } from '../constants';
@@ -794,6 +796,11 @@ export function MatchSummaryPage() {
 
   // Match + sets from Dexie (live)
   const match = useLiveQuery(() => db.matches.get(id), [id]);
+  const { plan } = usePlan();
+  const trialSeason = useLiveQuery(
+    () => (plan === 'trial' && match?.season_id ? db.seasons.get(match.season_id) : null),
+    [plan, match?.season_id],
+  );
   const ourSeed = useOurSeed(match?.season_id);
   const sets   = useLiveQuery(() => db.sets.where('match_id').equals(id).sortBy('set_number'), [id]);
   const correctionContacts = useLiveQuery(
@@ -1461,6 +1468,11 @@ export function MatchSummaryPage() {
 
   return (
     <div>
+      <TrialUnlockedModal
+        show={plan === 'trial' && match?.status === 'complete'}
+        teamId={trialSeason?.team_id}
+        seasonId={match?.season_id}
+      />
       <PageHeader
         title={match?.opponent_name
           ? `Match Summary ${match.location === 'away' ? '@' : 'vs.'} ${match.opponent_name}`

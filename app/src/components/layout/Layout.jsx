@@ -6,6 +6,7 @@ import { TipsPopup } from './TipsPopup';
 import { useUiStore, selectToast, selectUpgradeNudge, selectCloseUpgradeNudge } from '../../store/uiStore';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
+import { useTrialStats, trialStatsSentence } from '../../hooks/useTrialStats';
 import { Confetti } from '../ui/Confetti';
 import { autoSaveBackup } from '../../stats/backup';
 import { useInstallPrompt } from '../../hooks/useInstallPrompt';
@@ -170,6 +171,7 @@ function UpgradeNudgeModal() {
   const nudge = useUiStore(selectUpgradeNudge);
   const close = useUiStore(selectCloseUpgradeNudge);
   const navigate = useNavigate();
+  const built = trialStatsSentence(useTrialStats(!!nudge));
   if (!nudge) return null;
   const atLimit = nudge.used >= nudge.limit;
   return (
@@ -185,8 +187,19 @@ function UpgradeNudgeModal() {
     >
       <p className="text-sm text-slate-300">
         {atLimit
-          ? `You've used all ${nudge.limit} of your trial matches. Upgrade to a full season plan to keep recording matches.`
-          : `You've used ${nudge.used} of your ${nudge.limit} trial matches — just one left. Upgrade now to keep going without interruption.`}
+          ? `You've used all ${nudge.limit} of your trial matches.`
+          : `You've used ${nudge.used} of your ${nudge.limit} trial matches — just one left.`}
+      </p>
+      {built && (
+        <div className="mt-3 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">What you&apos;ve built</p>
+          <p className="text-sm text-white font-semibold">{built}</p>
+        </div>
+      )}
+      <p className="text-sm text-slate-300 mt-3">
+        {atLimit
+          ? 'Upgrade to keep recording matches. Everything above stays — your stats, player profiles and charts carry right into your season plan.'
+          : 'Upgrade now to keep going without interruption. Everything you\'ve built carries right into your season plan.'}
       </p>
     </Modal>
   );
