@@ -79,6 +79,8 @@ export function LiveMatchPage() {
   const [teamLogo,            setTeamLogo]            = useState(null);
   const [opponentLogo,        setOpponentLogo]        = useState(null);
   const [opponentName,        setOpponentName]        = useState('');
+  // Full (not abbreviated) names — the menu drawer's Adjust Score shows these.
+  const [fullNames,           setFullNames]           = useState({ team: '', opp: '' });
   const [aceZoneHints,        setAceZoneHints]        = useState({}); // { [playerId]: { [zone]: count } }
   const [seasonRotation,      setSeasonRotation]      = useState(null);
   const [seasonId,            setSeasonId]            = useState(null);
@@ -371,6 +373,8 @@ export function LiveMatchPage() {
       const oppRec = await findMatchOpponent(db, match, resolvedOpponentName).catch(() => null);
       setOpponentLogo(oppRec?.logo_data_url ?? null);
       setOpponentName(oppDisplayName);
+      // School name (not team name), both in all caps.
+      setFullNames({ team: (org?.name || team?.name || '').toUpperCase(), opp: resolvedOpponentName.toUpperCase() });
       setMatch(matchId, currentSet.id, season?.team_id ?? null, match.format ?? null, match.last_set_score ?? 15);
 
       // Rebuild live state (score, set number, sets won, serve side, rotation,
@@ -675,6 +679,8 @@ export function LiveMatchPage() {
           onCourtViewMode={handleCourtViewMode}
           teamName={teamName}
           opponentName={opponentName}
+          teamFullName={fullNames.team}
+          opponentFullName={fullNames.opp}
           onEndMatch={async (winner) => {
             await endMatch(winner);
             autoSaveBackup('match_end', { session, teamsAllowed, matchLimit, isMaster }).catch(() => {});

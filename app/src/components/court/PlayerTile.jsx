@@ -3,12 +3,17 @@ import { createPortal } from 'react-dom';
 import { useMatchStore } from '../../store/matchStore';
 import { useUiStore } from '../../store/uiStore';
 import { useShallow } from 'zustand/react/shallow';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../../db/schema';
 import { ACTION, RESULT, SERVE_TYPE, SIDE, POSITION_KEYS } from '../../constants';
 import { usePlayerNameFormat } from '../../hooks/useSettingsStorage';
 import { fmtPlayerName } from '../../stats/formatters';
 import { playSound } from '../../utils/sound';
 
 // ── Module-level style constants — defined once, never re-created on render ──
+// On-court photo circle in the name bar — fills nearly the bar's full height
+// (bar height itself is unchanged).
+const PHOTO_CIRCLE_STYLE = { height: '88%', aspectRatio: '1 / 1' };
 const JERSEY_SVG_STYLE = { width: '121%', height: '3.025vmin', top: '50%', left: '-10.5%', transform: 'translateY(-50%)' };
 const NAME_STYLE       = { fontSize: '3.15vmin', letterSpacing: '0.06em', fontFamily: 'ui-rounded, system-ui, sans-serif' };
 const BADGE_POS_STYLE  = { bottom: '36%', left: '50%' };
@@ -105,6 +110,11 @@ export const PlayerTile = memo(function PlayerTile({ slot, position, isServer, h
   })));
 
   const showToast    = useUiStore((s) => s.showToast);
+  // Player photo for the name bar (on-court tiles only; libero too while subbed in).
+  const photo = useLiveQuery(
+    () => (slot?.playerId ? db.players.get(slot.playerId).then((p) => p?.photo_data ?? null) : null),
+    [slot?.playerId]
+  );
 
   const isLibero     = slot?.playerId && slot.playerId === liberoId;
   const jerseyColor  = isLibero ? liberoJerseyColor : teamJerseyColor;
@@ -327,7 +337,7 @@ export const PlayerTile = memo(function PlayerTile({ slot, position, isServer, h
       >
 
         {/* ── Left: jersey icon ── */}
-        <div className="absolute left-2 flex items-center gap-1">
+        <div className="absolute left-2 inset-y-0 flex items-center gap-1">
           <span className="text-[1.4875vmin] font-bold uppercase whitespace-nowrap leading-none text-slate-200">
             <span className="relative inline-flex items-center px-3">
               <svg
@@ -348,6 +358,11 @@ export const PlayerTile = memo(function PlayerTile({ slot, position, isServer, h
               <span ref={jerseyRef} className="relative" style={{ fontSize: '1.125em', color: numberColor }}>{slot.jersey}</span>
             </span>
           </span>
+          {photo && (
+            <span className="rounded-full bg-slate-600 overflow-hidden shrink-0 ml-1" style={PHOTO_CIRCLE_STYLE}>
+              <img src={photo} alt="" className="w-full h-full object-cover" />
+            </span>
+          )}
         </div>
 
         {/* ── Center: player name ── */}

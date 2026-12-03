@@ -9,6 +9,16 @@ const POSITION_OPTIONS = ['OH', 'OPP', 'MB', 'S', 'L', 'DS', 'RS'];
 
 // ─── Shared sub-components ────────────────────────────────────────────────────
 
+// Small round player photo for a sub tile; nothing shown if no photo uploaded.
+function SubAvatar({ photo }) {
+  if (!photo) return null;
+  return (
+    <span className="w-[38px] h-[38px] rounded-full bg-slate-600 overflow-hidden shrink-0">
+      <img src={photo} alt="" className="w-full h-full object-cover" />
+    </span>
+  );
+}
+
 function SectionLabel({ children, color = 'blue' }) {
   const bar = color === 'amber' ? 'bg-amber-500' : 'bg-blue-500';
   const text = color === 'amber' ? 'text-amber-400' : 'text-blue-400';
@@ -21,7 +31,7 @@ function SectionLabel({ children, color = 'blue' }) {
 }
 
 // Court tile grid — picks from `slots`, highlights selected, excludes locked ids
-function PlayerOutGrid({ slots, selected, onSelect, lockedIds = [], exhaustedIds = [], liberoId, editingPosFor, onEditPos, setPositionLabel, suggestedId, color = 'blue' }) {
+function PlayerOutGrid({ slots, selected, onSelect, lockedIds = [], exhaustedIds = [], liberoId, editingPosFor, onEditPos, setPositionLabel, suggestedId, photoById, color = 'blue' }) {
   const selBg    = color === 'amber' ? 'bg-amber-500 border-amber-500'       : 'bg-primary border-primary';
   const selText  = color === 'amber' ? 'text-black'                          : 'text-white';
   const selSub   = color === 'amber' ? 'text-amber-900'                      : 'text-blue-200';
@@ -36,7 +46,7 @@ function PlayerOutGrid({ slots, selected, onSelect, lockedIds = [], exhaustedIds
         const editingPos  = editingPosFor === sl.playerId;
         const isSuggested = suggestedId === sl.playerId && !sel && !disabled;
         return (
-          <div key={sl.playerId} className={`rounded border transition-colors
+          <div key={sl.playerId} className={`relative rounded border transition-colors
             ${editingPos
               ? 'col-span-3 bg-slate-800 border-amber-500/60'
               : sel
@@ -52,9 +62,11 @@ function PlayerOutGrid({ slots, selected, onSelect, lockedIds = [], exhaustedIds
               <button
                 onPointerDown={(e) => { e.preventDefault(); if (!disabled) onSelect(sl.playerId); }}
                 disabled={disabled}
-                className={`flex-1 px-2 py-1.5 text-xs font-bold text-left
+                className={`flex-1 min-w-0 px-2 py-1.5 text-xs font-bold text-left flex items-center gap-2.5
                   ${disabled ? 'text-slate-600 cursor-not-allowed' : sel ? selText : isSuggested ? 'text-emerald-100' : 'text-slate-200'}`}
               >
+                <SubAvatar photo={photoById?.get(sl.playerId)} />
+                <span className="block min-w-0">
                 <span className={`block text-[1.3vmin] ${sel ? selSub : isSuggested ? 'text-emerald-300' : 'text-slate-400'}`}>
                   S{sl.position}{sl.positionLabel && !editingPos && ` · ${sl.positionLabel}`}
                 </span>
@@ -62,11 +74,12 @@ function PlayerOutGrid({ slots, selected, onSelect, lockedIds = [], exhaustedIds
                 {isSuggested && <span className="block text-[10px] text-emerald-300 font-semibold mt-0.5">↩ Return sub</span>}
                 {isLocked && <span className="block text-[10px] text-slate-500 mt-0.5">In use</span>}
                 {isExhausted && !isLocked && <span className="block text-[10px] text-red-500 font-semibold mt-0.5">Sub used</span>}
+                </span>
               </button>
               {onEditPos && (
                 <button
                   onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); onEditPos(editingPos ? null : sl.playerId); }}
-                  className="px-1.5 py-1.5 text-slate-500 hover:text-amber-400 transition-colors shrink-0"
+                  className="absolute top-0 right-0 px-1.5 py-0.5 text-[11px] leading-none text-slate-500 hover:text-amber-400 transition-colors"
                   title="Edit position"
                 >✎</button>
               )}
@@ -109,7 +122,7 @@ function PlayerInGrid({ bench, selected, onSelect, disabled: globalDisabled, sug
             key={p.id}
             onPointerDown={(e) => { e.preventDefault(); if (!globalDisabled) onSelect(p.id); }}
             disabled={globalDisabled}
-            className={`px-2 py-1.5 rounded text-xs font-bold border transition-colors text-left relative
+            className={`px-2 py-1.5 rounded text-xs font-bold border transition-colors text-left relative flex items-center gap-2.5
               ${sel
                 ? selBg
                 : isPaired
@@ -119,10 +132,13 @@ function PlayerInGrid({ bench, selected, onSelect, disabled: globalDisabled, sug
                     : 'bg-slate-700 text-slate-200 border-slate-600 hover:bg-slate-600'
               }`}
           >
+            <SubAvatar photo={p.photo_data} />
+            <span className="block min-w-0">
             #{p.jersey_number} {p.name}
             <span className="block text-[1.3vmin] text-slate-400">{p.position}</span>
             {isPaired && <span className="block text-[10px] font-semibold mt-0.5 text-emerald-300">↩ Return sub</span>}
             {isExhausted && !isPaired && <span className="block text-[10px] text-yellow-500/80 font-semibold mt-0.5">Sub used</span>}
+            </span>
           </button>
         );
       })}
@@ -181,6 +197,11 @@ export function SubstitutionModal({ onClose, initialCorrection = false }) {
   const roster = useLiveQuery(
     () => teamId ? db.players.where('team_id').equals(teamId).filter((p) => p.is_active).toArray() : [],
     [teamId]
+  );
+  // Player photos by id, for the on-court tiles (lineup slots don't carry photos).
+  const photoById = useMemo(
+    () => new Map((roster ?? []).filter((p) => p.photo_data).map((p) => [p.id, p.photo_data])),
+    [roster]
   );
 
   // Every real sub made this set, used to pair a player with whoever they swapped
@@ -340,6 +361,7 @@ export function SubstitutionModal({ onClose, initialCorrection = false }) {
             <p className="text-xs text-slate-400 mb-1.5 font-semibold uppercase tracking-wide">Player Out</p>
             <PlayerOutGrid
               slots={lineup}
+              photoById={photoById}
               selected={outPlayerId}
               onSelect={(id) => { setOutPlayerId(id); setError(''); setEditingPosFor(null); }}
               lockedIds={outPlayerId2 ? [outPlayerId2] : []}
@@ -406,6 +428,7 @@ export function SubstitutionModal({ onClose, initialCorrection = false }) {
               <p className="text-xs text-slate-400 mb-1.5 font-semibold uppercase tracking-wide">Player Out</p>
               <PlayerOutGrid
                 slots={lineup}
+                photoById={photoById}
                 selected={outPlayerId2}
                 onSelect={(id) => { setOutPlayerId2(id); setError(''); }}
                 lockedIds={outPlayerId ? [outPlayerId] : []}

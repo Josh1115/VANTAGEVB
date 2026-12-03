@@ -11,6 +11,8 @@ import { getContactsForMatches, getBatchSetsPlayedCount } from '../stats/queries
 import { PageHeader } from '../components/layout/PageHeader';
 import { Spinner } from '../components/ui/Spinner';
 import { EmptyState } from '../components/ui/EmptyState';
+import { TeamLogo } from '../components/shared/TeamLogo';
+import { OppLogo } from '../components/shared/OppLogo';
 import { fmtVal, fmtPct, fmtHit } from '../utils/seasonUtils';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -90,7 +92,10 @@ function ChartTooltip({ active, payload, label, decimals }) {
   const val = payload[0]?.value;
   return (
     <div className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs">
-      <p className="text-slate-400 mb-0.5">{payload[0]?.payload?.oppFull || label}</p>
+      <p className="text-slate-400 mb-0.5 flex items-center gap-1.5">
+        <OppLogo name={payload[0]?.payload?.oppFull} className="h-5 w-auto max-w-[2rem]" />
+        {payload[0]?.payload?.oppFull || label}
+      </p>
       <p className="font-bold text-white">{val != null ? (decimals > 0 ? Number(val).toFixed(decimals) : Math.round(val)) : '—'}</p>
     </div>
   );
@@ -210,6 +215,11 @@ export function TeamSeasonPage() {
     () => season ? db.teams.get(season.team_id) : null,
     [season?.team_id]
   );
+  // Our school logo for the page header (same source as the Season page).
+  const orgLogo = useLiveQuery(
+    async () => (team?.org_id ? (await db.organizations.get(team.org_id))?.logo_data_url ?? null : null),
+    [team?.org_id]
+  );
 
   const matches = useLiveQuery(
     () =>
@@ -277,9 +287,12 @@ export function TeamSeasonPage() {
   }
 
   const title = (
-    <span className="flex flex-col leading-tight">
-      <span className="font-bold">{team.name}</span>
-      <span className="text-sm font-normal text-slate-400">{season.name}</span>
+    <span className="flex items-center gap-2.5">
+      <TeamLogo src={orgLogo} className="h-9 w-auto max-w-[3rem] shrink-0" />
+      <span className="flex flex-col leading-tight">
+        <span className="font-bold">{team.name}</span>
+        <span className="text-sm font-normal text-slate-400">{season.name}</span>
+      </span>
     </span>
   );
 
