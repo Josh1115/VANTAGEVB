@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useMatchStore } from '../../store/matchStore';
 
@@ -9,7 +10,9 @@ import { useMatchStore } from '../../store/matchStore';
 // without this an update can sit undetected until the app is fully killed
 // and reopened. Checking on foreground-resume covers that case immediately;
 // this interval is just a backstop for a session left open uninterrupted.
-const UPDATE_CHECK_INTERVAL_MS = 30 * 60 * 1000;
+const UPDATE_CHECK_INTERVAL_MS = 5 * 60 * 1000;
+// Extra checks (page/tab change, window focus, back online) run at most this often.
+const MIN_CHECK_GAP_MS = 60 * 1000;
 
 export function UpdatePrompt() {
   const registrationRef = useRef(null);
@@ -20,6 +23,19 @@ export function UpdatePrompt() {
   });
   const matchId = useMatchStore(s => s.matchId);
   const [pendingUpdate, setPendingUpdate] = useState(false);
+  const { pathname } = useLocation();
+  const lastCheckRef = useRef(0);
+
+  // Check for a new version, but not more than once a minute (cheap either way).
+  const checkSoon = () => {
+    const now = Date.now();
+    if (now - lastCheckRef.current < MIN_CHECK_GAP_MS) return;
+    lastCheckRef.current = now;
+    registrationRef.current?.update()?.catch?.(() => {});
+  };
+
+  // Every page/tab change inside the app → check (throttled).
+  useEffect(() => { checkSoon(); }, [pathname]);
 
   // Actively check for a new version — on foreground resume (covers a PWA
   // reopened from the background, not just a fresh load) and periodically
@@ -27,14 +43,20 @@ export function UpdatePrompt() {
   // cheap conditional-GET of the SW script; if it's unchanged this is a
   // no-op, and if it changed the existing needRefresh flow below handles it.
   useEffect(() => {
-    const checkForUpdate = () => registrationRef.current?.update();
+    const checkForUpdate = () => registrationRef.current?.update()?.catch?.(() => {});
 
     const onVisible = () => { if (document.visibilityState === 'visible') checkForUpdate(); };
     document.addEventListener('visibilitychange', onVisible);
+    // Computers: clicking back into the browser window doesn't fire visibilitychange.
+    window.addEventListener('focus', checkSoon);
+    // Back online after bad gym Wi-Fi.
+    window.addEventListener('online', checkForUpdate);
     const interval = setInterval(checkForUpdate, UPDATE_CHECK_INTERVAL_MS);
 
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', checkSoon);
+      window.removeEventListener('online', checkForUpdate);
       clearInterval(interval);
     };
   }, []);
