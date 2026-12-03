@@ -24,7 +24,7 @@ export function buildProjectedRow(playerRow, columns, factor, projectedMatches) 
 
 // Seasons remaining AFTER the current one, keyed by the player's school year.
 // Anything else (blank, middle school, etc.) gets no career projection.
-export const SEASONS_LEFT_BY_GRADE = { Freshman: 3, Sophomore: 2, Junior: 1, Senior: 0 };
+export const SEASONS_LEFT_BY_GRADE = { Freshman: 3, Sophomore: 2, Junior: 1, Senior: 0, '6th Grade': 2, '7th Grade': 1, '8th Grade': 0 };
 
 // A "what this player is on pace for over their whole career" row: past-season
 // totals plus this season's projected row repeated for this season and every

@@ -14,6 +14,9 @@ const GRADE_GROUPS = [
   ['Junior',    'Juniors',    ['Junior']],
   ['Sophomore', 'Sophomores', ['Sophomore']],
   ['Freshman',  'Freshmen',   ['Freshman']],
+  ['8th Grade', '8th Graders', ['8th Grade']],
+  ['7th Grade', '7th Graders', ['7th Grade']],
+  ['6th Grade', '6th Graders', ['6th Grade']],
 ];
 
 const byJersey = (a, b) => Number(a.jersey_number) - Number(b.jersey_number);

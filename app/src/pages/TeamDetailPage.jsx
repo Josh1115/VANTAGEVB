@@ -23,7 +23,7 @@ import { SeasonFormModal } from '../components/team/SeasonFormModal';
 import { SavedLineupModal } from '../components/team/SavedLineupModal';
 import { RosterImportModal } from '../components/team/RosterImportModal';
 import { PostSeasonModal } from '../components/shared/PostSeasonModal';
-import { applyInferredSeasonFinish, snapshotSeasonRoster, isSeniorYear } from '../utils/seasonUtils';
+import { applyInferredSeasonFinish, snapshotSeasonRoster, isFinalYear, leaverWords } from '../utils/seasonUtils';
 import { SeasonScheduleTab } from '../components/team/SeasonScheduleTab';
 import { groupRoster } from '../utils/rosterGroups';
 import { CourtRoster } from '../components/team/CourtRoster';
@@ -293,7 +293,8 @@ export function TeamDetailPage() {
 
   // Graduate Seniors: offered once the latest season has ended and seniors are
   // still on the active roster (also covers seasons ended before this existed).
-  const activeSeniors = (players ?? []).filter(p => p.is_active && isSeniorYear(p.year));
+  const activeSeniors = (players ?? []).filter(p => p.is_active && isFinalYear(p.year));
+  const lw = leaverWords(activeSeniors);
   const latestSeasonEnded = (() => {
     const list = seasons ?? [];
     if (!list.length) return false;
@@ -304,7 +305,7 @@ export function TeamDetailPage() {
   const graduateSeniors = async () => {
     try {
       await Promise.all(activeSeniors.map(p => db.players.update(p.id, { is_active: false })));
-      showToast(`${activeSeniors.length} senior${activeSeniors.length !== 1 ? 's' : ''} graduated`);
+      showToast(`${activeSeniors.length} ${activeSeniors.length !== 1 ? lw.many : lw.one} ${lw.past}`);
     } catch (err) {
       showToast(`Graduate failed: ${err.message}`, 'error');
     } finally {
@@ -428,9 +429,9 @@ export function TeamDetailPage() {
           {latestSeasonEnded && activeSeniors.length > 0 && selectedSeasonId === sortedSeasons[0]?.id && (
             <div className="flex items-center justify-between gap-3 mb-3 p-3 rounded-xl bg-slate-800 border border-slate-700">
               <span className="text-xs text-slate-400">
-                Season ended. {activeSeniors.length} senior{activeSeniors.length !== 1 ? 's are' : ' is'} still on the active roster.
+                Season ended. {activeSeniors.length} {activeSeniors.length !== 1 ? `${lw.many} are` : `${lw.one} is`} still on the active roster.
               </span>
-              <Button size="sm" onClick={() => setConfirmGraduate(true)}>🎓 Graduate Seniors</Button>
+              <Button size="sm" onClick={() => setConfirmGraduate(true)}>🎓 {lw.verb} {lw.Many}</Button>
             </div>
           )}
 
@@ -480,7 +481,7 @@ export function TeamDetailPage() {
                         <div className="flex-1 min-w-0">
                           <div className="font-semibold truncate">
                             {player.name}
-                            {isSeniorYear(player.year) && player.is_active === false && !player.removed && <span className="ml-1.5" title="Graduated" aria-label="Graduated">🎓</span>}
+                            {isFinalYear(player.year) && player.is_active === false && !player.removed && <span className="ml-1.5" title="Graduated" aria-label="Graduated">🎓</span>}
                             {player.is_captain && <span className="ml-1.5 text-xs font-bold text-yellow-400">C</span>}
                           </div>
                           <div className="flex gap-1 flex-wrap items-center">
@@ -557,7 +558,7 @@ export function TeamDetailPage() {
                     <div className="flex-1 min-w-0">
                       <div className="font-semibold truncate">
                         {player.name}
-                        {isSeniorYear(player.year) && player.is_active === false && !player.removed && <span className="ml-1.5" title="Graduated" aria-label="Graduated">🎓</span>}
+                        {isFinalYear(player.year) && player.is_active === false && !player.removed && <span className="ml-1.5" title="Graduated" aria-label="Graduated">🎓</span>}
                         {player.is_captain && <span className="ml-1.5 text-xs font-bold text-yellow-400">C</span>}
                       </div>
                       <div className="flex gap-1 flex-wrap items-center">
@@ -1090,9 +1091,9 @@ export function TeamDetailPage() {
 
       {confirmGraduate && (
         <ConfirmDialog
-          title="Graduate Seniors?"
-          message={`Move ${activeSeniors.length} senior${activeSeniors.length !== 1 ? 's' : ''} (${activeSeniors.map(p => p.name).join(', ')}) off the active roster? Freshmen through juniors stay. All stats are kept.`}
-          confirmLabel="Graduate"
+          title={`${lw.verb} ${lw.Many}?`}
+          message={`Move ${activeSeniors.length} ${activeSeniors.length !== 1 ? lw.many : lw.one} (${activeSeniors.map(p => p.name).join(', ')}) off the active roster? ${lw.stay}. All stats are kept.`}
+          confirmLabel={lw.verb}
           onConfirm={graduateSeniors}
           onCancel={() => setConfirmGraduate(false)}
         />

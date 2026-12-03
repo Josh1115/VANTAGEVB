@@ -37,6 +37,7 @@ const ORG_COLORS = [
 
 const ORG_TYPES = [
   { value: 'high_school', label: 'High School' },
+  { value: 'middle_school', label: 'Middle School' },
   { value: 'college',     label: 'College'     },
   { value: 'club',        label: 'Club'        },
 ];
@@ -316,6 +317,11 @@ const LEVEL_LABELS = {
   soph:       'Sophomore',
   frosh_soph: 'Frosh/Soph',
   frosh:      'Freshman',
+  gr8:        '8th Grade',
+  gr7:        '7th Grade',
+  gr6:        '6th Grade',
+  a_team:     'A Team',
+  b_team:     'B Team',
   club:       'Club',
 };
 
@@ -352,9 +358,10 @@ const CLUB_AGE_GROUPS = ['14U', '15U', '16U', '17U', '18U', 'Open'];
 
 function TeamFormModal({ onClose, orgId, team, orgType }) {
   const isClub = orgType === 'club';
+  const isMiddle = orgType === 'middle_school';
   const [name, setName] = useState(team?.name ?? '');
   const [abbreviation, setAbbreviation] = useState(team?.abbreviation ?? '');
-  const [level, setLevel] = useState(team?.level ?? 'varsity');
+  const [level, setLevel] = useState(team?.level ?? (isMiddle ? 'gr8' : 'varsity'));
   const [ageGroup, setAgeGroup] = useState(team?.age_group ?? '18U');
   const [gender, setGender] = useState(team?.gender ?? 'F');
   const [state, setState] = useState(team?.state ?? '');
@@ -470,12 +477,24 @@ function TeamFormModal({ onClose, orgId, team, orgType }) {
                   value={level}
                   onChange={(e) => setLevel(e.target.value)}
                 >
-                  <option value="varsity">Varsity</option>
-                  <option value="jv">JV</option>
-                  <option value="jv2">JV2</option>
-                  <option value="soph">Sophomore</option>
-                  <option value="frosh_soph">Frosh/Soph</option>
-                  <option value="frosh">Freshman</option>
+                  {isMiddle ? (
+                    <>
+                      <option value="gr8">8th Grade</option>
+                      <option value="gr7">7th Grade</option>
+                      <option value="gr6">6th Grade</option>
+                      <option value="a_team">A Team</option>
+                      <option value="b_team">B Team</option>
+                    </>
+                  ) : (
+                    <>
+                      <option value="varsity">Varsity</option>
+                      <option value="jv">JV</option>
+                      <option value="jv2">JV2</option>
+                      <option value="soph">Sophomore</option>
+                      <option value="frosh_soph">Frosh/Soph</option>
+                      <option value="frosh">Freshman</option>
+                    </>
+                  )}
                 </select>
               </>
             )}

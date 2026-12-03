@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
 import { useUiStore, selectShowToast } from '../../store/uiStore';
 import { POSITION_KEYS, POSITIONS } from '../../constants';
@@ -28,6 +29,13 @@ export function PlayerFormModal({ onClose, teamId, player, onDelete }) {
   const [secondaryPosition, setSecondaryPosition] = useState(player?.secondary_position ?? '');
   const [isCaptain, setIsCaptain] = useState(player?.is_captain ?? false);
   const [year, setYear] = useState(player?.year ?? '');
+  // Middle school teams pick 6th–8th grade; everyone else Freshman–Senior.
+  const isMiddle = useLiveQuery(async () => {
+    const t = await db.teams.get(Number(teamId ?? player?.team_id));
+    const o = t?.org_id != null ? await db.organizations.get(t.org_id) : null;
+    return o?.type === 'middle_school';
+  }, [teamId, player?.team_id]) ?? false;
+  const yearChoices = isMiddle ? ['6th Grade', '7th Grade', '8th Grade'] : ['Freshman', 'Sophomore', 'Junior', 'Senior'];
   const [heightFt, setHeightFt] = useState(player?.height_ft != null ? String(player.height_ft) : '');
   const [heightIn, setHeightIn] = useState(player?.height_in != null ? String(player.height_in) : '');
   const [baseline, setBaseline] = useState(() => initBaseline(player));
@@ -174,10 +182,8 @@ export function PlayerFormModal({ onClose, teamId, player, onDelete }) {
             onChange={(e) => setYear(e.target.value)}
           >
             <option value="">— None —</option>
-            <option value="Freshman">Freshman</option>
-            <option value="Sophomore">Sophomore</option>
-            <option value="Junior">Junior</option>
-            <option value="Senior">Senior</option>
+            {year && !yearChoices.includes(year) && <option value={year}>{year}</option>}
+            {yearChoices.map(y => <option key={y} value={y}>{y}</option>)}
           </select>
         </div>
         <div>

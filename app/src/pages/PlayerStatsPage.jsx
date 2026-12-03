@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { TeamLogo } from '../components/shared/TeamLogo';
 import { normOppName } from '../stats/queries';
-import { isSeniorYear } from '../utils/seasonUtils';
+import { isFinalYear } from '../utils/seasonUtils';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -876,7 +876,7 @@ export function PlayerStatsPage() {
         teamColor={teamHex}
         commit={commit}
         snapshot={snapshot}
-        graduated={isSeniorYear(player.year) && player.is_active === false && !player.removed}
+        graduated={isFinalYear(player.year) && player.is_active === false && !player.removed}
         onEditPhoto={() => setPhotoOpen(true)}
       />
       {photoOpen && <PlayerPhotoEditor player={player} user={authSession?.user} onClose={() => setPhotoOpen(false)} />}

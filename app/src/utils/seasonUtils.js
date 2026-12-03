@@ -350,6 +350,27 @@ export function isSeniorYear(year) {
   return /^(sr\.?|senior|12(th)?)$/i.test(String(year ?? '').trim());
 }
 
+// Middle school: 8th graders move up to high school (their "last year" here).
+// Matches "8th Grade" (player form), "8", "8th", "Gr 8", "Grade 8".
+export function isEighthGradeYear(year) {
+  return /^(8(th)?( grade)?|gr(ade|\.)? ?8)$/i.test(String(year ?? '').trim());
+}
+
+// Last year on this team: seniors (high school) or 8th graders (middle school).
+export function isFinalYear(year) {
+  return isSeniorYear(year) || isEighthGradeYear(year);
+}
+
+// Wording for players leaving the roster: 8th graders "move up", seniors
+// "graduate". Middle school wording only when every leaver is an 8th grader.
+export function leaverWords(players) {
+  const list = players ?? [];
+  const ms = list.length > 0 && list.every(p => isEighthGradeYear(p?.year));
+  return ms
+    ? { one: '8th grader', many: '8th graders', Many: '8th Graders', verb: 'Move Up', past: 'moved up', ing: 'Moving up…', stay: '6th and 7th graders stay' }
+    : { one: 'senior', many: 'seniors', Many: 'Seniors', verb: 'Graduate', past: 'graduated', ing: 'Graduating…', stay: 'Freshmen through juniors stay' };
+}
+
 // Rank of the furthest known playoff round a season reached (higher = further),
 // or null when no round has a recognised name.
 export function furthestPlayoffRank(rounds) {
@@ -377,8 +398,20 @@ export function gradeIndex(year) {
 // unrecognised grades (those are left alone).
 const GRADE_WORDS = ['Freshman', 'Sophomore', 'Junior', 'Senior'];
 const GRADE_ABBR  = ['Fr', 'So', 'Jr', 'Sr'];
+// Middle school grades 6 and 7 move up one, keeping the input's style
+// ("6th Grade" → "7th Grade", "6th" → "7th", "6" → "7", "Gr 6" → "Gr 7").
+const MS_GRADE = /^(?:(gr(?:ade|\.)? ?)([67])|([67])(th)?( grade)?)$/i;
+function nextMiddleSchoolGrade(raw) {
+  const m = raw.match(MS_GRADE);
+  if (!m) return null;
+  if (m[2]) return `${m[1]}${Number(m[2]) + 1}`;
+  return `${Number(m[3]) + 1}${m[4] ?? ''}${m[5] ?? ''}`;
+}
+
 export function nextGrade(year) {
   const raw = String(year ?? '').trim();
+  const ms = nextMiddleSchoolGrade(raw);
+  if (ms) return ms;
   const idx = gradeIndex(raw);
   if (idx == null || idx >= 3) return null;
   const n = idx + 1;

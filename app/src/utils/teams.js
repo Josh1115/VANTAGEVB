@@ -21,5 +21,11 @@ export function getEligibleTeams(org, orgTeams) {
     const top = teams.filter(t => t.age_group === '18U');
     return top.length > 0 ? top : teams;
   }
+  // Middle schools: the top team (8th Grade or A Team) is their "varsity".
+  // Falls back to all teams when none is tagged so the page never dead-ends.
+  if (org?.type === 'middle_school') {
+    const top = teams.filter(t => t.level === 'gr8' || t.level === 'a_team');
+    return top.length > 0 ? top : teams;
+  }
   return teams.filter(t => t.level === 'varsity');
 }

@@ -170,6 +170,7 @@ function StepPassword({ value, onChange, onNext, error }) {
 // ── Step 3: School ────────────────────────────────────────────────────────────
 const SCHOOL_TYPES = [
   { value: 'high_school', label: 'High School' },
+  { value: 'middle_school', label: 'Middle School' },
   { value: 'college',     label: 'College'      },
   { value: 'club',        label: 'Club'          },
 ];

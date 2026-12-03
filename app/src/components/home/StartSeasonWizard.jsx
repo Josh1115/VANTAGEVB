@@ -8,11 +8,11 @@ import { Button } from '../ui/Button';
 import { STORAGE_KEYS, setStorageItem, getIntStorage } from '../../utils/storage';
 import { useUiStore, selectShowToast } from '../../store/uiStore';
 import {
-  snapshotSeasonRoster, applyInferredSeasonFinish, isSeniorYear, gradeForNewSeason,
+  snapshotSeasonRoster, applyInferredSeasonFinish, isFinalYear, leaverWords, gradeForNewSeason,
 } from '../../utils/seasonUtils';
 
 const GENDERS = [['F', 'Girls'], ['M', 'Boys'], ['Mixed', 'Mixed']];
-const LEVEL_ORDER = ['varsity', 'jv', 'frosh', 'freshman'];
+const LEVEL_ORDER = ['varsity', 'jv', 'frosh', 'freshman', 'gr8', 'a_team', 'gr7', 'b_team', 'gr6'];
 const levelRank = (l) => { const i = LEVEL_ORDER.indexOf(String(l ?? '').toLowerCase()); return i === -1 ? 99 : i; };
 
 // Name the new season like the last one: "2026 Varsity" → "2027 Varsity".
@@ -83,11 +83,11 @@ export function StartSeasonWizard({ onClose, onDone }) {
       list.push(p);
     }
     list.sort((a, b) => Number(a.jersey_number) - Number(b.jersey_number));
-    return { list, total: all.length, seniorsAll: all.filter(p => isSeniorYear(p.year)).length };
+    return { list, total: all.length, seniorsAll: all.filter(p => isFinalYear(p.year)).length, leaverWords: leaverWords(all.filter(p => isFinalYear(p.year))) };
   }, [team?.id, team?.latest?.id]);
   const players   = rosterInfo?.list;
-  const returning = (players ?? []).filter(p => !isSeniorYear(p.year));
-  const seniors   = (players ?? []).filter(p => isSeniorYear(p.year) && p.is_active !== false);
+  const returning = (players ?? []).filter(p => !isFinalYear(p.year));
+  const seniors   = (players ?? []).filter(p => isFinalYear(p.year) && p.is_active !== false);
   const newYear   = Number(year);
   const yearTaken = team?.years.includes(newYear);
 
@@ -246,7 +246,7 @@ export function StartSeasonWizard({ onClose, onDone }) {
           {returning.length === 0 ? (
             <p className="text-sm text-slate-500">
               No freshmen, sophomores or juniors on last season's roster.
-              {rosterInfo && ` (${rosterInfo.total} player${rosterInfo.total !== 1 ? 's' : ''} on this team: ${rosterInfo.seniorsAll} senior${rosterInfo.seniorsAll !== 1 ? 's' : ''}, ${rosterInfo.total - rosterInfo.seniorsAll - returning.length} archived with no stats last season.)`}
+              {rosterInfo && ` (${rosterInfo.total} player${rosterInfo.total !== 1 ? 's' : ''} on this team: ${rosterInfo.seniorsAll} ${rosterInfo.seniorsAll !== 1 ? rosterInfo.leaverWords.many : rosterInfo.leaverWords.one}, ${rosterInfo.total - rosterInfo.seniorsAll - returning.length} archived with no stats last season.)`}
             </p>
           ) : (
             <div className="space-y-1.5 max-h-72 overflow-y-auto">
@@ -267,7 +267,7 @@ export function StartSeasonWizard({ onClose, onDone }) {
             </div>
           )}
           {seniors.length > 0 && (
-            <p className="text-xs text-slate-500">{seniors.length} senior{seniors.length !== 1 ? 's' : ''} will graduate off the active roster (stats are kept).</p>
+            <p className="text-xs text-slate-500">{seniors.length} {seniors.length !== 1 ? leaverWords(seniors).many : leaverWords(seniors).one} will {leaverWords(seniors).verb.toLowerCase()} off the active roster (stats are kept).</p>
           )}
           <div className="flex gap-2">
             <Button variant="secondary" className="flex-1" onClick={() => setStep('level')} disabled={busy}>Back</Button>

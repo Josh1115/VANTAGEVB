@@ -15,7 +15,7 @@ function fmtDate(d) {
 }
 
 const GENDER_LABELS = { F: 'Girls', M: 'Boys', Mixed: 'Mixed' };
-const LEVEL_LABELS  = { varsity: 'Varsity', jv: 'JV', jv2: 'JV2', soph: 'Sophomore', frosh_soph: 'Frosh/Soph', frosh: 'Freshman', club: 'Club' };
+const LEVEL_LABELS  = { varsity: 'Varsity', jv: 'JV', jv2: 'JV2', soph: 'Sophomore', frosh_soph: 'Frosh/Soph', frosh: 'Freshman', gr8: '8th Grade', gr7: '7th Grade', gr6: '6th Grade', a_team: 'A Team', b_team: 'B Team', club: 'Club' };
 
 // "Girls Varsity", "Boys JV", etc. — disambiguates same-named teams (e.g. a
 // school's boys and girls varsity squads) in the duplicate-match review.

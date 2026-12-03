@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { OppLogo } from '../components/shared/OppLogo';
-import { isSeniorYear } from '../utils/seasonUtils';
+import { isFinalYear } from '../utils/seasonUtils';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
@@ -288,7 +288,7 @@ export async function computeLeaderboards(tab, teamId) {
             // over by Start New Season): not graduated, so the record is active again.
             const returned    = player?.is_active !== false && !player?.removed && lastYear != null && latestYear != null
               && latestYear > Number(lastYear) && !isYearEnded(latestYear);
-            const graduated   = isSeniorYear(player?.year) && lastYear != null && isYearEnded(lastYear) && !returned;
+            const graduated   = isFinalYear(player?.year) && lastYear != null && isYearEnded(lastYear) && !returned;
             const playedLatest = lastYear != null && latestYear != null && Number(lastYear) === latestYear;
             const isActive    = !player?.removed && !graduated && (activePlayerIds.has(pid) || playedLatest || returned);
             const preYears    = preYearsByPid[pid] ?? {};
