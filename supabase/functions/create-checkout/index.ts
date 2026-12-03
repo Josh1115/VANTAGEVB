@@ -78,6 +78,29 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Upgrade for $X: an active paid plan moving to a bigger one pays only the
+    // difference between the two plans' real Stripe prices. The webhook checks
+    // the amount again before granting the plan (+6 months, like any purchase).
+    let lineItem: Stripe.Checkout.SessionCreateParams.LineItem = { price: priceId, quantity: 1 };
+    let upgradeFrom: string | null = null;
+    if (currentIsActivePaid && PLAN_RANK[plan] > PLAN_RANK[profile!.plan]) {
+      const [toPrice, fromPrice] = await Promise.all([
+        stripe.prices.retrieve(priceId),
+        stripe.prices.retrieve(PRICE_IDS[profile!.plan]),
+      ]);
+      const diff = (toPrice.unit_amount ?? 0) - (fromPrice.unit_amount ?? 0);
+      if (diff <= 0 || toPrice.currency !== fromPrice.currency) throw new Error('Could not work out the upgrade price.');
+      upgradeFrom = profile!.plan;
+      lineItem = {
+        quantity: 1,
+        price_data: {
+          currency: toPrice.currency,
+          unit_amount: diff,
+          product: typeof toPrice.product === 'string' ? toPrice.product : toPrice.product.id,
+        },
+      };
+    }
+
     let customerId = profile?.stripe_customer_id;
     if (!customerId) {
       const customer = await stripe.customers.create({
@@ -105,11 +128,16 @@ Deno.serve(async (req) => {
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       payment_method_types: ['card'],
-      line_items: [{ price: priceId, quantity: 1 }],
+      line_items: [lineItem],
       mode: 'payment',
       success_url: `${safeOrigin}/upgrade?success=1&plan=${plan}`,
       cancel_url:  `${safeOrigin}/upgrade?canceled=1`,
-      metadata: { supabase_user_id: user.id, plan },
+      metadata: upgradeFrom
+        ? { supabase_user_id: user.id, plan, kind: 'upgrade', from_plan: upgradeFrom }
+        : { supabase_user_id: user.id, plan },
+      // Upgrade prices depend on the plan at checkout time, so don't let an
+      // unpaid upgrade link sit around (Stripe's minimum is 30 minutes).
+      ...(upgradeFrom ? { expires_at: Math.floor(Date.now() / 1000) + 31 * 60 } : {}),
     });
 
     return new Response(JSON.stringify({ url: session.url }), {

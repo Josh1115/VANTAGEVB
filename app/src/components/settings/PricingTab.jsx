@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { usePlan, PLAN_PRICES, PLAN_LABELS } from '../../hooks/usePlan';
+import { usePlan, PLAN_PRICES, PLAN_LABELS, upgradePrice } from '../../hooks/usePlan';
 import { ALL_FEATURES } from '../../utils/planLimits';
 import { startPlanCheckout } from '../../utils/checkout';
 import { nextPlanExpiry } from '../../utils/seasonPass';
@@ -168,6 +168,7 @@ export function PricingTab() {
             const isCurrent = plan === key && !isMaster;
             const isLoading = checkoutPlan === key;
             const canRenew = isCurrent && !!expiresAt; // a plan with no end date has nothing to renew
+            const upgrade = isMaster ? null : upgradePrice(plan, key);
             const clickDisabled = isMaster || (isCurrent && !canRenew) || (checkoutPlan !== null && !isLoading);
             return (
               <button
@@ -185,7 +186,7 @@ export function PricingTab() {
                   <span className="text-xs text-slate-500">- 50 matches per team, per 1 season</span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className={`text-sm font-bold ${isCurrent ? 'text-primary' : 'text-slate-300'}`}>{PLAN_PRICES[key]}<span className="text-xs font-normal text-slate-500"> / season</span></span>
+                  <span className={`text-sm font-bold ${isCurrent ? 'text-primary' : 'text-slate-300'}`}>{upgrade ? `Upgrade for ${upgrade.label}` : PLAN_PRICES[key]}{!upgrade && <span className="text-xs font-normal text-slate-500"> / season</span>}</span>
                   {isLoading ? (
                     <span className="text-xs text-slate-500">Redirecting…</span>
                   ) : isCurrent ? (

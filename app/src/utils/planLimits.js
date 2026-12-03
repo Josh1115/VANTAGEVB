@@ -22,6 +22,28 @@ export const PLAN_PRICES = {
   '5plus_teams': '$259.99',
 };
 
+// Same prices in cents, for working out upgrade prices. The server never uses
+// these: it reads the real amounts from Stripe (create-checkout).
+export const PLAN_CENTS = {
+  '1_team':      7999,
+  '2_teams':     13999,
+  '3_teams':     18999,
+  '4_teams':     22999,
+  '5plus_teams': 25999,
+};
+
+const fmtCents = (c) => `$${(c / 100).toFixed(2).replace(/\.00$/, '')}`;
+
+// "Upgrade for $X": a coach on an active paid plan pays only the difference to
+// move to a bigger plan. `currentPlan` is the effective plan from usePlan()
+// (already 'inactive' once expired). Returns { cents, label } or null when it
+// isn't an upgrade (no active paid plan, same plan, or a smaller plan).
+export function upgradePrice(currentPlan, targetPlan) {
+  const from = PLAN_CENTS[currentPlan], to = PLAN_CENTS[targetPlan];
+  if (from == null || to == null || to <= from) return null;
+  return { cents: to - from, label: fmtCents(to - from) };
+}
+
 export const PLAN_LABELS = {
   trial:         'Trial',
   '1_team':      '1 Team',

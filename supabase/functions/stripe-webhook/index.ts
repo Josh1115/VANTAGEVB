@@ -65,9 +65,10 @@ Deno.serve(async (req) => {
         if (!userId) break;
 
         // Fix 1: Derive plan from the actual purchased price ID, not metadata
+        // (upgrades: from a checked amount — see planForCheckout).
         const lineItems = await stripe.checkout.sessions.listLineItems(session.id, { limit: 1 });
         const priceId = lineItems.data[0]?.price?.id;
-        const plan = PRICE_TO_PLAN[priceId ?? ''];
+        const plan = await planForCheckout(stripe, session, lineItems.data[0]);
         if (!plan) {
           console.error(`checkout.session.completed: unknown price ${priceId}, refusing to grant plan`);
           break;
@@ -155,7 +156,7 @@ Deno.serve(async (req) => {
         const sessionId = sessions.data[0]?.id;
         if (!sessionId) throw new Error(`no checkout session for payment ${paymentIntentId}`);
         const lineItems = await stripe.checkout.sessions.listLineItems(sessionId, { limit: 1 });
-        const plan = PRICE_TO_PLAN[lineItems.data[0]?.price?.id ?? ''];
+        const plan = await planForCheckout(stripe, sessions.data[0], lineItems.data[0]);
         if (!plan) throw new Error(`unknown price on checkout ${sessionId}`);
 
         if (await claimEvent(supabase, event.id)) {
@@ -189,6 +190,35 @@ Deno.serve(async (req) => {
 
 // deno-lint-ignore no-explicit-any
 type Supabase = any;
+
+const PLAN_TO_PRICE: Record<string, string> =
+  Object.fromEntries(Object.entries(PRICE_TO_PLAN).map(([price, plan]) => [plan, price]));
+
+// The plan a paid checkout bought. Normal purchases: from the price ID.
+// "Upgrade for $X" (create-checkout, kind 'upgrade'): the amount charged must
+// equal the two plans' real Stripe price difference, on the bigger plan's
+// product — otherwise null (refuse). Metadata is only ever set by our server.
+async function planForCheckout(
+  stripe: Stripe,
+  session: Stripe.Checkout.Session,
+  item: Stripe.LineItem | undefined,
+): Promise<string | null> {
+  const byPrice = PRICE_TO_PLAN[item?.price?.id ?? ''];
+  if (byPrice) return byPrice;
+  const md = session.metadata ?? {};
+  if (md.kind !== 'upgrade') return null;
+  const toId = PLAN_TO_PRICE[md.plan ?? ''], fromId = PLAN_TO_PRICE[md.from_plan ?? ''];
+  if (!toId || !fromId) return null;
+  const [toPrice, fromPrice] = await Promise.all([stripe.prices.retrieve(toId), stripe.prices.retrieve(fromId)]);
+  const expected = (toPrice.unit_amount ?? 0) - (fromPrice.unit_amount ?? 0);
+  const toProduct = typeof toPrice.product === 'string' ? toPrice.product : toPrice.product.id;
+  const itemProduct = typeof item?.price?.product === 'string' ? item.price.product : item?.price?.product?.id;
+  if (expected <= 0 || session.amount_subtotal !== expected || itemProduct !== toProduct) {
+    console.error(`upgrade check failed on ${session.id}: paid ${session.amount_subtotal}, expected ${expected}`);
+    return null;
+  }
+  return md.plan!;
+}
 
 // Changing plan time isn't safe to repeat, so claim the event first. Returns
 // false when another delivery already has it.

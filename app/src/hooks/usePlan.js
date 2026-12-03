@@ -1,7 +1,7 @@
 import { useAuth } from '../contexts/AuthContext';
-import { PLAN_TEAMS, PLAN_PRICES, PLAN_LABELS, TRIAL_MATCH_LIMIT, PLAN_TIER, resolvePlanFromProfile, matchesLockedForProfile } from '../utils/planLimits';
+import { PLAN_TEAMS, PLAN_PRICES, PLAN_LABELS, TRIAL_MATCH_LIMIT, PLAN_TIER, resolvePlanFromProfile, matchesLockedForProfile, upgradePrice } from '../utils/planLimits';
 
-export { PLAN_TEAMS, PLAN_PRICES, PLAN_LABELS, TRIAL_MATCH_LIMIT, PLAN_TIER, resolvePlanFromProfile };
+export { PLAN_TEAMS, PLAN_PRICES, PLAN_LABELS, TRIAL_MATCH_LIMIT, PLAN_TIER, resolvePlanFromProfile, upgradePrice };
 
 export function usePlan() {
   const { profile } = useAuth();
