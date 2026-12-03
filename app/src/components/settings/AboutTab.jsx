@@ -1,8 +1,12 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { WhatsNewHistoryModal } from '../layout/WhatsNewModal';
 import { TERMS_STORAGE_KEY } from '../auth/TermsGate';
 
-/* global __APP_VERSION__ */
-const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '';
+import { currentVersion } from '../../utils/whatsNew';
+
+// Version comes from the What's New notes (utils/whatsNew.js), not package.json.
+const APP_VERSION = currentVersion();
 
 const ROW = 'w-full flex items-center justify-between px-4 py-3 text-sm font-semibold text-slate-200 hover:bg-slate-700/40 active:bg-slate-700/60 transition-colors';
 const GROUP = 'rounded-xl bg-slate-800/60 border border-slate-700/60 overflow-hidden divide-y divide-slate-700/60';
@@ -25,6 +29,7 @@ const FEATURES = [
 // About tab: logo + mission, contact/support, app version, and the legal
 // links (Terms, Privacy) that used to be their own Legal tab.
 export function AboutTab() {
+  const [showWhatsNew, setShowWhatsNew] = useState(false);
   return (
     <div className="p-4 space-y-6">
       {/* Logo + mission statement (moved here from the bottom of the Settings page) */}
@@ -79,6 +84,16 @@ export function AboutTab() {
             </span>
             <span className="text-slate-500 text-lg leading-none">›</span>
           </a>
+          <button type="button" onClick={() => setShowWhatsNew(true)} className={ROW}>
+            <span className="flex items-center gap-3">
+              <svg className="w-4 h-4 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 3l1.9 5.8L20 10l-5 3.6L16.5 20 12 16.5 7.5 20 9 13.6 4 10l6.1-1.2z" />
+              </svg>
+              What&apos;s New
+            </span>
+            <span className="text-slate-500 text-lg leading-none">›</span>
+          </button>
+          {showWhatsNew && <WhatsNewHistoryModal onClose={() => setShowWhatsNew(false)} />}
           {APP_VERSION && (
             <div className={`${ROW} hover:bg-transparent active:bg-transparent`}>
               <span className="flex items-center gap-3">

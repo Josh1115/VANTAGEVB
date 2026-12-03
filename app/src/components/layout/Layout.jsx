@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { NavBar } from './NavBar';
 import { UpdatePrompt } from './UpdatePrompt';
 import { TipsPopup } from './TipsPopup';
+import { WhatsNewModal } from './WhatsNewModal';
 import { useUiStore, selectToast, selectUpgradeNudge, selectCloseUpgradeNudge } from '../../store/uiStore';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
@@ -300,6 +301,7 @@ export function Layout() {
       )}
 
       <UpgradeNudgeModal />
+      <WhatsNewModal hideNav={hideNav} />
     </div>
   );
 }

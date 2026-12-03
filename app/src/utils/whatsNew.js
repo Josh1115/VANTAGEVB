@@ -1,0 +1,85 @@
+// "What's New" release notes, shown once after an app update (WhatsNewModal).
+//
+// HOW TO ADD AN UPDATE: put a new entry at the TOP of RELEASES with a new,
+// later `id` (YYYY-MM-DD; add -2, -3 for a second release on the same day).
+// Write in plain coach-friendly words, sorted by how much coaches care:
+//   features     — brand-new things coaches can do (shown first, biggest)
+//   improvements — existing features made better
+//   fixes        — small bug fixes most coaches won't notice (shown last, small)
+// Any section can be left out. Releases with nothing in them are skipped.
+// A feature can be { text, to: '/page' } instead of plain text: it then gets
+// a "Show me" button that opens that page (use pages without IDs, e.g. /teams).
+//
+// VERSION NUMBER (shown in the pop-up title and Settings → About):
+//   anything in `features` → middle number up, last back to 0 (1.4.0 → 1.5.0)
+//   only improvements/fixes → last number up               (1.4.0 → 1.4.1)
+//   first number only for something huge (full redesign)   (1.x → 2.0.0)
+// Numbering started at 1.4.0 on Dec 3, 2026 (estimated from history:
+// 1.0 = Aug 2026 season launch, +1 per month of new features).
+export const RELEASES = [
+  {
+    id: '2026-12-03',
+    version: '1.4.0',
+    date: 'Dec 3, 2026',
+    features: [
+      { text: 'Team photos: add a team photo for each season on the Roster tab, with crop and zoom.', to: '/teams' },
+      { text: 'Player photos now show on roster cards (tap the camera to add one), the sub pop-up and the live name bar.', to: '/teams' },
+      'Opponent logos now appear on the spray chart, score timeline, match cards and more.',
+    ],
+    improvements: [
+      'Sync is faster, and skips itself when nothing has changed.',
+      'The score flow now shows lead changes, ties and the biggest lead of each set.',
+      'Tablet player pages now look like the computer version.',
+      'Help tips added to more pages, and empty pages now tell you what to do next.',
+      'College commit names link to the player’s profile.',
+      'Remove the background from an uploaded college logo with one tap.',
+    ],
+    fixes: [
+      'The app picks up new updates sooner.',
+      'Away matches now show “@” everywhere.',
+      'Pop-up messages no longer hide under the top edge on iPads.',
+      'Finished match scores no longer get cut off on small screens.',
+    ],
+  },
+];
+
+const SEEN_KEY = 'vantage_whats_new_seen';
+
+export const latestReleaseId = () => RELEASES[0]?.id ?? null;
+
+// "1.4.0" → "v1.4", "1.4.1" → "v1.4.1" (a trailing .0 is dropped).
+export const formatVersion = (v) => (v ? `v${v.replace(/\.0$/, '')}` : '');
+export const currentVersion = () => formatVersion(RELEASES[0]?.version);
+
+// Releases this device hasn't shown yet (newest first).
+// - Nothing stored + account made after the latest release → brand-new coach:
+//   nothing to show (everything is new to them).
+// - Nothing stored + older account → existing coach seeing this for the first
+//   time: show only the latest release, not the whole history.
+export function getUnseenReleases(accountCreatedAt) {
+  const latest = latestReleaseId();
+  if (!latest) return [];
+  let seen = null;
+  try { seen = localStorage.getItem(SEEN_KEY); } catch { /* private mode */ }
+  if (!seen) {
+    const created = accountCreatedAt ? String(accountCreatedAt).slice(0, 10) : null;
+    if (created && created >= latest.slice(0, 10)) { markWhatsNewSeen(); return []; }
+    return RELEASES.slice(0, 1);
+  }
+  return RELEASES.filter((r) => r.id > seen);
+}
+
+export function markWhatsNewSeen() {
+  const latest = latestReleaseId();
+  if (!latest) return;
+  try { localStorage.setItem(SEEN_KEY, latest); } catch { /* private mode */ }
+}
+
+// Combine several releases into one New / Improved / Fixes list (newest first).
+export function mergeReleases(releases) {
+  return {
+    features: releases.flatMap((r) => r.features ?? []),
+    improvements: releases.flatMap((r) => r.improvements ?? []),
+    fixes: releases.flatMap((r) => r.fixes ?? []),
+  };
+}
