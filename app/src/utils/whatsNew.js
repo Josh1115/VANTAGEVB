@@ -1,3 +1,5 @@
+import { getIntStorage, STORAGE_KEYS } from './storage';
+
 // "What's New" release notes, shown once after an app update (WhatsNewModal).
 //
 // HOW TO ADD AN UPDATE: put a new entry at the TOP of RELEASES with a new,
@@ -8,7 +10,8 @@
 //   fixes        — small bug fixes most coaches won't notice (shown last, small)
 // Any section can be left out. Releases with nothing in them are skipped.
 // A feature can be { text, to: '/page' } instead of plain text: it then gets
-// a "Show me" button that opens that page (use pages without IDs, e.g. /teams).
+// a "Show me" button that opens that page (pages without IDs, e.g. /history).
+// Use to: '/my-team' for the coach's own team (default team's Roster tab).
 //
 // VERSION NUMBER (shown in the pop-up title and Settings → About):
 //   anything in `features` → middle number up, last back to 0 (1.4.0 → 1.5.0)
@@ -22,8 +25,8 @@ export const RELEASES = [
     version: '1.4.0',
     date: 'Dec 3, 2026',
     features: [
-      { text: 'Team photos: add a team photo for each season on the Roster tab, with crop and zoom.', to: '/teams' },
-      { text: 'Player photos now show on roster cards (tap the camera to add one), the sub pop-up and the live name bar.', to: '/teams' },
+      { text: 'Team photos: add a team photo for each season on the Roster tab, with crop and zoom.', to: '/my-team' },
+      { text: 'Player photos now show on roster cards (tap the camera to add one), the sub pop-up and the live name bar.', to: '/my-team' },
       'Opponent logos now appear on the spray chart, score timeline, match cards and more.',
     ],
     improvements: [
@@ -44,6 +47,14 @@ export const RELEASES = [
 ];
 
 const SEEN_KEY = 'vantage_whats_new_seen';
+
+// '/my-team' → the coach's default team page (opens on Roster); falls back
+// to the Teams list if no default team is set. Other paths pass through.
+export function resolveShowMe(to) {
+  if (to !== '/my-team') return to;
+  const id = getIntStorage(STORAGE_KEYS.DEFAULT_TEAM_ID, null);
+  return id ? `/teams/${id}` : '/teams';
+}
 
 export const latestReleaseId = () => RELEASES[0]?.id ?? null;
 

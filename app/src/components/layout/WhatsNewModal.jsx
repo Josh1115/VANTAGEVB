@@ -4,7 +4,7 @@ import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { useAuth } from '../../contexts/AuthContext';
 import { useMatchStore } from '../../store/matchStore';
-import { RELEASES, getUnseenReleases, markWhatsNewSeen, mergeReleases, formatVersion } from '../../utils/whatsNew';
+import { RELEASES, getUnseenReleases, markWhatsNewSeen, mergeReleases, formatVersion, resolveShowMe } from '../../utils/whatsNew';
 
 // One release's notes, in order of how much coaches care:
 // New (biggest) → Improved → Fixes (small, muted).
@@ -94,7 +94,7 @@ export function WhatsNewModal({ hideNav = false }) {
   if (!unseen || blocked) return null;
 
   const close = () => { markWhatsNewSeen(); setUnseen(null); };
-  const showMe = (to) => { close(); navigate(to); };
+  const showMe = (to) => { close(); navigate(resolveShowMe(to)); };
   const base = unseen.length > 1 ? "What's new since your last update" : "What's new in Vantage";
   const v = formatVersion(unseen[0].version);
 
@@ -127,7 +127,7 @@ function WhatsNewShell({ title, version, onClose, children }) {
 export function WhatsNewHistoryModal({ onClose }) {
   const navigate = useNavigate();
   const [latest, ...older] = RELEASES;
-  const showMe = (to) => { onClose(); navigate(to); };
+  const showMe = (to) => { onClose(); navigate(resolveShowMe(to)); };
   if (!latest) return null;
   return (
     <WhatsNewShell title="What's new in Vantage" version={formatVersion(latest.version)} onClose={onClose}>
