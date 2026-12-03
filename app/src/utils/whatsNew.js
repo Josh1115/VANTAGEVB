@@ -21,6 +21,17 @@ import { getIntStorage, STORAGE_KEYS } from './storage';
 // 1.0 = Aug 2026 season launch, +1 per month of new features).
 export const RELEASES = [
   {
+    id: '2026-12-03-2',
+    version: '1.5.0',
+    date: 'Dec 3, 2026',
+    features: [
+      { text: 'Middle school teams: pick "Middle School" when adding a school to get 8th, 7th and 6th Grade or A and B Team levels, 6th–8th grades for players, and a "Move Up 8th Graders" step at season end.', to: '/teams' },
+    ],
+    improvements: [
+      'Upgrading to more teams now costs only the difference: for example, 2 → 3 Teams is $50.',
+    ],
+  },
+  {
     id: '2026-12-03',
     version: '1.4.0',
     date: 'Dec 3, 2026',
