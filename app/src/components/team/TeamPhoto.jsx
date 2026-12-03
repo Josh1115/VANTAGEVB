@@ -1,33 +1,13 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { db } from '../../db/schema';
 import { useUiStore } from '../../store/uiStore';
 import { TERMS_VERSION } from '../auth/termsVersion';
 import { photoConsentRecord } from '../../utils/photoConsent';
+import { CropScreen } from '../player/PlayerPhotoEditor';
 
-const MAX_SIDE = 1280;     // longest side of the saved photo, in pixels
-const QUALITY = 0.8;       // JPEG quality → roughly 150–250 KB
-
-// Shrinks a picked photo (keeps its whole shape — no crop) and returns a JPEG data URL.
-async function shrinkPhoto(file) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise((res, rej) => {
-      const i = new Image();
-      i.onload = () => res(i);
-      i.onerror = rej;
-      i.src = url;
-    });
-    const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(img.naturalWidth * scale);
-    canvas.height = Math.round(img.naturalHeight * scale);
-    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/jpeg', QUALITY);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
+// Saved team photo: 1280×720 (16:9, matches the Roster tab box), JPEG.
+const WIDE_CROP = { aspect: 9 / 16, out: 1280, outH: 720, quality: 0.8 };
 
 // Wide team photo for one season, shown above Coaching Staff on the Roster tab.
 export function TeamPhoto({ season, user = null }) {
@@ -68,11 +48,16 @@ function TeamPhotoSheet({ season, user, onClose }) {
   const libraryRef = useRef(null);
   const showToast = useUiStore((s) => s.showToast);
   const hasPhoto = !!season.team_photo;
+  // Photo being cropped: a new pick (object URL) or the current photo (Adjust).
+  const [crop, setCrop] = useState(null);   // { src, adjust }
 
-  const save = async (team_photo) => {
+  useEffect(() => () => { if (crop?.src?.startsWith('blob:')) URL.revokeObjectURL(crop.src); }, [crop]);
+
+  const save = async (team_photo, { adjust = false } = {}) => {
     setBusy(true);
     try {
-      const consent = team_photo ? { team_photo_consent: photoConsentRecord(user, TERMS_VERSION) } : {};
+      // Re-cropping the same photo keeps its original permission record.
+      const consent = team_photo && !adjust ? { team_photo_consent: photoConsentRecord(user, TERMS_VERSION) } : {};
       await db.seasons.update(season.id, { team_photo, ...consent });
       showToast(team_photo ? 'Team photo saved' : 'Team photo removed', 'success');
       onClose();
@@ -87,14 +72,21 @@ function TeamPhotoSheet({ season, user, onClose }) {
     e.target.value = '';
     if (!file) return;
     if (!file.type.startsWith('image/')) { showToast('That file isn’t a photo.', 'error'); return; }
-    setBusy(true);
-    try {
-      await save(await shrinkPhoto(file));
-    } catch {
-      showToast('Couldn’t read that photo. Try a different one.', 'error');
-      setBusy(false);
-    }
+    setCrop({ src: URL.createObjectURL(file), adjust: false });
   };
+
+  if (crop) {
+    return createPortal(
+      <CropScreen
+        src={crop.src}
+        busy={busy}
+        wide={WIDE_CROP}
+        onCancel={() => setCrop(null)}
+        onDone={(photo) => save(photo, { adjust: crop.adjust })}
+      />,
+      document.body,
+    );
+  }
 
   return createPortal(
     <div className="fixed inset-0 z-[80] bg-black/60 flex items-center justify-center p-4" onClick={onClose}>
@@ -118,6 +110,7 @@ function TeamPhotoSheet({ season, user, onClose }) {
         </div>
         <SheetRow disabled={!agreed || busy} onClick={() => cameraRef.current?.click()}>📷&nbsp; Take photo</SheetRow>
         <SheetRow disabled={!agreed || busy} onClick={() => libraryRef.current?.click()}>🖼️&nbsp; Choose from library</SheetRow>
+        {hasPhoto && <SheetRow disabled={busy} onClick={() => setCrop({ src: season.team_photo, adjust: true })}>✂️&nbsp; Adjust current photo</SheetRow>}
         {hasPhoto && <SheetRow danger disabled={busy} onClick={() => save(null)}>Remove current photo</SheetRow>}
         <div className="px-3 pt-2">
           <button className="w-full py-3 rounded-xl bg-slate-800 text-white text-sm font-bold" onClick={onClose}>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { coverScale, clampOffset, cropRect } from '../photoCrop';
+import { coverScale, clampOffset, cropRect, cropRectWH } from '../photoCrop';
 
 describe('photo crop math', () => {
   it('short side fills the window at zoom 1', () => {
@@ -20,5 +20,15 @@ describe('photo crop math', () => {
     expect(clampOffset(1000, 500, 250, 1, 9999, 9999)).toEqual({ dx: 125, dy: 0 });
     expect(cropRect(1000, 500, 250, 1, 9999, 0).sx).toBe(0);
     expect(cropRect(1000, 500, 250, 1, -9999, 0).sx).toBe(500);
+  });
+  it('wide 16:9 window: centered crop of a 4:3 photo keeps full width', () => {
+    // 1200×900 photo in a 320×180 window → width fills (scale 320/1200)
+    const r = cropRectWH(1200, 900, 320, 180, 1, 0, 0);
+    expect(r.sx).toBeCloseTo(0); expect(r.sw).toBeCloseTo(1200);
+    expect(r.sh).toBeCloseTo(675); expect(r.sy).toBeCloseTo(112.5);
+  });
+  it('wide window: can’t drag past the top/bottom edge', () => {
+    expect(clampOffset(1200, 900, 320, 1, 0, 9999, 180).dy).toBeCloseTo(30);
+    expect(cropRectWH(1200, 900, 320, 180, 1, 0, 9999).sy).toBeCloseTo(0);
   });
 });

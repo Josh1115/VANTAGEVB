@@ -149,20 +149,23 @@ function SheetRow({ children, onClick, danger = false, disabled = false }) {
   );
 }
 
-function CropScreen({ src, busy, onCancel, onDone }) {
+// Default: round profile window. `wide` = { aspect: h/w, out, outH, quality }
+// gives a rectangle window (team photo) — same drag/pinch/slider controls.
+export function CropScreen({ src, busy, onCancel, onDone, wide = null }) {
   const imgRef = useRef(null);
   const [nat, setNat] = useState(null);           // { w, h } once loaded
   const [zoom, setZoom] = useState(1);
   const [off, setOff] = useState({ dx: 0, dy: 0 });
   const pointers = useRef(new Map());
   const pinch = useRef(null);                      // { dist, zoom } at pinch start
-  const box = Math.min(typeof window !== 'undefined' ? window.innerWidth - 32 : 320, 360);
+  const box = Math.min(typeof window !== 'undefined' ? window.innerWidth - 32 : 320, wide ? 640 : 360);
+  const boxH = wide ? Math.round(box * wide.aspect) : box;
 
   const apply = (z, dx, dy) => {
     if (!nat) return;
     const zz = Math.min(MAX_ZOOM, Math.max(1, z));
     setZoom(zz);
-    setOff(clampOffset(nat.w, nat.h, box, zz, dx, dy));
+    setOff(clampOffset(nat.w, nat.h, box, zz, dx, dy, boxH));
   };
 
   const onDown = (e) => {
@@ -189,8 +192,8 @@ function CropScreen({ src, busy, onCancel, onDone }) {
     if (pointers.current.size < 2) pinch.current = null;
   };
 
-  const s = nat ? coverScale(nat.w, nat.h, box) * zoom : 1;
-  const w = nat ? nat.w * s : box, h = nat ? nat.h * s : box;
+  const s = nat ? coverScale(nat.w, nat.h, box, boxH) * zoom : 1;
+  const w = nat ? nat.w * s : box, h = nat ? nat.h * s : boxH;
 
   return (
     <div className="fixed inset-0 z-[80] bg-black flex flex-col">
@@ -202,7 +205,7 @@ function CropScreen({ src, busy, onCancel, onDone }) {
       <div className="flex-1 flex flex-col items-center justify-center gap-6">
         <div
           className="relative overflow-hidden touch-none select-none"
-          style={{ width: box, height: box }}
+          style={{ width: box, height: boxH }}
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
           onWheel={(e) => apply(zoom * (e.deltaY < 0 ? 1.08 : 0.92), off.dx, off.dy)}
         >
@@ -213,10 +216,10 @@ function CropScreen({ src, busy, onCancel, onDone }) {
             draggable={false}
             onLoad={(e) => setNat({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
             className="absolute max-w-none pointer-events-none"
-            style={{ width: w, height: h, left: box / 2 - w / 2 + off.dx, top: box / 2 - h / 2 + off.dy }}
+            style={{ width: w, height: h, left: box / 2 - w / 2 + off.dx, top: boxH / 2 - h / 2 + off.dy }}
           />
-          {/* round window: darken everything outside the circle */}
-          <div className="absolute inset-0 rounded-full pointer-events-none" style={{ boxShadow: '0 0 0 9999px rgba(0,0,0,0.65)', outline: '1.5px solid rgba(255,255,255,0.7)' }} />
+          {/* window: darken everything outside the circle (or rounded rectangle) */}
+          <div className={`absolute inset-0 pointer-events-none ${wide ? 'rounded-xl' : 'rounded-full'}`} style={{ boxShadow: '0 0 0 9999px rgba(0,0,0,0.65)', outline: '1.5px solid rgba(255,255,255,0.7)' }} />
         </div>
         <input
           type="range" min="1" max={MAX_ZOOM} step="0.01" value={zoom}
@@ -227,7 +230,9 @@ function CropScreen({ src, busy, onCancel, onDone }) {
         <button
           className="w-[min(80vw,320px)] py-3 rounded-xl bg-primary text-white text-base font-black hover:brightness-110 active:scale-95 transition disabled:opacity-40"
           disabled={!nat || busy}
-          onClick={() => onDone(renderCrop(imgRef.current, box, zoom, off.dx, off.dy))}
+          onClick={() => onDone(wide
+            ? renderCrop(imgRef.current, box, zoom, off.dx, off.dy, wide.out, { boxH, outH: wide.outH, quality: wide.quality })
+            : renderCrop(imgRef.current, box, zoom, off.dx, off.dy))}
         >
           {busy ? 'Saving…' : 'Done'}
         </button>
