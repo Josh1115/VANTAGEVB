@@ -298,15 +298,33 @@ function MatchNotes({ matchId, initialNotes }) {
     }, 600);
   }
 
+  const [open, setOpen] = useState(false);
+  if (!open) {
+    // Collapsed: one-line bar; shows the first line of saved notes as a preview.
+    const preview = notes.trim().split('\n')[0];
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className="mt-3 w-full flex items-center gap-2 bg-surface border border-slate-700 rounded-xl px-3 py-2 text-sm text-left hover:border-slate-500"
+      >
+        <span className="font-semibold text-slate-300 shrink-0">📝 Coach Notes:</span>
+        <span className={`truncate ${preview ? 'text-slate-200' : 'text-slate-500'}`}>{preview || 'tap to open'}</span>
+      </button>
+    );
+  }
   return (
-    <div className="px-4 mt-3">
-      <label className="block text-xs text-slate-400 mb-1 font-medium">Coach Notes</label>
+    <div className="mt-3">
+      <div className="flex items-center justify-between mb-1">
+        <label className="text-xs text-slate-400 font-medium">Coach Notes</label>
+        <button onClick={() => setOpen(false)} className="text-xs font-semibold text-primary">Done</button>
+      </div>
       <textarea
+        autoFocus
         value={notes}
         onChange={handleChange}
         placeholder="Add notes about this match…"
         className="w-full bg-surface border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 resize-none focus:outline-none focus:border-primary/60 transition-colors"
-        rows={2}
+        rows={3}
       />
     </div>
   );
@@ -1466,6 +1484,15 @@ export function MatchSummaryPage() {
     }
   }
 
+  const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
+  // Shown in brackets after the opponent in the page title.
+  const matchInfo = match ? [
+    fmtDate(match.date),
+    match.location && match.location[0].toUpperCase() + match.location.slice(1),
+    match.conference && (match.conference === 'conference' ? 'Conference' : 'Non-Con'),
+    match.match_type && { 'reg-season': 'Reg Season', 'tourney': 'Tourney', 'ihsa-playoffs': playoffLabel, 'exhibition': 'Exhibition' }[match.match_type],
+  ].filter(Boolean) : [];
+
   return (
     <div>
       <TrialUnlockedModal
@@ -1474,9 +1501,41 @@ export function MatchSummaryPage() {
         seasonId={match?.season_id}
       />
       <PageHeader
-        title={match?.opponent_name
-          ? `Match Summary ${match.location === 'away' ? '@' : 'vs.'} ${match.opponent_name}`
-          : 'Match Summary'}
+        title={match?.opponent_name ? (
+          <span className="flex flex-wrap items-baseline gap-x-2 w-full">
+            <span>{`Match Summary ${match.location === 'away' ? '@' : 'vs.'} ${match.opponent_name}`}</span>
+            {matchInfo.length > 0 && <span className="flex-1 text-center text-sm font-normal text-slate-400">[{matchInfo.join(' · ')}]</span>}
+          </span>
+        ) : 'Match Summary'}
+        action={stats && (
+          <div className="relative flex gap-2">
+            <Button size="sm" variant="secondary" onClick={() => setShowCorrections(true)}>✎ Stat Correct</Button>
+            <Button size="sm" variant="secondary" data-tip="summary-downloads" disabled={pdfBusy || sharingCard} onClick={() => setDownloadMenuOpen((o) => !o)}>
+              {pdfBusy ? `Generating ${pdfProgress}/${TABS.length}…` : sharingCard ? '…' : '⬇ Download ▾'}
+            </Button>
+            {downloadMenuOpen && (
+              <>
+                <div className="fixed inset-0 z-30" onClick={() => setDownloadMenuOpen(false)} />
+                <div className="absolute right-0 top-full mt-2 z-40 w-44 bg-surface border border-slate-600 rounded-xl shadow-xl py-1 text-sm">
+                  {[
+                    ['PDF', handlePDF],
+                    ['CSV', handleCSV],
+                    ['MaxPreps', handleMaxPreps],
+                    ['Box Score', handleBoxScore],
+                    ['📲 Share Card', handleShareCard],
+                    ['⬇ Save Card', handleDownloadCard],
+                  ].map(([label, fn]) => (
+                    <button
+                      key={label}
+                      onClick={() => { setDownloadMenuOpen(false); fn(); }}
+                      className="block w-full text-left px-4 py-2 text-slate-200 hover:bg-slate-700"
+                    >{label}</button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        )}
         backTo="/"
       />
 
@@ -1497,20 +1556,14 @@ export function MatchSummaryPage() {
           {/* Match header */}
           <div className="px-4 pt-4 pb-2">
             {/* Top row: match info + Top Performers side by side */}
-            <div className="grid grid-cols-[24rem_24rem] gap-24 items-stretch justify-center">
+            <div className="grid grid-cols-[1fr_24rem] gap-4 items-stretch">
               {/* Left: match identity + set scores. One ✎ opens the edit menu. */}
               {(() => {
                 const complete = match.status === 'complete';
                 const won = (match.our_sets_won ?? 0) > (match.opp_sets_won ?? 0);
                 const doneSets = (sets ?? []).filter(s => s.status === 'complete');
-                const info = [
-                  fmtDate(match.date),
-                  match.location && match.location[0].toUpperCase() + match.location.slice(1),
-                  match.conference && (match.conference === 'conference' ? 'Conference' : 'Non-Con'),
-                  match.match_type && { 'reg-season': 'Reg Season', 'tourney': 'Tourney', 'ihsa-playoffs': playoffLabel, 'exhibition': 'Exhibition' }[match.match_type],
-                ].filter(Boolean);
                 return (
-                  <div className="relative bg-surface rounded-xl border border-slate-700/60 p-3 h-full flex flex-col items-center justify-center gap-1 text-center">
+                  <div className="relative bg-surface rounded-xl border border-slate-700/60 p-3 pr-8 h-full flex flex-col items-center justify-center gap-1 text-center">
                     <button
                       data-tip="summary-edit"
                       onClick={() => setEditMenuOpen(true)}
@@ -1518,46 +1571,55 @@ export function MatchSummaryPage() {
                       className="absolute top-2 right-2.5 text-slate-400 hover:text-orange-400 text-base transition-colors"
                     >✎</button>
                     {(() => {
-                      const sym = <span className="text-xl font-bold leading-tight">{match.location === 'away' ? '@' : 'vs.'}</span>;
-                      // Opponent logo (same box as ours) replaces their name when uploaded.
-                      const oppSide = (
-                        <span className="flex items-center">
-                          {oppLogo
-                            ? <img src={oppLogoTrim} alt={match.opponent_name ?? 'Opponent'} title={match.opponent_name ?? 'Opponent'} className="h-14 w-[4.5rem] object-contain object-left shrink-0" />
-                            : <span className="text-xl font-bold leading-tight">{match.opponent_name ?? 'Opponent'}</span>}
-                        </span>
-                      );
-                      // With our logo: 3 equal columns so "vs." sits dead center and both logos are
-                      // the same distance from it. Without: the whole line is centered as before.
-                      return teamColors?.logoDataUrl ? (
-                        <h2 className="w-full grid grid-cols-[1fr_auto_1fr] items-center gap-2 mb-1.5">
-                          <img src={ourLogoTrim} alt="" className="h-14 w-[4.5rem] object-contain object-right shrink-0 justify-self-end" />
-                          {sym}
-                          <span className="justify-self-start">{oppSide}</span>
-                        </h2>
-                      ) : (
-                        <h2 className="flex items-center justify-center gap-2 mb-1.5 px-5">{sym}{oppSide}</h2>
+                      // ESPN-style line score filling the box: one row per team (logo + name),
+                      // one column per played set (columns stretch to fill), then sets won.
+                      // Winning score per set is bright/bold, losing grey; ✔ marks the match winner (green us, red them).
+                      const cols = doneSets;
+                      const rows = [
+                        { key: 'us',   name: teamColors?.orgName || match.team_name || 'Us', logo: teamColors?.logoDataUrl ? ourLogoTrim : null, mine: true,  sets: match.our_sets_won ?? 0, winner: complete && won },
+                        { key: 'them', name: match.opponent_name || 'Opponent', logo: oppLogo ? oppLogoTrim : null,                mine: false, sets: match.opp_sets_won ?? 0, winner: complete && !won },
+                      ];
+                      return (
+                        <table className="w-full text-3xl tabular-nums border-collapse">
+                          <thead>
+                            <tr className="text-sm text-white">
+                              <th className="border-b border-slate-600" />
+                              {cols.map((s) => (
+                                <th key={s.id} className="px-2 pb-1.5 font-semibold border-l border-b border-slate-600">
+                                  <div className={`h-0.5 mb-1 rounded ${s.our_score > s.opp_score ? 'bg-emerald-500' : 'bg-red-500'}`} />
+                                  {s.set_number}
+                                </th>
+                              ))}
+                              <th className="px-3 pb-1.5 font-semibold border-l-2 border-b border-slate-600">SETS</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {rows.map((r, ri) => (
+                              <tr key={r.key} className={ri === 0 ? 'border-b border-slate-600' : ''}>
+                                <td className="pr-3 py-3 text-left">
+                                  <span className="grid grid-cols-[4.5rem_1fr] items-center gap-3 min-w-[12rem]">
+                                    {r.logo ? <img src={r.logo} alt="" className="h-14 w-[4.5rem] object-contain" /> : <span />}
+                                    <span className={`truncate text-center text-2xl leading-tight ${r.winner ? 'font-bold text-white' : 'text-slate-300'}`}>{r.name}</span>
+                                  </span>
+                                </td>
+                                {cols.map((s) => {
+                                  const mine = r.mine ? s.our_score : s.opp_score;
+                                  const theirs = r.mine ? s.opp_score : s.our_score;
+                                  return (
+                                    <td key={s.id} className={`px-2 py-3 text-center font-mono border-l border-slate-600 ${mine > theirs ? 'font-bold text-white' : 'text-slate-500'}`}>
+                                      {mine}
+                                    </td>
+                                  );
+                                })}
+                                <td className={`relative px-9 py-3 text-center font-mono border-l-2 border-slate-600 ${r.winner ? 'font-black text-white' : 'text-slate-400'}`}>
+                                  {r.sets}{r.winner && <span className={`absolute right-1.5 top-1/2 -translate-y-1/2 text-xl ${r.mine ? 'text-emerald-400' : 'text-red-400'}`}>✔</span>}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
                       );
                     })()}
-                    <p className="text-sm text-slate-400">{info.join(' · ')}</p>
-                    {complete && (
-                      <div className={`text-2xl font-black tracking-tight ${won ? 'text-emerald-400' : 'text-red-400'}`}>
-                        {won ? 'W' : 'L'} {match.our_sets_won ?? 0}–{match.opp_sets_won ?? 0}
-                      </div>
-                    )}
-                    {doneSets.length > 0 && (
-                      <div className="flex gap-1.5 flex-wrap justify-center">
-                        {doneSets.map((s) => {
-                          const setWon = s.our_score > s.opp_score;
-                          return (
-                            <div key={s.id} className={`rounded-lg px-2.5 py-1 text-sm border ${setWon ? 'bg-emerald-900/30 border-emerald-700/50' : 'bg-red-900/30 border-red-800/50'}`}>
-                              <span className={`text-xs mr-1 font-semibold ${setWon ? 'text-emerald-500' : 'text-red-500'}`}>S{s.set_number}</span>
-                              <span className={`font-bold font-mono ${setWon ? 'text-emerald-300' : 'text-red-300'}`}>{s.our_score}–{s.opp_score}</span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
                   </div>
                 );
               })()}
@@ -1581,35 +1643,8 @@ export function MatchSummaryPage() {
               )}
             </div>
 
-            {/* Below the two-column row: notes + export */}
+            {/* Below the two-column row: coach notes (Stat Correct + Download live in the page header) */}
             <MatchNotes matchId={id} initialNotes={match.notes ?? ''} />
-            <p className="mt-3 mb-1.5 text-xs font-bold text-slate-400">Adjustments:</p>
-            <div className="flex gap-2 flex-wrap">
-              <Button size="sm" variant="secondary" disabled={!stats} onClick={() => setShowCorrections(true)}>
-                ✎ Correct
-              </Button>
-            </div>
-            <p className="mt-3 mb-1.5 text-xs font-bold text-slate-400">Downloadables:</p>
-            <div data-tip="summary-downloads" className="flex gap-2 flex-wrap">
-              <Button size="sm" variant="secondary" disabled={!stats || pdfBusy} onClick={handlePDF}>
-                {pdfBusy ? `Generating ${pdfProgress}/${TABS.length}…` : 'PDF'}
-              </Button>
-              <Button size="sm" variant="secondary" disabled={!stats} onClick={handleCSV}>
-                CSV
-              </Button>
-              <Button size="sm" variant="secondary" disabled={!stats} onClick={handleMaxPreps}>
-                MaxPreps
-              </Button>
-              <Button size="sm" variant="secondary" disabled={!stats} onClick={handleBoxScore}>
-                Box Score
-              </Button>
-              <Button size="sm" variant="secondary" disabled={!stats || sharingCard} onClick={handleShareCard}>
-                {sharingCard ? '…' : '📲 Share'}
-              </Button>
-              <Button size="sm" variant="secondary" disabled={!stats || sharingCard} onClick={handleDownloadCard}>
-                {sharingCard ? '…' : '⬇ Card'}
-              </Button>
-            </div>
           </div>
 
           {/* Set filter picker */}

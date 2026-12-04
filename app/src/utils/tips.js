@@ -37,7 +37,7 @@ export const PAGE_TIPS = {
   ] },
   summary: { title: 'Match Summary', guide: '/help/match-summary', tips: [
     { text: 'Tap ✎ to fix the match info, score, or lineup after the game.', show: 'summary-edit' },
-    { text: 'Downloadables has PDF, CSV, and MaxPreps files for this match.', show: 'summary-downloads' },
+    { text: 'The ⬇ Download button (top right) has PDF, CSV, MaxPreps, Box Score and the share card.', show: 'summary-downloads' },
     'Scroll to the Score Timeline for lead changes, ties, and the biggest lead in each set. Hold a point on the graph to see the score.',
   ] },
   player: { title: 'Player', guide: '/help/player-report', tips: [
