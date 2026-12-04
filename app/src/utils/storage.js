@@ -42,6 +42,7 @@ export const STORAGE_KEYS = {
   PROFILE_CACHE:        'vbstat_profile_cache',
   PROJECTED_SEASON_MATCHES: 'vbstat_projected_season_matches',
   LAST_CLOUD_SYNC:      'vbstat_last_cloud_sync',
+  SYNC_STEPS_SEEN:      'vbstat_sync_steps_seen',
 };
 
 export function getStorageItem(key, defaultValue = null) {

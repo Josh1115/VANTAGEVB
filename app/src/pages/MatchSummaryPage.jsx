@@ -1584,6 +1584,7 @@ export function MatchSummaryPage() {
                           <thead>
                             <tr className="text-sm text-white">
                               <th className="border-b border-slate-600" />
+                              <th className="border-b border-slate-600" />
                               {cols.map((s) => (
                                 <th key={s.id} className="px-2 pb-1.5 font-semibold border-l border-b border-slate-600">
                                   <div className={`h-0.5 mb-1 rounded ${s.our_score > s.opp_score ? 'bg-emerald-500' : 'bg-red-500'}`} />
@@ -1596,11 +1597,12 @@ export function MatchSummaryPage() {
                           <tbody>
                             {rows.map((r, ri) => (
                               <tr key={r.key} className={ri === 0 ? 'border-b border-slate-600' : ''}>
-                                <td className="pr-3 py-3 text-left">
-                                  <span className="grid grid-cols-[4.5rem_1fr] items-center gap-3 min-w-[12rem]">
-                                    {r.logo ? <img src={r.logo} alt="" className="h-14 w-[4.5rem] object-contain" /> : <span />}
-                                    <span className={`truncate text-center text-2xl leading-tight ${r.winner ? 'font-bold text-white' : 'text-slate-300'}`}>{r.name}</span>
-                                  </span>
+                                {/* Logo centered between the box edge and the start of the name column. */}
+                                <td className="w-28 py-3">
+                                  {r.logo && <img src={r.logo} alt="" className="h-14 w-[4.5rem] object-contain mx-auto" />}
+                                </td>
+                                <td className={`pr-3 py-3 text-center whitespace-nowrap text-2xl leading-tight ${r.winner ? 'font-bold text-white' : 'text-slate-300'}`}>
+                                  {r.name}
                                 </td>
                                 {cols.map((s) => {
                                   const mine = r.mine ? s.our_score : s.opp_score;
@@ -1628,13 +1630,13 @@ export function MatchSummaryPage() {
               {topPerformers && (
                 <div className="bg-surface rounded-xl border border-slate-700/60 p-3 h-full flex flex-col">
                   <p className="text-xs font-black uppercase tracking-widest text-orange-500 mb-2 text-center">Top Performers</p>
-                  <div className="flex-1 flex flex-col justify-between">
+                  <div className="flex-1 flex flex-col justify-between divide-y divide-slate-700/60">
                     {topPerformers.map(({ label, entry }) => entry && (
-                      <div key={label} className="flex items-center">
+                      <div key={label} className="flex items-center py-1">
                         <span className="text-xs font-semibold text-white w-16 shrink-0">{label}</span>
-                        <span className="text-xs font-bold text-slate-200 flex-1 text-center truncate px-2">
-                          {entry.jersey ? <span className="text-primary mr-0.5">#{entry.jersey}</span> : null}{entry.name}
-                        </span>
+                        {/* Fixed-width jersey column so the numbers line up row to row. */}
+                        <span className="relative left-2 text-xs font-bold text-primary w-9 shrink-0 text-right tabular-nums">{entry.jersey ? `#${entry.jersey}` : ''}</span>
+                        <span className="text-xs font-bold text-slate-200 flex-1 text-center truncate px-2">{entry.name}</span>
                         <span className="text-xs font-black text-primary tabular-nums w-10 text-right shrink-0">{entry.value}</span>
                       </div>
                     ))}

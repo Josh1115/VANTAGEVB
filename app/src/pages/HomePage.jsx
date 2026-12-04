@@ -32,6 +32,7 @@ import { SeasonKickoffModal } from '../components/shared/SeasonKickoffModal';
 import { DashboardHeader } from '../components/home/DashboardHeader';
 import { RankEditModal } from '../components/home/RankEditModal';
 import { SyncDoneModal } from '../components/shared/SyncDoneModal';
+import { shouldShowSyncSteps, SYNC_DONE_TOAST } from '../utils/syncSteps';
 
 // Dashboard pop-ups load the first time they open (not part of the startup download).
 const StartSeasonWizard = lazy(() => import('../components/home/StartSeasonWizard').then(m => ({ default: m.StartSeasonWizard })));
@@ -525,7 +526,8 @@ export function HomePage() {
       setStorageItem(STORAGE_KEYS.LAST_CLOUD_SYNC, now);
       setLastSyncedAt(now);
       if (result === 'unchanged') showToast('Already up to date — nothing new to sync.', 'success');
-      else setShowSyncDone(true);
+      else if (shouldShowSyncSteps()) setShowSyncDone(true);
+      else showToast(SYNC_DONE_TOAST, 'success');
     } catch (e) {
       showToast(friendlySyncError(e, 'Sync failed'), 'error');
     } finally {
@@ -1590,26 +1592,6 @@ export function HomePage() {
 
         {/* ── Recent matches ── */}
         <section className="relative">
-          {/* Volleyball court top-down watermark */}
-          <svg
-            className="absolute inset-0 w-full h-full pointer-events-none"
-            viewBox="0 0 360 200"
-            preserveAspectRatio="xMidYMid slice"
-            style={{ opacity: 0.04 }}
-            aria-hidden="true"
-          >
-            {/* Court boundary */}
-            <rect x="6" y="6" width="348" height="188" fill="none" stroke="white" strokeWidth="2" rx="1" />
-            {/* Net — center vertical line */}
-            <line x1="180" y1="6"   x2="180" y2="194" stroke="white" strokeWidth="3" />
-            {/* Attack lines */}
-            <line x1="120" y1="6"   x2="120" y2="194" stroke="white" strokeWidth="1" />
-            <line x1="240" y1="6"   x2="240" y2="194" stroke="white" strokeWidth="1" />
-            {/* Antenna dots at net top & bottom */}
-            <circle cx="180" cy="6"   r="3" fill="white" />
-            <circle cx="180" cy="194" r="3" fill="white" />
-          </svg>
-
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-sm font-semibold text-white uppercase tracking-wide flex items-center gap-1.5">
               Schedule

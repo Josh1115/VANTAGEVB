@@ -17,6 +17,7 @@ import { MergeBackupModal } from './MergeBackupModal';
 import { friendlySyncError } from '../../utils/syncErrorMessage';
 import { DedupeModal } from './DedupeModal';
 import { SyncDoneModal } from '../shared/SyncDoneModal';
+import { shouldShowSyncSteps, SYNC_DONE_TOAST } from '../../utils/syncSteps';
 
 // `onStorageChange` tells the parent to re-poll the browser storage-quota
 // estimate — the "Storage" bar it shows lives outside this tab (in the
@@ -131,7 +132,8 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
       const result = await syncWithCloud(supabase, session, { teamsAllowed, matchLimit, isMaster, onProgress: setSyncStep });
       setLastCloudSave(new Date().toISOString());
       if (result === 'unchanged') showToast('Already up to date — nothing new to sync.', 'success');
-      else setShowSyncDone(true);
+      else if (shouldShowSyncSteps()) setShowSyncDone(true);
+      else showToast(SYNC_DONE_TOAST, 'success');
       onStorageChange?.();
     } catch (e) {
       showToast(friendlySyncError(e, 'Sync failed'), 'error');
