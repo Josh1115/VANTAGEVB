@@ -38,8 +38,12 @@ export function PlayerOverview({ games = [], career = null, highs = [], careerHi
               </thead>
               <tbody>
                 {games.map((g) => (
-                  <tr key={g._key} className="border-t border-slate-800">
-                    <td className="py-1.5 pr-2 text-slate-300">{g.date}</td>
+                  <tr
+                    key={g._key}
+                    className={`border-t border-slate-800 ${g._key && onOpenMatch ? 'cursor-pointer hover:bg-slate-800/60' : ''}`}
+                    onClick={() => g._key && onOpenMatch?.(g._key)}
+                  >
+                    <td className="py-1.5 pr-2 text-slate-300 whitespace-nowrap">{g.day && <span className="text-slate-500 mr-1">{g.day}</span>}{g.date}</td>
                     <td className="py-1.5 pr-2 text-white font-semibold truncate max-w-[8.5rem]"><span className="text-slate-500 mr-1">{g.away ? '@' : 'vs'}</span><TeamLogo src={logoFor(g.opp)} className="h-4 w-auto max-w-[1.5rem] align-[-3px] mr-1.5" />{g.opp}</td>
                     <td className="py-1.5 pr-2 font-bold">
                       {g.result ? <span className={g.result === 'W' ? 'text-emerald-400' : 'text-red-400'}>{g.result} <span className="text-slate-400 font-semibold">{g.score}</span></span> : <span className="text-slate-500">—</span>}
