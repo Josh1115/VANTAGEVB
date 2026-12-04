@@ -31,6 +31,7 @@ import { Spinner } from '../components/ui/Spinner';
 import { SeasonKickoffModal } from '../components/shared/SeasonKickoffModal';
 import { DashboardHeader } from '../components/home/DashboardHeader';
 import { RankEditModal } from '../components/home/RankEditModal';
+import { SyncDoneModal } from '../components/shared/SyncDoneModal';
 
 // Dashboard pop-ups load the first time they open (not part of the startup download).
 const StartSeasonWizard = lazy(() => import('../components/home/StartSeasonWizard').then(m => ({ default: m.StartSeasonWizard })));
@@ -515,6 +516,7 @@ export function HomePage() {
       .then(() => refreshProfile());
   }, [profile, session, refreshProfile]);
 
+  const [showSyncDone, setShowSyncDone] = useState(false);
   async function handleSaveToCloud() {
     setCloudSaving(true);
     try {
@@ -522,9 +524,8 @@ export function HomePage() {
       const now = Date.now();
       setStorageItem(STORAGE_KEYS.LAST_CLOUD_SYNC, now);
       setLastSyncedAt(now);
-      showToast(result === 'unchanged'
-        ? 'Already up to date — nothing new to sync.'
-        : 'Saved to cloud — close the app so other devices pick it up.', 'success');
+      if (result === 'unchanged') showToast('Already up to date — nothing new to sync.', 'success');
+      else setShowSyncDone(true);
     } catch (e) {
       showToast(friendlySyncError(e, 'Sync failed'), 'error');
     } finally {
@@ -1022,6 +1023,7 @@ export function HomePage() {
 
   return (
     <div>
+      {showSyncDone && <SyncDoneModal onClose={() => setShowSyncDone(false)} />}
       {/* ── Header ── */}
       <DashboardHeader />
 

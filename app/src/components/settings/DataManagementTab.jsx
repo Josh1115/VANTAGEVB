@@ -16,6 +16,7 @@ import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { MergeBackupModal } from './MergeBackupModal';
 import { friendlySyncError } from '../../utils/syncErrorMessage';
 import { DedupeModal } from './DedupeModal';
+import { SyncDoneModal } from '../shared/SyncDoneModal';
 
 // `onStorageChange` tells the parent to re-poll the browser storage-quota
 // estimate — the "Storage" bar it shows lives outside this tab (in the
@@ -123,14 +124,14 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
     }
   }
 
+  const [showSyncDone, setShowSyncDone] = useState(false);
   async function handleSaveToCloud() {
     setCloudSaving(true);
     try {
       const result = await syncWithCloud(supabase, session, { teamsAllowed, matchLimit, isMaster, onProgress: setSyncStep });
       setLastCloudSave(new Date().toISOString());
-      showToast(result === 'unchanged'
-        ? 'Already up to date — nothing new to sync.'
-        : 'Saved to cloud — close the app so other devices pick it up.', 'success');
+      if (result === 'unchanged') showToast('Already up to date — nothing new to sync.', 'success');
+      else setShowSyncDone(true);
       onStorageChange?.();
     } catch (e) {
       showToast(friendlySyncError(e, 'Sync failed'), 'error');
@@ -219,6 +220,7 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
 
   return (
     <div className="p-4 space-y-3">
+      {showSyncDone && <SyncDoneModal onClose={() => setShowSyncDone(false)} />}
       {rosterHealth && (
         <div className="flex items-start gap-3 bg-amber-900/40 border border-amber-600/50 rounded-xl px-4 py-3">
           <span className="text-amber-400 text-lg shrink-0">📋</span>
@@ -382,7 +384,7 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
             Use if a match isn't showing on all your devices.
           </p>
           <p className="text-xs text-amber-500 mt-1">
-            After syncing, fully close the app.
+            Then tap Sync on your other devices too.
           </p>
           <p className="text-[11px] text-slate-500 mt-1">
             {lastCloudSave
