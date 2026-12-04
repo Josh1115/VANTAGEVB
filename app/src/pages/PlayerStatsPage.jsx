@@ -561,14 +561,34 @@ export function PlayerStatsPage() {
     [tid]
   );
 
+  const seasonsWithGames = useLiveQuery(async () => {
+    if (!seasons?.length) return [];
+    const ids = new Set();
+    await db.matches.where('season_id').anyOf(seasons.map(s => s.id))
+      .filter(m => m.match_type !== 'exhibition' && m.status !== 'scheduled')
+      .each(m => ids.add(m.season_id));
+    return [...seasons].filter(s => ids.has(s.id)).sort((a, b) => b.id - a.id);
+  }, [seasons]);
+
+  // Page-wide year picker (null = default). ESPN-style default: the newest
+  // season that has a game, so returning players keep showing last season
+  // until the new season's first match starts.
+  const [pickedSeasonId, setPickedSeasonId] = useState(null);
+  const newestSeason = useMemo(
+    () => (seasons?.length ? [...seasons].sort((a, b) => b.id - a.id)[0] : null),
+    [seasons]
+  );
   const season = useMemo(() => {
     if (!seasons?.length) return null;
-    if (seasonParam) {
-      const found = seasons.find(s => String(s.id) === seasonParam);
-      if (found) return found;
-    }
-    return [...seasons].sort((a, b) => b.id - a.id)[0];
-  }, [seasons, seasonParam]);
+    const byId = (id) => seasons.find(s => String(s.id) === String(id));
+    if (pickedSeasonId != null && byId(pickedSeasonId)) return byId(pickedSeasonId);
+    if (seasonParam && byId(seasonParam)) return byId(seasonParam);
+    if (seasonsWithGames === undefined) return null; // still loading — avoid flashing an empty season
+    return seasonsWithGames[0] ?? newestSeason;
+  }, [seasons, seasonParam, pickedSeasonId, seasonsWithGames, newestSeason]);
+  const showingLastSeason = !!season && !!newestSeason && season.id !== newestSeason.id
+    && pickedSeasonId == null && !seasonParam;
+  const seasonLabel = (s) => (s?.year ? String(s.year) : s?.name ?? '');
 
   // Exclude exhibition and scheduled (future) matches — they don't count toward season stats
   const matches = useLiveQuery(
@@ -657,14 +677,6 @@ export function PlayerStatsPage() {
   // By Game season menu. null = the season this page is showing (newest by default).
   const [byGameSeason, setByGameSeason] = useState(null);
   const [pastGameRows, setPastGameRows] = useState({}); // seasonId -> rows (cached per visit)
-  const seasonsWithGames = useLiveQuery(async () => {
-    if (!seasons?.length) return [];
-    const ids = new Set();
-    await db.matches.where('season_id').anyOf(seasons.map(s => s.id))
-      .filter(m => m.match_type !== 'exhibition' && m.status !== 'scheduled')
-      .each(m => ids.add(m.season_id));
-    return [...seasons].filter(s => ids.has(s.id)).sort((a, b) => b.id - a.id);
-  }, [seasons]);
   const byGameSel = byGameSeason ?? season?.id;
   useEffect(() => {
     if ((mainTab !== 'bygame' && mainTab !== 'overview') || !seasonsWithGames || !season) return;
@@ -755,10 +767,18 @@ export function PlayerStatsPage() {
       .map(g => ({ ...g, winners: [...g.winners].sort((a, b) => String(b.year).localeCompare(String(a.year))) }));
   }, [allTeamWinners, player, awardTypes]);
 
+  // Years this player won awards in, newest first (Awards tab year filter).
+  const awardYears = useMemo(
+    () => [...new Set(playerAwardGroups.flatMap(g => g.winners.map(w => String(w.year ?? '')).filter(Boolean)))]
+      .sort((a, b) => b.localeCompare(a)),
+    [playerAwardGroups]
+  );
+
   // All-time records boards (same lists as the Records page), loaded only when
   // the Awards tab is opened, for this player's record medals.
   const [recordBoards, setRecordBoards] = useState(null);
   const [awardsFilter, setAwardsFilter] = useState('all');
+  const [awardsYear, setAwardsYear] = useState('all');
   useEffect(() => {
     if (mainTab !== 'awards' || recordBoards || !tid) return;
     let cancelled = false;
@@ -828,7 +848,14 @@ export function PlayerStatsPage() {
     })();
     return () => { cancelled = true; };
   }, [mainTab, careerData, seasonsWithGames, tid, pid]);
-  const careerTable = useMemo(() => (careerData ? buildCareerTable(careerData.seasonRows, player) : null), [careerData, player]);
+  const careerTable = useMemo(() => {
+    if (!careerData) return null;
+    // Newest season shows as a row even before its first game ("-"), then 0s.
+    const current = newestSeason
+      ? { year: newestSeason.year ?? newestSeason.name, started: !!seasonsWithGames?.some(s => s.id === newestSeason.id) }
+      : null;
+    return buildCareerTable(careerData.seasonRows, player, current);
+  }, [careerData, player, newestSeason, seasonsWithGames]);
   // Header "Season Stats" box. Falls back to last season (from the career
   // rows) when this season has no sets yet.
   const snapshot = useMemo(() => {
@@ -904,6 +931,19 @@ export function PlayerStatsPage() {
             topAward={playerAwardGroups[0] ? { name: playerAwardGroups[0].type.name, year: playerAwardGroups[0].winners[0]?.year } : null} />
         </div>
       </div>
+
+      {mainTab !== 'bygame' && mainTab !== 'awards' && (seasonsWithGames?.length ?? 0) > 1 && (
+        <TabBar
+          tabs={seasonsWithGames.map(s => ({ value: s.id, label: seasonLabel(s) }))}
+          active={season?.id}
+          onChange={(id) => { setPickedSeasonId(id); setByGameSeason(null); }}
+        />
+      )}
+      {showingLastSeason && mainTab !== 'awards' && (
+        <p className="mx-4 mt-2 text-xs text-slate-400 text-center">
+          Showing {seasonLabel(season)} stats until the first {seasonLabel(newestSeason)} game.
+        </p>
+      )}
 
       {loading ? (
         <div className="flex items-center justify-center h-48">
@@ -1089,6 +1129,13 @@ export function PlayerStatsPage() {
                     </div>
                   )}
                   <TabBar tabs={AWARDS_FILTERS} active={awardsFilter} onChange={setAwardsFilter} />
+                  {awardYears.length > 1 && (awardsFilter === 'all' || awardsFilter === 'awards') && (
+                    <TabBar
+                      tabs={[{ value: 'all', label: 'All Years' }, ...awardYears.map(y => ({ value: y, label: y }))]}
+                      active={awardsYear}
+                      onChange={setAwardsYear}
+                    />
+                  )}
                 </div>
               );
             })()}
@@ -1096,7 +1143,7 @@ export function PlayerStatsPage() {
               <section>
                 <p className="text-[10px] font-black uppercase tracking-[0.18em] text-white mb-3">Awards</p>
                 <div className="grid grid-cols-3 gap-x-3 gap-y-6">
-            {playerAwardGroups.flatMap(({ type, winners }) => winners.map(w => (
+            {playerAwardGroups.flatMap(({ type, winners }) => winners.filter(w => awardsYear === 'all' || String(w.year) === awardsYear).map(w => (
               <div key={w.id} className="flex flex-col items-center text-center min-w-0">
                 <div className="relative">
                   <div className="w-16 h-16 rounded-full bg-gradient-to-br from-yellow-200 via-amber-400 to-amber-700 p-[3px] shadow-lg shadow-amber-900/40">

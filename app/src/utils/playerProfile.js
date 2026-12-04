@@ -68,7 +68,10 @@ const rates = (r) => ({
   kps: r.sp > 0 ? r.k / r.sp : null,
   hit_pct: r.ta > 0 ? (r.k - r.ae) / r.ta : null,
 });
-export function buildCareerTable(seasonRows, preApp) {
+// current = { year, started } for the team's newest season: if the player has
+// no row for it yet, a placeholder row is added (pending = no game started yet,
+// shows "-"; started = shows 0s). Placeholders don't count toward the total.
+export function buildCareerTable(seasonRows, preApp, current = null) {
   const rows = (seasonRows ?? [])
     .filter((s) => s.row && (s.row.sp ?? 0) > 0)
     .map((s) => rates({ label: String(s.year ?? ''), ...Object.fromEntries(CAREER_SUM.map((k) => [k, s.row[k] ?? 0])) }));
@@ -80,11 +83,18 @@ export function buildCareerTable(seasonRows, preApp) {
   if (Object.keys(pre).length) {
     rows.unshift({ label: 'Before Vantage', ...Object.fromEntries(CAREER_SUM.map((k) => [k, pre[k] ?? 0])), kps: null, hit_pct: null, preApp: true });
   }
-  if (!rows.length) return { rows: [], career: null };
-  const sum = Object.fromEntries(CAREER_SUM.map((k) => [k, rows.reduce((a, r) => a + (r[k] ?? 0), 0)]));
+  const counted = rows.length;
+  const curLabel = current?.year != null ? String(current.year) : '';
+  if (curLabel && !rows.some((r) => r.label === curLabel)) {
+    rows.push(current.started
+      ? { label: curLabel, ...Object.fromEntries(CAREER_SUM.map((k) => [k, 0])), kps: null, hit_pct: null, placeholder: true }
+      : { label: curLabel, pending: true, placeholder: true });
+  }
+  if (!rows.length) return { rows: [], career: null, counted: 0 };
+  const sum = Object.fromEntries(CAREER_SUM.map((k) => [k, rows.reduce((a, r) => a + (r.placeholder ? 0 : (r[k] ?? 0)), 0)]));
   // K/S over sets that have kills recorded; hit % only from in-app attacks.
   const career = rates({ label: 'Career', ...sum });
-  return { rows, career };
+  return { rows, career, counted };
 }
 
 // ── #2 Season highs from the Game Log rows ────────────────────────────────

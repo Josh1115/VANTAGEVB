@@ -74,7 +74,23 @@ describe('#1 buildCareerTable', () => {
     expect(rows[0]).toMatchObject({ label: 'Before Vantage', k: 200, sp: 50, hit_pct: null });
     expect(career).toMatchObject({ k: 230, sp: 60 });
   });
-  it('nothing played = empty', () => expect(buildCareerTable([], null)).toEqual({ rows: [], career: null }));
+  it('nothing played = empty', () => expect(buildCareerTable([], null)).toEqual({ rows: [], career: null, counted: 0 }));
+  it('new season before first game = "-" row, not counted', () => {
+    const { rows, career, counted } = buildCareerTable([{ year: 2025, row: { sp: 10, k: 30, ae: 0, ta: 60 } }], null, { year: 2026, started: false });
+    expect(rows.map(r => r.label)).toEqual(['2025', '2026']);
+    expect(rows[1].pending).toBe(true);
+    expect(counted).toBe(1);
+    expect(career.k).toBe(30);
+  });
+  it('new season started but player has no sets = 0s', () => {
+    const { rows } = buildCareerTable([{ year: 2025, row: { sp: 10, k: 30, ae: 0, ta: 60 } }], null, { year: 2026, started: true });
+    expect(rows[1].pending).toBeUndefined();
+    expect(rows[1].k).toBe(0);
+  });
+  it('no placeholder when the player already has a row for the new season', () => {
+    const { rows } = buildCareerTable([{ year: 2026, row: { sp: 4, k: 5, ae: 0, ta: 9 } }], null, { year: 2026, started: true });
+    expect(rows).toHaveLength(1);
+  });
 });
 
 describe('#2 seasonHighs', () => {

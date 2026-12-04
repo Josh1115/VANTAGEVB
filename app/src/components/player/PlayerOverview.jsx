@@ -10,7 +10,7 @@ const headLg = head.replace('text-xs', 'text-sm');
 const link = 'text-xs font-bold text-primary';
 const n = (v) => (v == null ? '—' : Number.isInteger(v) ? v : Math.round(v * 10) / 10);
 const CAREER_COLS = [['sp', 'SP'], ['k', 'K'], ['kps', 'K/S'], ['hit_pct', 'HIT%'], ['ace', 'ACE'], ['dig', 'DIG'], ['ast', 'AST'], ['blk', 'BLK']];
-const cell = (r, k) => (k === 'hit_pct' ? (r[k] == null ? '—' : fmtHitting(r[k])) : k === 'kps' ? (r[k] == null ? '—' : r[k].toFixed(1)) : n(r[k]));
+const cell = (r, k) => (r.pending ? '-' : k === 'hit_pct' ? (r[k] == null ? '—' : fmtHitting(r[k])) : k === 'kps' ? (r[k] == null ? '—' : r[k].toFixed(1)) : n(r[k]));
 
 // Overview tab: recent matches, career by season, season highs, achievements.
 export function PlayerOverview({ games = [], career = null, highs = [], careerHighs = [], feed = [], onOpenTab, onOpenMatch, oppLogos = null }) {
@@ -72,7 +72,7 @@ export function PlayerOverview({ games = [], career = null, highs = [], careerHi
                 </tr>
               </thead>
               <tbody>
-                {[...career.rows, ...(career.rows.length > 1 && career.career ? [{ ...career.career, isTotal: true }] : [])].map((r) => (
+                {[...career.rows, ...((career.counted ?? career.rows.length) > 1 && career.career ? [{ ...career.career, isTotal: true }] : [])].map((r) => (
                   <tr key={r.label} className={`border-t ${r.isTotal ? 'border-slate-600 font-black' : 'border-slate-800'}`}>
                     <td className={`py-1.5 pr-2 whitespace-nowrap ${r.isTotal ? 'text-white uppercase' : 'text-slate-300 font-semibold'}`}>{r.label}</td>
                     {CAREER_COLS.map(([k]) => <td key={k} className="py-1.5 pl-2 text-right text-white">{cell(r, k)}</td>)}
@@ -119,14 +119,15 @@ export function PlayerOverview({ games = [], career = null, highs = [], careerHi
                 {feed.slice(0, showAllFeed ? feed.length : 6).map((f, i) => (
                   <li key={`${f.text}-${i}`}>
                     <button
-                      className="w-full flex items-start gap-2.5 py-1.5 text-left disabled:cursor-default"
+                      className="w-full flex items-center gap-2.5 py-1.5 text-left disabled:cursor-default"
                       disabled={!f.matchId}
                       onClick={() => f.matchId && onOpenMatch?.(f.matchId)}
                     >
-                      <span className="text-base leading-none mt-0.5">{f.icon}</span>
-                      <span className="flex-1 min-w-0">
-                        <span className="block text-sm text-white font-semibold">{f.text}</span>
-                        <span className="block text-[11px] text-slate-400">{f.yearOnly ? 'Team award' : <>{f.away ? '@' : 'vs'} <TeamLogo src={logoFor(f.opp)} className="h-4 w-auto max-w-[1.5rem] align-[-4px] mx-1" />{f.opp ?? '—'} · {fmtDate(f.when)}</>}</span>
+                      <span className="text-lg leading-none">{f.icon}</span>
+                      {/* One line: achievement on the left, match info on the right (achievement wraps if long). */}
+                      <span className="flex-1 min-w-0 flex items-center gap-3">
+                        <span className="flex-1 min-w-0 text-base text-white font-semibold">{f.text}</span>
+                        <span className="shrink-0 whitespace-nowrap text-xs text-slate-400">{f.yearOnly ? 'Team award' : <>{f.away ? '@' : 'vs'} <TeamLogo src={logoFor(f.opp)} className="h-4 w-auto max-w-[1.5rem] align-[-4px] mx-1" />{f.opp ?? '—'} · {fmtDate(f.when)}</>}</span>
                       </span>
                     </button>
                   </li>
