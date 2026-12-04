@@ -1160,7 +1160,7 @@ export function MatchSummaryPage() {
       if (!row || (row[key] ?? 0) < minVal) return null;
       const name   = playerNames[row.id] ?? `#${row.id}`;
       const jersey = playerJerseys[row.id] ?? '';
-      return { name, jersey, value: fmt(row[key] ?? 0) };
+      return { id: row.id, name, jersey, value: fmt(row[key] ?? 0) };
     };
     const blocks = playerRows.reduce((best, r) => {
       const v = (r.bs ?? 0) + (r.ba ?? 0) * 0.5;
@@ -1169,6 +1169,7 @@ export function MatchSummaryPage() {
     }, null);
     const blockVal = blocks ? (blocks.bs ?? 0) + (blocks.ba ?? 0) * 0.5 : 0;
     const blockEntry = blockVal >= 0.5 ? {
+      id: blocks.id,
       name: playerNames[blocks.id] ?? `#${blocks.id}`,
       jersey: playerJerseys[blocks.id] ?? '',
       value: blockVal % 1 === 0 ? String(blockVal) : blockVal.toFixed(1),
@@ -1632,7 +1633,11 @@ export function MatchSummaryPage() {
                   <p className="text-xs font-black uppercase tracking-widest text-orange-500 mb-2 text-center">Top Performers</p>
                   <div className="flex-1 flex flex-col justify-between divide-y divide-slate-700/60">
                     {topPerformers.map(({ label, entry }) => entry && (
-                      <div key={label} className="flex items-center py-1">
+                      <div
+                        key={label}
+                        className="flex items-center py-1 cursor-pointer hover:bg-slate-700/40 rounded"
+                        onClick={() => entry.id != null && handlePlayerClick({ id: entry.id })}
+                      >
                         <span className="text-xs font-semibold text-white w-16 shrink-0">{label}</span>
                         {/* Fixed-width jersey column so the numbers line up row to row. */}
                         <span className="relative left-2 text-xs font-bold text-primary w-9 shrink-0 text-right tabular-nums">{entry.jersey ? `#${entry.jersey}` : ''}</span>
