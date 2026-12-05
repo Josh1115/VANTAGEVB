@@ -242,3 +242,34 @@ describe('statChange vs last season', () => {
     expect(snap(5).stats[0].change).toBeNull();
   });
 });
+
+import { weekdayOf } from '../playerProfile';
+describe('By Day of Week split', () => {
+  it('reads the calendar day with no time-zone shift', () => {
+    expect(weekdayOf('2026-12-07')).toBe('Monday');
+    expect(weekdayOf('2026-12-08')).toBe('Tuesday');
+    expect(weekdayOf('2026-12-12')).toBe('Saturday');
+    expect(weekdayOf('2026-12-13')).toBe('Sunday');
+    expect(weekdayOf('2024-02-29')).toBe('Thursday');
+    expect(weekdayOf('2026-12-08T23:30:00Z')).toBe('Tuesday');
+    expect(weekdayOf(null)).toBe(null);
+    expect(weekdayOf('')).toBe(null);
+  });
+  it('groups matches by day, Monday first, and only shows days played', () => {
+    const matches = [
+      { id: 1, date: '2026-12-08', location: 'home' }, // Tue
+      { id: 2, date: '2026-12-12', location: 'away' }, // Sat
+      { id: 3, date: '2026-12-12', location: 'away' }, // Sat
+      { id: 4, date: '2026-12-15', location: 'home' }, // Tue
+      { id: 5, date: null, location: 'home' },         // no date → no day
+    ];
+    const days = splitGroups(matches).filter((g) => g.group === 'Weekday');
+    expect(days.map((d) => d.label)).toEqual(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']);
+    expect(days.find((d) => d.label === 'Tuesday').ids).toEqual([1, 4]);
+    expect(days.find((d) => d.label === 'Saturday').ids).toEqual([2, 3]);
+    // computeSplits drops days with no sets played
+    const contacts = [1, 2, 3, 4].map((mid) => ({ player_id: 7, match_id: mid }));
+    const rows = computeSplits(contacts, matches, 7, (cs) => (cs.length ? { sp: cs.length, k: cs.length } : null));
+    expect(rows.filter((r) => r.group === 'Weekday').map((r) => [r.label, r.mp])).toEqual([['Tuesday', 2], ['Saturday', 2]]);
+  });
+});

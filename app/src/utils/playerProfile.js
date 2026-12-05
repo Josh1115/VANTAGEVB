@@ -146,6 +146,15 @@ export function gameHighTags(groups, minGames = 3) {
 // ── #3 Splits ─────────────────────────────────────────────────────────────
 // Groups of matches (home/away/neutral, wins/losses, last 5, season) and our
 // rotations. `statsFor(contacts)` = (contacts) => computePlayerStats row.
+// Day of week from a 'YYYY-MM-DD' date, read as a calendar date (no time
+// zone shift). Monday-first order for the By Day of Week split.
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+export function weekdayOf(date) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(date ?? ''));
+  if (!m) return null;
+  const js = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay(); // 0 = Sunday
+  return WEEKDAYS[(js + 6) % 7];
+}
 export function splitGroups(matches) {
   const done = (matches ?? []).filter((m) => m.our_sets_won != null && m.opp_sets_won != null);
   const won = (m) => m.our_sets_won > m.opp_sets_won;
@@ -165,6 +174,7 @@ export function splitGroups(matches) {
       { group: 'Postseason', label: 'Regular Season', ids: (matches ?? []).filter((m) => !isPost(m)).map((m) => m.id) },
       { group: 'Postseason', label: 'Postseason', ids: playoffs.map((m) => m.id) },
     ] : []),
+    ...WEEKDAYS.map((day) => ({ group: 'Weekday', label: day, ids: (matches ?? []).filter((m) => weekdayOf(m.date) === day).map((m) => m.id) })),
   ];
 }
 export function computeSplits(contacts, matches, pid, statsFor) {
