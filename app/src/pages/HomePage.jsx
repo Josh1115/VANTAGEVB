@@ -33,6 +33,7 @@ import { DashboardHeader } from '../components/home/DashboardHeader';
 import { RankEditModal } from '../components/home/RankEditModal';
 import { SyncDoneModal } from '../components/shared/SyncDoneModal';
 import { shouldShowSyncSteps, SYNC_DONE_TOAST } from '../utils/syncSteps';
+import { returningProgress } from '../utils/setupChecklist';
 
 // Dashboard pop-ups load the first time they open (not part of the startup download).
 const StartSeasonWizard = lazy(() => import('../components/home/StartSeasonWizard').then(m => ({ default: m.StartSeasonWizard })));
@@ -811,6 +812,14 @@ export function HomePage() {
       setStorageItem(STORAGE_KEYS.DEFAULT_SEASON_ID, newestSeasonId);
     }
     const seasonId = newestSeasonId;
+    const returning = teamSeasons.length > 1 && seasonId != null;
+    const progress = returning
+      ? returningProgress(
+          teamSeasons.find(s => s.id === seasonId),
+          await db.players.where('team_id').equals(teamId).toArray(),
+          await db.matches.where('season_id').equals(seasonId).toArray(),
+        )
+      : null;
 
     return {
       hasTeam:     allTeams.length > 0,
@@ -821,7 +830,8 @@ export function HomePage() {
       firstSeasonId: allSeasons[0]?.id ?? null,
       // A new season for a team that already had one (e.g. via Start New Season):
       // the team and season exist, so the checklist starts at the roster.
-      returningSeason: teamSeasons.length > 1 && seasonId != null,
+      returningSeason: returning,
+      returningProgress: progress,
       currentTeamId:   teamId,
       currentSeasonId: seasonId,
     };
@@ -1647,14 +1657,15 @@ export function HomePage() {
           )}
 
           {recentMatches !== undefined && displayMatches.length === 0 && (() => {
-            const { hasTeam, hasSeason, hasPlayers, hasSchedule, firstTeamId, firstSeasonId, returningSeason, currentTeamId, currentSeasonId } = setupState ?? {};
+            const { hasTeam, hasSeason, hasPlayers, hasSchedule, firstTeamId, firstSeasonId, returningSeason, returningProgress: rp, currentTeamId, currentSeasonId } = setupState ?? {};
             const teamRoute   = firstTeamId   ? `/teams/${firstTeamId}`     : '/teams';
             const seasonRoute = firstSeasonId ? `/seasons/${firstSeasonId}` : teamRoute;
             const steps = returningSeason ? [
-              { label: 'Add Remaining Roster', done: false, action: () => navigate(`/teams/${currentTeamId}`),     hint: 'Add new players to your returning roster' },
-              { label: 'Add Your Schedule',    done: false, action: () => navigate(`/seasons/${currentSeasonId}`), hint: 'Add opponents and match dates'            },
-              { label: 'Start a Match',        done: false, action: () => navigate('/matches/new'),                hint: 'Record your first live stats'             },
+              { label: 'Add Remaining Roster', done: !!rp?.roster, action: () => navigate(`/teams/${currentTeamId}`),     hint: 'Add new players to your returning roster' },
+              { label: 'Add Your Schedule',    done: !!rp?.schedule, action: () => navigate(`/seasons/${currentSeasonId}`), hint: 'Add opponents and match dates'            },
+              { label: 'Start a Match',        done: !!rp?.match, action: () => navigate('/matches/new'),          hint: 'Record your first live stats'             },
             ] : [
+              { label: 'Create Your Account', done: true,      action: () => {},                           hint: ''                                },
               { label: 'Create a Team',     done: !!hasTeam,     action: () => navigate('/teams'),           hint: 'School, club, or program name'   },
               { label: 'Create a Season',   done: !!hasSeason,   action: () => navigate(teamRoute),          hint: 'Year and season name'             },
               { label: 'Add a Roster',      done: !!hasPlayers,  action: () => navigate(teamRoute),          hint: 'Add players and jersey numbers'   },
