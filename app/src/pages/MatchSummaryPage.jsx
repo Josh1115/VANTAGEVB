@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { weekdayOf } from '../utils/playerProfile';
 import { useLogoColor, opponentColor } from '../utils/logoColor';
 import { ourShortName } from '../utils/teamLabel';
 import { accentHex } from '../hooks/useSettingsStorage';
@@ -1490,12 +1491,12 @@ export function MatchSummaryPage() {
   }
 
   const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
-  // Shown in brackets after the opponent in the page title.
+  // Shown in the box score's top-left corner: date, then location · conference · type.
+  const matchDate = match?.date ? [weekdayOf(match.date)?.slice(0, 3), fmtDate(match.date)].filter(Boolean).join(' ') : '';
   const matchInfo = match ? [
-    fmtDate(match.date),
     match.location && match.location[0].toUpperCase() + match.location.slice(1),
-    match.conference && (match.conference === 'conference' ? 'Conference' : 'Non-Con'),
-    match.match_type && { 'reg-season': 'Reg Season', 'tourney': 'Tourney', 'ihsa-playoffs': playoffLabel, 'exhibition': 'Exhibition' }[match.match_type],
+    match.conference && (match.conference === 'conference' ? 'Conf' : 'Non-Con'),
+    match.match_type && { 'reg-season': 'Reg Szn', 'tourney': 'Tourney', 'ihsa-playoffs': playoffLabel, 'exhibition': 'Exhib' }[match.match_type],
   ].filter(Boolean) : [];
 
   return (
@@ -1506,12 +1507,9 @@ export function MatchSummaryPage() {
         seasonId={match?.season_id}
       />
       <PageHeader
-        title={match?.opponent_name ? (
-          <span className="flex flex-wrap items-baseline gap-x-2 w-full">
-            <span>{`Match Summary ${match.location === 'away' ? '@' : 'vs.'} ${match.opponent_name}`}</span>
-            {matchInfo.length > 0 && <span className="flex-1 text-center text-sm font-normal text-slate-400">[{matchInfo.join(' · ')}]</span>}
-          </span>
-        ) : 'Match Summary'}
+        title={match?.opponent_name
+          ? `Match Summary ${match.location === 'away' ? '@' : 'vs.'} ${match.opponent_name}`
+          : 'Match Summary'}
         action={stats && (
           <div className="relative flex gap-2">
             <Button size="sm" variant="secondary" onClick={() => setShowCorrections(true)}>✎ Stat Correct</Button>
@@ -1588,8 +1586,10 @@ export function MatchSummaryPage() {
                         <table className="w-full text-3xl tabular-nums border-collapse">
                           <thead>
                             <tr className="text-sm text-white">
-                              <th className="border-b border-slate-600" />
-                              <th className="border-b border-slate-600" />
+                              <th colSpan={2} className="pb-1.5 border-b border-slate-600 text-center align-bottom font-normal leading-snug">
+                                {matchDate && <div className="text-sm font-semibold text-white">{matchDate}</div>}
+                                {matchInfo.length > 0 && <div className="text-xs text-slate-400 whitespace-nowrap">{matchInfo.join(' · ')}</div>}
+                              </th>
                               {cols.map((s) => (
                                 <th key={s.id} className="px-2 pb-1.5 font-semibold border-l border-b border-slate-600">
                                   <div className={`h-0.5 mb-1 rounded ${s.our_score > s.opp_score ? 'bg-emerald-500' : 'bg-red-500'}`} />
