@@ -1,14 +1,11 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../../db/schema';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { ACCENT_COLORS } from '../../constants';
 import { STORAGE_KEYS } from '../../utils/storage';
 import { useAuth } from '../../contexts/AuthContext';
 import { getTipsEnabled, setTipsEnabled, resetSeenTips } from '../../utils/tips';
 import {
-  useTrimSetting, useNullableIntSetting, useStrSetting,
+  useTrimSetting, useStrSetting,
   useSidelineMode, useAccentColor, useProjectedSeasonMatches,
   DEFAULT_PROJECTED_MATCHES,
 } from '../../hooks/useSettingsStorage';
@@ -18,8 +15,6 @@ export function PersonalizationTab() {
   const [coachName,    saveCoachName]   = useTrimSetting(STORAGE_KEYS.COACH_NAME);
   const [playoffOrg,   savePlayoffOrg]  = useTrimSetting(STORAGE_KEYS.PLAYOFF_ORG);
   const [winMessage,   saveWinMessage]  = useTrimSetting(STORAGE_KEYS.WIN_MESSAGE);
-  const [defaultTeamId,   saveDefaultTeam]   = useNullableIntSetting(STORAGE_KEYS.DEFAULT_TEAM_ID);
-  const [defaultSeasonId, saveDefaultSeason] = useNullableIntSetting(STORAGE_KEYS.DEFAULT_SEASON_ID);
   const [scoreDetail,  saveScoreDetail] = useStrSetting(STORAGE_KEYS.SCORE_DETAIL, 'scores');
   const [projectedMatches, saveProjectedMatches] = useProjectedSeasonMatches();
   const [projectedMatchesDraft, setProjectedMatchesDraft] = useState(String(projectedMatches));
@@ -30,12 +25,6 @@ export function PersonalizationTab() {
   const { session } = useAuth();
   const [tipsOn, setTipsOn] = useState(() => getTipsEnabled(session?.user?.created_at ?? null));
   const [tipsResetDone, setTipsResetDone] = useState(false);
-
-  const teams = useLiveQuery(() => db.teams.orderBy('name').toArray(), []);
-  const defaultTeamSeasons = useLiveQuery(
-    () => defaultTeamId ? db.seasons.where('team_id').equals(defaultTeamId).sortBy('year') : Promise.resolve([]),
-    [defaultTeamId]
-  );
 
   return (
     <div className="p-4 space-y-5">
@@ -190,57 +179,6 @@ export function PersonalizationTab() {
 
       <p className="text-[15px] font-black uppercase tracking-wider text-primary underline underline-offset-4 decoration-2 -mb-2">Defaults</p>
 
-      {/* Default team */}
-      <div>
-        <div className="flex items-center justify-between mb-1">
-          <label className="text-sm font-medium">Default Team</label>
-          <Link to="/help/default-team" className="text-[10px] text-slate-500 hover:text-slate-300 underline">
-            what does this do?
-          </Link>
-        </div>
-        <div className="text-xs text-slate-400 mb-2">Picked first on tool pages.</div>
-        <select
-          value={defaultTeamId ?? ''}
-          onChange={async (e) => {
-            const newTeamId = Number(e.target.value) || null;
-            saveDefaultTeam(newTeamId);
-            // Immediately resolve to that team's most recent season rather
-            // than leaving Default Season blank — a default should only
-            // ever be unset when there's truly nothing to pick.
-            const newTeamSeasons = newTeamId ? await db.seasons.where('team_id').equals(newTeamId).toArray() : [];
-            const latest = newTeamSeasons.length
-              ? newTeamSeasons.reduce((a, b) => (Number(b.year) > Number(a.year) ? b : a))
-              : null;
-            saveDefaultSeason(latest?.id ?? null);
-          }}
-          className="w-full bg-bg border border-slate-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-primary"
-        >
-          {(teams ?? []).length === 0 && <option value="">No default</option>}
-          {(teams ?? []).map((t) => {
-            const genderLabel = t.gender === 'F' ? 'Girls' : t.gender === 'M' ? 'Boys' : t.gender === 'Mixed' ? 'Mixed' : null;
-            return <option key={t.id} value={t.id}>{genderLabel ? `${genderLabel} - ${t.name}` : t.name}</option>;
-          })}
-        </select>
-      </div>
-
-      {/* Default season — only shown when a default team is set */}
-      {defaultTeamId && (
-        <div>
-          <label className="block text-sm font-medium mb-1">Default Season</label>
-          <div className="text-xs text-slate-400 mb-2">Picked first in Reports and tools.</div>
-          <select
-            value={defaultSeasonId ?? ''}
-            onChange={(e) => saveDefaultSeason(Number(e.target.value) || null)}
-            className="w-full bg-bg border border-slate-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-primary"
-          >
-            {(defaultTeamSeasons ?? []).length === 0 && <option value="">No default</option>}
-            {(defaultTeamSeasons ?? []).map((s) => (
-              <option key={s.id} value={s.id}>{s.name ?? s.year}</option>
-            ))}
-          </select>
-        </div>
-      )}
-
       {/* Projected season length */}
       <div>
         <label className="block text-sm font-medium mb-1">Projected Season Length</label>
@@ -305,21 +243,6 @@ export function PersonalizationTab() {
             saveCoachName('');
             savePlayoffOrg('');
             saveWinMessage('');
-            // Re-derive Default Team/Season (most recent team, its most recent
-            // season) instead of clearing them outright — the app should only
-            // ever have no default when there's truly no team/season to pick.
-            const newestTeam = await db.teams.orderBy('id').last();
-            if (newestTeam) {
-              saveDefaultTeam(newestTeam.id);
-              const teamSeasons = await db.seasons.where('team_id').equals(newestTeam.id).toArray();
-              const latestSeason = teamSeasons.length
-                ? teamSeasons.reduce((a, b) => (Number(b.year) > Number(a.year) ? b : a))
-                : null;
-              saveDefaultSeason(latestSeason?.id ?? null);
-            } else {
-              saveDefaultTeam(null);
-              saveDefaultSeason(null);
-            }
             saveScoreDetail('scores');
             saveProjectedMatches(DEFAULT_PROJECTED_MATCHES);
             setProjectedMatchesDraft(String(DEFAULT_PROJECTED_MATCHES));

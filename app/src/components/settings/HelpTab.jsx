@@ -8,7 +8,6 @@ import { FAQ_TOPICS } from './helpContent';
 const GUIDE_GROUPS = [
   { title: 'Getting Started', items: [
     { to: '/help/first-match',  icon: '🆕', label: 'Your First Match'                 },
-    { to: '/help/default-team', icon: '🏠', label: 'Setting Up Default Team & Season' },
     { to: '/help/roster',       icon: '👥', label: 'Managing Your Roster'             },
   ] },
   { title: 'Recording a Match', items: [

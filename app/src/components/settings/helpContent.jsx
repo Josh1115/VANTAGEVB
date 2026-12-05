@@ -409,8 +409,8 @@ export const FAQ_TOPICS = [
         body: 'Home screen → + New Match. Choose your team, season, opponent, date, and format (Best of 3 or 5). Save it as scheduled, or tap Start immediately to go straight into lineup setup.',
       },
       {
-        heading: '6. Set Your Defaults',
-        body: 'Settings → Personalization → Default Team and Default Season. These pre-fill dropdowns across the app so you don\'t have to re-select every time.',
+        heading: '6. Switch Between Teams',
+        body: 'Coach more than one team? Tap the team buttons on the Home screen (under New Match) to switch. The app remembers the last team you picked and always shows its newest season.',
       },
       {
         heading: 'Tip: Install as an App',

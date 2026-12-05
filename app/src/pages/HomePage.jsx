@@ -579,7 +579,10 @@ export function HomePage() {
     const latestSeasonId = (teamId) => {
       const owned = seasons.filter((s) => s.team_id === teamId);
       if (!owned.length) return null;
-      return owned.reduce((a, b) => (Number(b.year) > Number(a.year) ? b : a)).id;
+      return owned.reduce((a, b) => {
+        const ya = Number(a.year), yb = Number(b.year);
+        return yb > ya || (yb === ya && b.id > a.id) ? b : a;
+      }).id;
     };
     return teams
       .slice()
@@ -793,14 +796,21 @@ export function HomePage() {
       teamId = allTeams.length ? allTeams.reduce((a, b) => (b.id > a.id ? b : a)).id : null;
       setStorageItem(STORAGE_KEYS.DEFAULT_TEAM_ID, teamId);
     }
-    let seasonId = getIntStorage(STORAGE_KEYS.DEFAULT_SEASON_ID);
+    // The dashboard always shows the remembered team's NEWEST season (ties on
+    // year → most recently created), so a season added on another device or
+    // pulled in by sync takes over without a trip to Settings. Older seasons
+    // live in Teams / History / Records.
     const teamSeasons = allSeasons.filter(s => s.team_id === teamId);
-    if (!teamSeasons.some(s => s.id === seasonId)) {
-      seasonId = teamSeasons.length
-        ? teamSeasons.reduce((a, b) => (Number(b.year) > Number(a.year) ? b : a)).id
-        : null;
-      setStorageItem(STORAGE_KEYS.DEFAULT_SEASON_ID, seasonId);
+    const newestSeasonId = teamSeasons.length
+      ? teamSeasons.reduce((a, b) => {
+          const ya = Number(a.year), yb = Number(b.year);
+          return yb > ya || (yb === ya && b.id > a.id) ? b : a;
+        }).id
+      : null;
+    if (getIntStorage(STORAGE_KEYS.DEFAULT_SEASON_ID) !== newestSeasonId) {
+      setStorageItem(STORAGE_KEYS.DEFAULT_SEASON_ID, newestSeasonId);
     }
+    const seasonId = newestSeasonId;
 
     return {
       hasTeam:     allTeams.length > 0,

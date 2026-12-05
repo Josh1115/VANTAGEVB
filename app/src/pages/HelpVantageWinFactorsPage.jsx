@@ -107,7 +107,7 @@ export function HelpVantageWinFactorsPage() {
 
         <div className="space-y-8">
           <Step number={1} title="Open the Insights tab"
-            note="From the bottom nav tap Reports, then tap the Insights tab at the top. This tab requires a default season selected with at least 2 wins and 2 losses." />
+            note="From the bottom nav tap Reports, then tap the Insights tab at the top. The season needs at least 2 wins and 2 losses." />
 
           <Step number={2} title="Read the ranking"
             note="Stats are sorted by impact — #1 has the biggest gap between your win average and loss average. The #1 stat is the single metric that most separates how you play in wins vs. losses this season.">
