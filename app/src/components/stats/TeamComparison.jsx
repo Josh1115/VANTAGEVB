@@ -16,7 +16,7 @@ const TEAM_COMPARE_STATS = [
   { key: 'blk',     oppKey: 'blk', label: 'Blocks',       fmt: fmtBlocks,      lowerBetter: false },
 ];
 
-function StatBar({ v1, v2 }) {
+function StatBar({ v1, v2, oppColor = null }) {
   if (v1 == null || v2 == null) return null;
   const max = Math.max(v1, v2);
   if (!max) return null;
@@ -26,14 +26,15 @@ function StatBar({ v1, v2 }) {
     <div className="flex gap-0.5 h-1 rounded-full overflow-hidden bg-slate-800 my-1">
       <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${pct1}%` }} />
       <div className="flex-1" />
-      <div className="h-full rounded-full bg-amber-400 transition-all" style={{ width: `${pct2}%` }} />
+      <div className={`h-full rounded-full transition-all ${oppColor ? '' : 'bg-amber-400'}`} style={{ width: `${pct2}%`, ...(oppColor ? { backgroundColor: oppColor } : {}) }} />
     </div>
   );
 }
 
 const fmtAvg1 = (v) => v == null ? '—' : v.toFixed(1);
 
-export function TeamComparison({ team, opp, teamName = 'Us', oppName = 'Opponent', divisor = 1 }) {
+// oppColor: the opponent's color (hex) to use instead of the default yellow.
+export function TeamComparison({ team, opp, teamName = 'Us', oppName = 'Opponent', divisor = 1, oppColor = null }) {
   if (!team || !opp) return null;
 
   return (
@@ -43,7 +44,8 @@ export function TeamComparison({ team, opp, teamName = 'Us', oppName = 'Opponent
           <div className="font-bold text-sm">{teamName}</div>
         </div>
         <span className="self-center text-slate-500 font-bold text-sm">vs</span>
-        <div className="flex-1 rounded-xl p-3 text-center bg-amber-400/10 border border-amber-400/30">
+        <div className={`flex-1 rounded-xl p-3 text-center border ${oppColor ? '' : 'bg-amber-400/10 border-amber-400/30'}`}
+          style={oppColor ? { backgroundColor: `${oppColor}1a`, borderColor: `${oppColor}4d` } : undefined}>
           <div className="font-bold text-sm">{oppName}</div>
         </div>
       </div>
@@ -68,9 +70,10 @@ export function TeamComparison({ team, opp, teamName = 'Us', oppName = 'Opponent
               <div className="flex items-center">
                 <span className={`w-16 text-right text-sm font-bold tabular-nums ${better1 ? 'text-primary' : 'text-slate-300'}`}>{f1}</span>
                 <span className="flex-1 text-center text-xs text-slate-400 px-2">{label}</span>
-                <span className={`w-16 text-left text-sm font-bold tabular-nums ${better2 ? 'text-amber-400' : 'text-slate-300'}`}>{f2}</span>
+                <span className={`w-16 text-left text-sm font-bold tabular-nums ${better2 ? (oppColor ? '' : 'text-amber-400') : 'text-slate-300'}`}
+                  style={better2 && oppColor ? { color: oppColor } : undefined}>{f2}</span>
               </div>
-              <StatBar v1={hasBoth ? n1 : null} v2={hasBoth ? n2 : null} />
+              <StatBar v1={hasBoth ? n1 : null} v2={hasBoth ? n2 : null} oppColor={oppColor} />
             </div>
           );
         })}

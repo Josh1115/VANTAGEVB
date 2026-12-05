@@ -193,7 +193,7 @@ export function ScoringSummaryModal({ onClose }) {
     });
   }, [rallies, contacts, playerNames]);
 
-  const usLabel   = teamName     || 'US';
+  const usLabel   = teamName     || matchLogos.ourName || 'US';
   const themLabel = opponentName || 'THEM';
 
   return (

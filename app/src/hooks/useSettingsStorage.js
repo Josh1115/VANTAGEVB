@@ -31,6 +31,13 @@ export function useSidelineMode() {
   return [on, save];
 }
 
+// The coach's chosen accent color as a hex string, for places that need a
+// real color value (chart lines) rather than the --color-primary CSS variable.
+export function accentHex() {
+  const id = getStorageItem(STORAGE_KEYS.ACCENT, 'orange');
+  return (ACCENT_COLORS.find((x) => x.id === id) ?? ACCENT_COLORS[0]).hex;
+}
+
 export function useAccentColor() {
   const [accent, setAccent] = useState(() => getStorageItem(STORAGE_KEYS.ACCENT, 'orange'));
   const save = (id) => {

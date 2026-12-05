@@ -1,4 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { accentHex } from '../../hooks/useSettingsStorage';
 import { useMatchLogos } from '../../utils/opponentLogos';
 import { TeamLogo } from '../shared/TeamLogo';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
@@ -562,7 +563,7 @@ export const LiveStatsModal = memo(function LiveStatsModal({ open, onClose, team
 
             {/* Team stats */}
             <div className="border-t border-slate-800">
-              <TeamStatsTable t={scopedTeamStats} opp={scopedOppStats} />
+              <TeamStatsTable t={scopedTeamStats} opp={scopedOppStats} usLabel={teamName} />
             </div>
 
             {/* Rotation analysis */}
@@ -644,7 +645,7 @@ export const LiveStatsModal = memo(function LiveStatsModal({ open, onClose, team
                         <p className="text-xs text-slate-400 font-medium uppercase tracking-wider">Score Timeline</p>
                         <div className="flex gap-4">
                           <span className="flex items-center gap-1 text-xs text-slate-400">
-                            <span className="inline-block w-4 h-0.5 bg-orange-400 rounded" />
+                            <span className="inline-block w-4 h-0.5 bg-primary rounded" />
                             {teamName || 'Us'}
                           </span>
                           <span className="flex items-center gap-1 text-xs text-slate-400">
@@ -668,7 +669,7 @@ export const LiveStatsModal = memo(function LiveStatsModal({ open, onClose, team
                                   formatter={(val, name) => [val, name === 'us' ? (teamName || 'Us') : (opponentName || 'Opp')]}
                                   labelFormatter={() => ''}
                                 />
-                                <Line type="monotone" dataKey="us"  stroke="#e8530b" strokeWidth={2} dot={false} name="us" />
+                                <Line type="monotone" dataKey="us"  stroke={accentHex()} strokeWidth={2} dot={false} name="us" />
                                 <Line type="monotone" dataKey="opp" stroke="#94a3b8" strokeWidth={2} dot={false} name="opp" />
                               </LineChart>
                             </ResponsiveContainer>

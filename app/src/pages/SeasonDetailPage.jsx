@@ -1,4 +1,5 @@
 import { Fragment, useState, useEffect, useRef } from 'react';
+import { ourShortName } from '../utils/teamLabel';
 import { TeamLogo } from '../components/shared/TeamLogo';
 import { PostseasonDivider } from '../components/shared/PostseasonDivider';
 import { MatchResultCard } from '../components/shared/MatchResultCard';
@@ -475,7 +476,7 @@ export function SeasonDetailPage() {
               {seasonStats.contacts.some((c) => c.action === 'attack' && c.from_x != null) && (
                 <div data-tip="season-shot-chart" className="bg-slate-900/60 border border-slate-700/60 rounded-xl p-3">
                   <p className="text-xs font-black uppercase tracking-wider text-white text-center mb-2">Shot Chart</p>
-                  <ShotChartPanel contacts={seasonStats.contacts} playerNames={seasonStats.shotNames} usLogo={orgLogo} />
+                  <ShotChartPanel contacts={seasonStats.contacts} playerNames={seasonStats.shotNames} usLabel={ourShortName(team)} usLogo={orgLogo} />
                 </div>
               )}
 

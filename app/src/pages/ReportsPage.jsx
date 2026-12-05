@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { ourShortName } from '../utils/teamLabel';
 import { OppLogo } from '../components/shared/OppLogo';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { buildPlayerMaps } from '../utils/players';
@@ -1387,7 +1388,7 @@ export function ReportsPage() {
                     {contacts.length > 0 && (
                       <div className="bg-slate-900/60 border border-slate-700/60 rounded-xl p-3">
                         <p className="text-xs font-black uppercase tracking-wider text-white text-center mb-2">Shot Chart</p>
-                        <ShotChartPanel contacts={contacts} playerNames={shotPlayerNames} usLogo={orgLogo} />
+                        <ShotChartPanel contacts={contacts} playerNames={shotPlayerNames} usLabel={ourShortName((teams ?? []).find(t => String(t.id) === String(selectedTeamId)))} usLogo={orgLogo} />
                       </div>
                     )}
                     {(() => {

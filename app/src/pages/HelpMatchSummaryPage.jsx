@@ -205,7 +205,7 @@ export function HelpMatchSummaryPage() {
         </Step>
 
         <Step number={3} title="Scoring tab — point quality & timeline"
-          note="The Scoring tab shows how your points were earned: kills, aces, blocks, and opponent errors. The Point Quality panel separates earned points (your team won the rally) from gifted points (opponent error). A healthy match has 60%+ earned points. Below that, a Team vs Opp comparison shows head-to-head efficiency in every category.">
+          note="The Scoring tab shows how your points were earned: kills, aces, blocks, and opponent errors. The Point Quality panel separates earned points (your team won the rally) from gifted points (opponent error). A healthy match has 60%+ earned points. Further down, Timeout Effectiveness shows how you played right after each timeout, and Team vs Opponent puts your numbers next to theirs (kills, errors, aces, digs, blocks, and more).">
         </Step>
 
         <Step number={4} title="Report tab — letter grades"

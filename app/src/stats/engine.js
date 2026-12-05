@@ -1671,7 +1671,9 @@ export function computePlayerWPA(
  * Timeout effectiveness — how many of the next 3 rallies did we win after each timeout?
  * timeouts: array of { set_id, rally_number, our_score, opp_score, side }
  * rallies:  array of { set_id, rally_number, point_winner }
- * Returns { us: { count, win3, total3, win_pct }, them: { count, win3, total3, win_pct } }
+ * Returns { us: { count, win3, total3, win_pct }, them: { count, win3, total3, win_pct },
+ *           list: [{ set_id, rally_number, side, our_score, opp_score, won, of }] } — list = each
+ *           timeout in order (won = rallies WE won of the next `of`, up to 3).
  */
 export function computeTimeoutEffectiveness(timeouts, rallies) {
   // Index rallies by set_id → sorted array for fast range lookup
@@ -1688,6 +1690,7 @@ export function computeTimeoutEffectiveness(timeouts, rallies) {
     them: { count: 0, win3: 0, total3: 0 },
   };
 
+  const list = [];
   for (const to of timeouts) {
     const side = to.side === 'us' ? 'us' : 'them';
     result[side].count++;
@@ -1696,16 +1699,19 @@ export function computeTimeoutEffectiveness(timeouts, rallies) {
     const after = setRallies
       .filter(r => r.rally_number >= to.rally_number)
       .slice(0, 3);
+    let won = 0;
     for (const r of after) {
       result[side].total3++;
-      if (r.point_winner === 'us') result[side].win3++;
+      if (r.point_winner === 'us') { result[side].win3++; won++; }
     }
+    list.push({ set_id: to.set_id, rally_number: to.rally_number, side, our_score: to.our_score ?? null, opp_score: to.opp_score ?? null, won, of: after.length });
   }
 
   const pct = (s) => s.total3 > 0 ? s.win3 / s.total3 : null;
   return {
     us:   { ...result.us,   win_pct: pct(result.us)   },
     them: { ...result.them, win_pct: pct(result.them) },
+    list,
   };
 }
 

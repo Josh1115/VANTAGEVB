@@ -43,7 +43,7 @@ function ResultPills({ value, onChange }) {
 // printed in each opponent zone (kept separate so a result filter doesn't
 // skew the %). `zonePct` = false shows kill counts only (e.g. kills off sets).
 // `sideLabelGap` = how far below the court US / THEM sit (court meters).
-export function AttackShotChart({ shots = [], showLegend = true, flipped = false, children, overlay, className = '', zoneShots = null, zonePct = true, sideLabelGap = 1.8, sideLabelSize = 0.7, usLogo = null, themLogo = null }) {
+export function AttackShotChart({ shots = [], showLegend = true, flipped = false, children, overlay, className = '', zoneShots = null, zonePct = true, sideLabelGap = 1.8, sideLabelSize = 0.7, usLogo = null, themLogo = null, usLabel = '' }) {
   const usTrim = useTrimmedLogo(usLogo);
   const themTrim = useTrimmedLogo(themLogo);
   const L = MARGIN, T = MARGIN, R = MARGIN + COURT_LEN, B = MARGIN + COURT_WID, NX = MARGIN + COURT_LEN / 2;
@@ -94,7 +94,7 @@ export function AttackShotChart({ shots = [], showLegend = true, flipped = false
         {[[L + COURT_LEN / 4, !flipped], [R - COURT_LEN / 4, flipped]].map(([cx, isUs]) => {
           // Team logo in place of the US / THEM word when there is one.
           const logo = isUs ? (usLogo && usTrim) : (themLogo && themTrim);
-          if (!logo) return <text key={cx} x={cx} y={B + sideLabelGap} textAnchor="middle" fill="#64748b" fontSize={sideLabelSize} fontWeight="bold">{isUs ? 'US' : 'THEM'}</text>;
+          if (!logo) return <text key={cx} x={cx} y={B + sideLabelGap} textAnchor="middle" fill="#64748b" fontSize={sideLabelSize} fontWeight="bold">{isUs ? (usLabel || 'US') : 'THEM'}</text>;
           const top = B + 0.15, room = Math.min(sideLabelGap + 0.25, MARGIN - 0.05) - 0.15, h = Math.min(1.3, room);
           return <image key={cx} href={logo} x={cx - 2} y={top + (room - h) / 2} width={4} height={h} preserveAspectRatio="xMidYMid meet" />;
         })}
@@ -157,7 +157,7 @@ export function AttackShotChart({ shots = [], showLegend = true, flipped = false
 
 // Chart + picker: HITTERS (each hitter's attacks) or SETTERS (kills off each
 // setter's assists). `playerNames` = { [playerId]: label }.
-export function ShotChartPanel({ contacts = [], playerNames = {}, className = '', usLogo = null, themLogo = null }) {
+export function ShotChartPanel({ contacts = [], playerNames = {}, className = '', usLogo = null, themLogo = null, usLabel = '' }) {
   const [mode, setMode]   = useState('hitters');
   const [pick, setPick]   = useState(null); // playerId | null = everyone
   const [result, setResult] = useState('all');
@@ -201,14 +201,14 @@ export function ShotChartPanel({ contacts = [], playerNames = {}, className = ''
       </div>
       {mode === 'setters' && !ids.length
         ? <p className="text-center text-xs text-slate-500 py-6">No kills with a recorded setter and shot location yet.</p>
-        : <AttackShotChart shots={mode === 'hitters' ? filterShotsByResult(shots, result) : shots} zoneShots={shots} zonePct={mode === 'hitters'} flipped={flipped} usLogo={usLogo} themLogo={themLogo} />}
+        : <AttackShotChart shots={mode === 'hitters' ? filterShotsByResult(shots, result) : shots} zoneShots={shots} zonePct={mode === 'hitters'} flipped={flipped} usLogo={usLogo} themLogo={themLogo} usLabel={usLabel} />}
     </div>
   );
 }
 
 // One player's shot chart in a boxed card (player page). mode 'hitter' = their
 // attacks; 'setter' = kills off their sets. Renders nothing with no shots.
-export function PlayerShotChartBox({ contacts = [], playerId, mode = 'hitter', title = 'Shot Chart', usLogo = null }) {
+export function PlayerShotChartBox({ contacts = [], playerId, mode = 'hitter', title = 'Shot Chart', usLogo = null, usLabel = '' }) {
   const [flipped, toggleFlip] = useShotFlip();
   const [result, setResult] = useState('all');
   const shots = useMemo(() => (mode === 'setter'
@@ -223,7 +223,7 @@ export function PlayerShotChartBox({ contacts = [], playerId, mode = 'hitter', t
         <button className={chip(flipped)} onClick={toggleFlip} title="Show our team on the other side">⇄ FLIP</button>
       </div>
       {mode !== 'setter' && <ResultPills value={result} onChange={setResult} />}
-      <AttackShotChart shots={mode === 'setter' ? shots : filterShotsByResult(shots, result)} zoneShots={shots} zonePct={mode !== 'setter'} flipped={flipped} usLogo={usLogo} />
+      <AttackShotChart shots={mode === 'setter' ? shots : filterShotsByResult(shots, result)} zoneShots={shots} zonePct={mode !== 'setter'} flipped={flipped} usLogo={usLogo} usLabel={usLabel} />
     </div>
   );
 }

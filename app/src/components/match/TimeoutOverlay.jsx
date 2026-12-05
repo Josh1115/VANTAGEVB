@@ -542,7 +542,7 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
                 <StatTable columns={TAB_COLUMNS['attacking']} rows={playerRows} totalsRow={totalsRow} />
               )}
               {attackView === 'shots' && (
-                <ShotChartPanel contacts={setContacts} playerNames={shotPlayerNames} className="mt-2" usLogo={matchLogos.ours} themLogo={matchLogos.theirs} />
+                <ShotChartPanel contacts={setContacts} playerNames={shotPlayerNames} className="mt-2" usLabel={matchLogos.ourName} usLogo={matchLogos.ours} themLogo={matchLogos.theirs} />
               )}
               {attackView === 'position' && (
                 <div className="space-y-1">
@@ -719,7 +719,7 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
                 <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} domain={[0, 25]} ticks={[5, 10, 15, 20, 25]} interval={0} allowDecimals={false} />
                 <Tooltip
                   contentStyle={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 6, padding: '4px 8px' }}
-                  formatter={(val, name) => [val, name === 'us' ? 'Us' : 'Opp']}
+                  formatter={(val, name) => [val, name === 'us' ? (matchLogos.ourName || 'Us') : 'Opp']}
                   labelFormatter={() => ''}
                 />
                 <Line type="monotone" dataKey="us"  stroke="#e8530b" strokeWidth={2} dot={false} name="us" />

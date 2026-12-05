@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { ourShortName } from '../utils/teamLabel';
 import { useNavigate } from 'react-router-dom';
 import { CollegeLogo } from '../components/shared/CollegeLogo';
 import { loadColleges, searchColleges, findCollege, imageFileToLogoDataUrl } from '../utils/collegeLogos';
@@ -130,6 +131,7 @@ const EMPTY_FORM = {
 };
 
 function HistoryModal({ teamId, onClose, editId, initialData, liveMode = false, carryOver = null }) {
+  const ourLabel = ourShortName(useLiveQuery(() => (teamId ? db.teams.get(teamId) : undefined), [teamId]));
   const [form, setForm] = useState(initialData ?? EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -423,6 +425,7 @@ function HistoryModal({ teamId, onClose, editId, initialData, liveMode = false, 
                     value={r.set_scores}
                     onChange={scores => setRound('set_scores', scores)}
                     inputClassName={inp}
+                    usLabel={ourLabel}
                   />
                 </div>
               );

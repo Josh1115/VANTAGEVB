@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { ourShortName } from '../utils/teamLabel';
 import { TeamLogo } from '../components/shared/TeamLogo';
 import { normOppName } from '../stats/queries';
 import { isFinalYear } from '../utils/seasonUtils';
@@ -997,8 +998,8 @@ export function PlayerStatsPage() {
                   {statTab === 'serving' && (
                     <ServeReticlePlot contacts={stats.contacts.filter((c) => c.player_id === pid)} serveType={serveView} showPlayerPills={false} />
                   )}
-                  {statTab === 'attacking' && <PlayerShotChartBox usLogo={school?.logo_data_url || null} contacts={stats.contacts} playerId={pid} />}
-                  {statTab === 'setting' && <PlayerShotChartBox usLogo={school?.logo_data_url || null} contacts={stats.contacts} playerId={pid} mode="setter" title="Kills Off Sets" />}
+                  {statTab === 'attacking' && <PlayerShotChartBox usLogo={school?.logo_data_url || null} usLabel={ourShortName(team)} contacts={stats.contacts} playerId={pid} />}
+                  {statTab === 'setting' && <PlayerShotChartBox usLogo={school?.logo_data_url || null} usLabel={ourShortName(team)} contacts={stats.contacts} playerId={pid} mode="setter" title="Kills Off Sets" />}
                 </div>
               )}
             </div>

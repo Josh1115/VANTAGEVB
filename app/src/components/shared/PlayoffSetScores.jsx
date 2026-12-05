@@ -8,7 +8,7 @@ const SET_NUMBERS = Array.from({ length: MAX_PLAYOFF_SETS }, (_, i) => i);
 
 // Two rows of score boxes, one column per set. Typed values stay as text until the
 // season is saved (see readSetScores).
-export function SetScoresInput({ value, onChange, inputClassName = '' }) {
+export function SetScoresInput({ value, onChange, inputClassName = '', usLabel = '' }) {
   const update = (index, side, text) => {
     const next = SET_NUMBERS.map(i => ({ us: value?.[i]?.us ?? '', opp: value?.[i]?.opp ?? '' }));
     next[index][side] = text.replace(/\D/g, '').slice(0, 2);
@@ -33,7 +33,7 @@ export function SetScoresInput({ value, onChange, inputClassName = '' }) {
       {SET_NUMBERS.map(i => (
         <span key={i} className="text-center text-[10px] font-bold text-slate-400">{i + 1}</span>
       ))}
-      <span className="text-[10px] font-bold text-slate-300">US</span>
+      <span className="text-[10px] font-bold text-slate-300 truncate">{usLabel || 'US'}</span>
       {boxes('us', 'Our')}
       <span className="text-[10px] font-bold text-slate-300">OPP</span>
       {boxes('opp', 'Opponent')}

@@ -1,6 +1,6 @@
 import { fmtHitting, fmtPassRating } from '../../../stats/formatters';
 
-export function TeamStatsTable({ t, opp }) {
+export function TeamStatsTable({ t, opp, usLabel }) {
   const n = (v) => v ?? 0;
   const rows = [
     { label: 'Kills',   us: n(t.k),                  them: n(opp.k)   },
@@ -19,7 +19,7 @@ export function TeamStatsTable({ t, opp }) {
       <table className="w-full">
         <thead>
           <tr className="text-xs text-slate-600 uppercase tracking-wide">
-            <th className="text-right pr-2 pb-1 w-20">US</th>
+            <th className="text-right pr-2 pb-1 w-20">{usLabel || 'US'}</th>
             <th className="text-center px-4 pb-1" />
             <th className="text-left pl-2 pb-1 w-20">THEM</th>
           </tr>

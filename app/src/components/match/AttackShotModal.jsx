@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useMatchLogos } from '../../utils/opponentLogos';
 import { useMatchStore } from '../../store/matchStore';
 import { usePlayerNameFormat } from '../../hooks/useSettingsStorage';
 import { fmtPlayerName } from '../../stats/formatters';
@@ -17,6 +18,7 @@ function KillOptions({ kill, attackerId, killType, onType, assistId, onAssist, b
   // Same name style as the live player buttons (Settings / Match Menu → Player Names)
   const [nameFormat] = usePlayerNameFormat();
   const nicknames = useMatchStore((st) => st.playerNicknames);
+  const ourName   = useMatchLogos(useMatchStore((st) => st.matchId)).ourName;
   const onCourt = (kill.lineup ?? []).filter((sl) => sl.playerId && sl.playerId !== attackerId);
   const setter = onCourt.find((sl) => sl.positionLabel === 'S');
   const libero = onCourt.find((sl) => sl.playerId === kill.liberoId);
@@ -247,6 +249,7 @@ export function AttackShotModal({ pending, playerLabel, priorShots = [], showHin
           shots={priorShots}
           usLogo={usLogo}
           themLogo={themLogo}
+          usLabel={ourName}
           showLegend={false}
           flipped={flipped}
           overlay={<>

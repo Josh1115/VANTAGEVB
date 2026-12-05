@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { ourShortName } from './teamLabel';
 import { liveQuery } from 'dexie';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
@@ -38,6 +39,6 @@ export function useMatchLogos(matchId) {
     const team = season?.team_id ? await db.teams.get(season.team_id) : null;
     const org = team?.org_id ? await db.organizations.get(team.org_id) : null;
     const opp = await findMatchOpponent(db, match).catch(() => null);
-    return { ours: org?.logo_data_url || null, theirs: opp?.logo_data_url || null, away: match.location === 'away' };
+    return { ours: org?.logo_data_url || null, theirs: opp?.logo_data_url || null, away: match.location === 'away', ourName: ourShortName(team) };
   }, [matchId]) ?? { ours: null, theirs: null };
 }

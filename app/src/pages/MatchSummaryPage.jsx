@@ -1,4 +1,7 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useLogoColor, opponentColor } from '../utils/logoColor';
+import { ourShortName } from '../utils/teamLabel';
+import { accentHex } from '../hooks/useSettingsStorage';
 import { useTrimmedLogo } from '../utils/trimLogo';
 import { findMatchOpponent } from '../utils/shrinkLogo';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -183,8 +186,8 @@ function WinProbChart({ rawRallies, sets, format, historicalPQ }) {
             labelFormatter={() => ''}
           />
           <Line
-            type="monotone" dataKey="pct" stroke="#e8530b" strokeWidth={2} dot={false}
-            activeDot={{ r: 3, fill: '#e8530b' }}
+            type="monotone" dataKey="pct" stroke={accentHex()} strokeWidth={2} dot={false}
+            activeDot={{ r: 3, fill: accentHex() }}
           />
         </LineChart>
       </ResponsiveContainer>
@@ -346,7 +349,7 @@ function ScoreTip({ active, payload, teamName, opponentName, ourLogo, oppLogo })
   );
   return (
     <div className="rounded-lg px-3 py-2 space-y-1" style={{ background: '#1e293b', border: '1px solid #334155' }}>
-      {side(ourLogo, teamName || 'Us', row.us, '#e8530b')}
+      {side(ourLogo, teamName || 'Us', row.us, accentHex())}
       {side(oppLogo, opponentName || 'Opp', row.opp, '#cbd5e1')}
     </div>
   );
@@ -377,7 +380,7 @@ function SetScoreChart({ setData, setLabel, teamName, opponentName, ourLogo = nu
           <XAxis dataKey="x" hide />
           <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} domain={[0, yMax]} ticks={yTicks} interval={0} allowDecimals={false} />
           <Tooltip content={<ScoreTip teamName={teamName} opponentName={opponentName} ourLogo={ourLogo} oppLogo={oppLogo} />} />
-          <Line type="monotone" dataKey="us"  stroke="#e8530b" strokeWidth={2} dot={false} name="us" />
+          <Line type="monotone" dataKey="us"  stroke={accentHex()} strokeWidth={2} dot={false} name="us" />
           <Line type="monotone" dataKey="opp" stroke="#94a3b8" strokeWidth={2} dot={false} name="opp" />
         </LineChart>
       </ResponsiveContainer>
@@ -429,7 +432,7 @@ function ScoreTimeline({ rawRallies, sets, teamName, opponentName, ourLogo = nul
       <p className="text-xs text-slate-400 font-medium uppercase tracking-wider">Score Timeline</p>
       <div className="flex gap-4 mb-1">
         <span className="flex items-center gap-1 text-xs text-slate-400">
-          <span className="inline-block w-4 h-0.5 bg-orange-400 rounded" />
+          <span className="inline-block w-4 h-0.5 bg-primary rounded" />
           <TeamLogo src={ourLogo} className="h-4 w-auto max-w-[1.5rem]" />
           {teamName || 'Us'}
         </span>
@@ -776,7 +779,6 @@ export function MatchSummaryPage() {
 
   const [tab, setTab] = useState('scoring');
   const [serveView,     setServeView]     = useState('all');
-  const [scoringView,   setScoringView]   = useState('scoring');
   const [stats, setStats] = useState(null);
   const [contacts, setContacts] = useState([]);
   const [rawRallies, setRawRallies] = useState([]);
@@ -909,7 +911,7 @@ export function MatchSummaryPage() {
     const colorIds = org?.colors?.length ? org.colors : (team?.team_jersey_color ?? []);
     const primary   = ORG_COLOR_HEX[colorIds[0]] ?? '#ea580c';
     const secondary = ORG_COLOR_HEX[colorIds[1]] ?? ORG_COLOR_HEX[colorIds[0]] ?? '#1e1b4b';
-    return { primary, secondary, logoDataUrl: org?.logo_data_url ?? null, orgName: org?.name ?? team?.name ?? null };
+    return { primary, secondary, logoDataUrl: org?.logo_data_url ?? null, orgName: org?.name ?? team?.name ?? null, abbr: ourShortName(team) };
   }, [match?.season_id]);
 
   // Opponent's uploaded logo (Opponents page), shown after vs./@ in the match info box.
@@ -921,6 +923,8 @@ export function MatchSummaryPage() {
   // from the visible logo itself.
   const oppLogoTrim = useTrimmedLogo(oppLogo ?? null);
   const ourLogoTrim = useTrimmedLogo(teamColors?.logoDataUrl ?? null);
+  // Opponent's main color read from their logo (null → default yellow).
+  const oppLogoColor = useLogoColor(oppLogo ?? null);
 
   // Season W–L record (includes this match)
   const seasonRecord = useLiveQuery(async () => {
@@ -1723,18 +1727,12 @@ export function MatchSummaryPage() {
           <div key={tab} ref={tabContentRef} className="p-4 md:p-6 animate-fade-in">
             {tab === 'scoring' && displayStats && (
               <div className="space-y-6">
-                <SubToggle
-                  options={[['scoring', 'SCORING'], ['teamvsopp', 'TEAM VS OPP']]}
-                  value={scoringView}
-                  onChange={setScoringView}
-                />
-                {scoringView === 'scoring' && (
-                  <>
+                <>
                     <PointQualityPanel pq={displayStats.pointQuality} oppScored={oppScored} />
                     <ScoreTimeline
                       rawRallies={selectedSetId ? rawRallies.filter(r => r.set_id === selectedSetId) : rawRallies}
                       sets={selectedSetId ? (sets ?? []).filter(s => s.id === selectedSetId) : (sets ?? [])}
-                      teamName={match?.team_name}
+                      teamName={teamColors?.abbr || match?.team_name}
                       opponentName={match?.opponent_name}
                       ourLogo={teamColors?.logoDataUrl ?? null}
                       oppLogo={oppLogo ?? null}
@@ -1771,8 +1769,7 @@ export function MatchSummaryPage() {
                         </div>
                       </div>
                     )}
-                  </>
-                )}
+                </>
                 {/* Timeout Effectiveness */}
                 {(() => {
                   const EMPTY = { count: 0, win3: 0, total3: 0, win_pct: null };
@@ -1812,28 +1809,49 @@ export function MatchSummaryPage() {
                           })}
                         </div>
                       )}
+                      {!noData && te.list?.length > 0 && (() => {
+                        // Each timeout, in match order: set, score when called, who called it,
+                        // and how many of the next 3 rallies we won.
+                        const setNum = Object.fromEntries((sets ?? []).map(s => [s.id, s.set_number]));
+                        const rows = [...te.list].sort((a, b) =>
+                          ((setNum[a.set_id] ?? 0) - (setNum[b.set_id] ?? 0)) || (a.rally_number - b.rally_number));
+                        const ourLabel = teamColors?.abbr || 'Our';
+                        return (
+                          <div className="pt-1 divide-y divide-slate-700/60">
+                            {rows.map((t, i) => {
+                              const hasScore = t.our_score != null && t.opp_score != null;
+                              const state = !hasScore ? '' : t.our_score > t.opp_score ? 'Up' : t.our_score < t.opp_score ? 'Down' : 'Tied';
+                              const good = t.of > 0 && t.won * 2 > t.of;
+                              const logo = t.side === 'us' ? (teamColors?.logoDataUrl ?? null) : (oppLogo ?? null);
+                              return (
+                                <div key={i} className="grid grid-cols-4 items-center gap-x-3 py-2 text-sm">
+                                  <span className="text-slate-400">Set {setNum[t.set_id] ?? '?'}</span>
+                                  <span className="text-slate-300 tabular-nums text-center">{hasScore ? `${state} ${t.our_score}–${t.opp_score}` : '—'}</span>
+                                  <span className="flex items-center justify-center gap-1 text-slate-200 font-semibold">
+                                    {logo ? <TeamLogo src={logo} className="h-4 w-auto max-w-[1.5rem]" /> : (t.side === 'us' ? ourLabel : 'Opp')} TO
+                                  </span>
+                                  <span className={`text-right font-semibold ${t.of === 0 ? 'text-slate-500' : good ? 'text-emerald-400' : 'text-red-400'}`}>
+                                    {t.of === 0 ? 'No rallies after' : `→ Won ${t.won} of next ${t.of}`}{t.of > 0 && good ? ' ✓' : ''}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
                     </div>
                   );
                 })()}
-                {displayStats.opp && (
+                {displayStats.opp && displayStats.team && (
                   <div className="space-y-3">
-                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">Opponent</p>
-                    <div className="grid grid-cols-3 gap-3">
-                      {[
-                        { label: 'ACE',  val: displayStats.opp.ace,  desc: 'Aces vs us'          },
-                        { label: 'SE',   val: displayStats.opp.se,   desc: 'Serve errors'         },
-                        { label: 'K',    val: displayStats.opp.k,    desc: 'Kills'                },
-                        { label: 'AE',   val: displayStats.opp.ae,   desc: 'Attack errors'        },
-                        { label: 'BLK',  val: displayStats.opp.blk,  desc: 'Blocked by us'        },
-                        { label: 'ERR',  val: displayStats.opp.errs, desc: 'Ball handling errors' },
-                      ].map(({ label, val, desc }) => (
-                        <div key={label} className="bg-surface rounded-xl p-3 text-center">
-                          <div className="text-xs text-slate-400 mb-1">{desc}</div>
-                          <div className="text-2xl font-black text-primary">{val}</div>
-                          <div className="text-xs font-bold text-slate-300 mt-0.5">{label}</div>
-                        </div>
-                      ))}
-                    </div>
+                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">Team vs Opponent</p>
+                    <TeamComparison
+                      team={displayStats.team}
+                      opp={displayStats.opp}
+                      teamName={teamColors?.abbr || match?.team_name || 'Us'}
+                      oppName={match?.opponent_name || 'Opponent'}
+                      oppColor={opponentColor(oppLogoColor, accentHex())}
+                    />
                   </div>
                 )}
               </div>
@@ -1912,7 +1930,7 @@ export function MatchSummaryPage() {
                 {displayStats?.contacts && (
                   <div className="bg-slate-900/60 border border-slate-700/60 rounded-xl p-3">
                     <p className="text-xs font-black uppercase tracking-wider text-white text-center mb-2">Shot Chart</p>
-                    <ShotChartPanel contacts={displayStats.contacts} playerNames={shotPlayerNames} usLogo={teamColors?.logoDataUrl ?? null} themLogo={oppLogo ?? null} />
+                    <ShotChartPanel contacts={displayStats.contacts} playerNames={shotPlayerNames} usLabel={teamColors?.abbr} usLogo={teamColors?.logoDataUrl ?? null} themLogo={oppLogo ?? null} />
                   </div>
                 )}
 
@@ -2229,10 +2247,10 @@ export function MatchSummaryPage() {
                             const up   = delta != null && delta > 0.005;
                             const down = delta != null && delta < -0.005;
                             return (
-                              <div key={label} className="p-2 text-center">
-                                <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500 mb-1">{label}</div>
-                                <div className="text-sm font-black text-slate-200 tabular-nums leading-none">{fmt(today)}</div>
-                                <div className={`text-[10px] font-bold tabular-nums mt-0.5 ${up ? 'text-emerald-400' : down ? 'text-red-400' : 'text-slate-500'}`}>
+                              <div key={label} className="p-2.5 text-center">
+                                <div className="text-[11.5px] font-bold uppercase tracking-wider text-white mb-1">{label}</div>
+                                <div className="text-[17.5px] font-black text-slate-200 tabular-nums leading-none">{fmt(today)}</div>
+                                <div className={`text-[12.5px] font-bold tabular-nums mt-0.5 ${up ? 'text-emerald-400' : down ? 'text-red-400' : 'text-slate-500'}`}>
                                   {up ? '▲' : down ? '▼' : '—'} {avg != null ? fmt(avg) : '—'}
                                 </div>
                               </div>
@@ -2249,22 +2267,23 @@ export function MatchSummaryPage() {
                       <div className={`text-5xl font-black leading-none ${overallColor}`} style={{ fontFamily: "'Orbitron', sans-serif" }}>{overallGrade}</div>
                       <div className="text-[10px] font-bold uppercase tracking-widest text-slate-500 mt-1">Overall</div>
                     </div>
-                    <div className="flex-1 flex gap-2 flex-wrap">
+                    <div className="flex-1 grid divide-x divide-slate-700/50 border-l border-slate-700/50"
+                      style={{ gridTemplateColumns: `repeat(${categories.length || 1}, minmax(0, 1fr))` }}>
                       {categories.map(c => (
-                        <div key={c.label} className="flex items-center gap-1.5">
-                          <span className={`text-sm font-black ${c.color}`}>{c.grade}</span>
-                          <span className="text-xs text-slate-500">{c.label}</span>
+                        <div key={c.label} className="flex flex-col items-center justify-center px-1 text-center">
+                          <span className={`text-3xl font-black leading-none ${c.color}`} style={{ fontFamily: "'Orbitron', sans-serif" }}>{c.grade}</span>
+                          <span className="text-xs text-slate-400 mt-1.5 truncate max-w-full">{c.label}</span>
                         </div>
                       ))}
                     </div>
                   </div>
 
                   {/* Category cards */}
-                  {categories.map(({ label, icon, grade, color, stats, note }) => (
+                  {categories.map(({ label, grade, color, stats, note }) => (
                     <div key={label} className={`rounded-xl border overflow-hidden ${GRADE_COLOR[grade] ?? 'bg-slate-800 border-slate-700'}`}>
                       <div className="flex items-center gap-3 px-4 py-2.5 border-b border-white/5">
-                        <span className="text-lg">{icon}</span>
-                        <span className="font-bold text-sm text-white flex-1">{label}</span>
+                        <span className="font-bold text-sm text-white">{label}</span>
+                        <span className="text-slate-500 font-bold">-</span>
                         <span className={`text-2xl font-black ${color}`} style={{ fontFamily: "'Orbitron', sans-serif" }}>{grade}</span>
                       </div>
                       <div className="grid grid-cols-4 divide-x divide-white/5 px-0 py-2">
