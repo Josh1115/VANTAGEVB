@@ -1038,6 +1038,12 @@ export function HomePage() {
     const list = recentMatches ?? [];
     return matchView !== 'schedule' && recentNewestFirst ? [...list].reverse() : list;
   }, [recentMatches, matchView, recentNewestFirst]);
+  // Set-score columns on the match cards: as many as the longest match shown,
+  // so set 1 lines up under set 1 on every card.
+  const maxSetCols = useMemo(
+    () => displayMatches.reduce((n, m) => Math.max(n, m.sets?.length ?? 0), 0),
+    [displayMatches]
+  );
 
   function openEditMatch(match) {
     setEditingMatch(match);
@@ -1906,33 +1912,41 @@ export function HomePage() {
                     </button>
                     <div className="text-right flex flex-col items-end gap-1">
                       <div className="flex items-center gap-1.5">
-                        {match.status === MATCH_STATUS.COMPLETE && (() => {
+                        {/* Fixed-width W/L and (sets) columns so every card lines up. */}
+                        {match.status === MATCH_STATUS.COMPLETE ? (() => {
                           const won = (match.our_sets_won ?? 0) > (match.opp_sets_won ?? 0);
                           return (
                             <>
-                              <span className={`text-sm font-black px-1.5 py-0.5 rounded ${won ? 'bg-emerald-900/60 text-emerald-400' : 'bg-red-900/60 text-red-400'}`}>
+                              <span className={`w-7 text-center text-sm font-black py-0.5 rounded ${won ? 'bg-emerald-900/60 text-emerald-400' : 'bg-red-900/60 text-red-400'}`}>
                                 {won ? 'W' : 'L'}
                               </span>
-                              <span className="text-sm font-semibold text-slate-400">({match.our_sets_won ?? 0}-{match.opp_sets_won ?? 0})</span>
+                              <span className="w-12 text-center text-sm font-semibold text-slate-400 tabular-nums">({match.our_sets_won ?? 0}-{match.opp_sets_won ?? 0})</span>
                             </>
                           );
-                        })()}
+                        })() : scoreDetail === 'scores' && match.sets?.length ? (
+                          <><span className="w-7" /><span className="w-12" /></>
+                        ) : null}
                         {scoreDetail === 'scores' && match.sets?.length
                           ? (
                             <>
-                              {match.status === MATCH_STATUS.COMPLETE && <span className="text-sm text-slate-500">|</span>}
-                              <span className={`font-mono text-slate-300 inline-flex items-center gap-1 ${match.status === MATCH_STATUS.COMPLETE ? 'text-sm' : 'text-xs'}`}>
+                              <span className={`text-sm text-slate-500 ${match.status === MATCH_STATUS.COMPLETE ? '' : 'invisible'}`}>|</span>
+                              {/* Same width on every card (room for the longest match); this match's
+                                  sets are centered between the two | lines. */}
+                              <span className="font-mono text-slate-300 inline-flex items-center justify-center text-sm"
+                                style={{ width: `${maxSetCols * 3 + Math.max(0, maxSetCols - 1) * 0.75}rem` }}>
                                 {match.sets.map((s, i) => (
-                                  <span key={i} className="inline-flex items-center gap-1">
-                                    {i > 0 && <span className="text-slate-500">·</span>}
+                                  <Fragment key={i}>
+                                  {i > 0 && <span className="w-3 text-center text-slate-500">·</span>}
+                                  <span className="w-12 inline-flex justify-center">
                                     <span className="flex flex-col items-center">
                                       <span>{s.our_score ?? 0}-{s.opp_score ?? 0}</span>
                                       <span className={`w-3 h-px mt-0.5 rounded-full ${(s.our_score ?? 0) > (s.opp_score ?? 0) ? 'bg-emerald-500' : 'bg-red-500'}`} />
                                     </span>
                                   </span>
+                                  </Fragment>
                                 ))}
                               </span>
-                              {match.status === MATCH_STATUS.COMPLETE && <span className="text-sm text-slate-500">|</span>}
+                              <span className={`text-sm text-slate-500 ${match.status === MATCH_STATUS.COMPLETE ? '' : 'invisible'}`}>|</span>
                             </>
                           )
                           : <SetPips ourSets={match.our_sets_won} oppSets={match.opp_sets_won} big={match.status === MATCH_STATUS.COMPLETE} />
