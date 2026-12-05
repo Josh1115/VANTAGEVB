@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { OppLogo } from '../components/shared/OppLogo';
-import { isFinalYear } from '../utils/seasonUtils';
+import { isFinalYear, gradeInSeason } from '../utils/seasonUtils';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
@@ -317,7 +317,6 @@ export async function computeLeaderboards(tab, teamId) {
   const { playerNames } = buildPlayerMaps(players);
   const positions = Object.fromEntries(players.map(p => [p.id, p.position]));
   const activePlayerIds = new Set(players.filter(p => p.is_active).map(p => p.id));
-  const playerYears = Object.fromEntries(players.filter(p => p.year).map(p => [p.id, p.year]));
   const nameToPlayerId = Object.fromEntries(players.map(p => [p.name?.toLowerCase().trim() ?? '', p.id]));
 
   const seasons = await db.seasons.where('team_id').equals(teamId).toArray();
@@ -325,6 +324,15 @@ export async function computeLeaderboards(tab, teamId) {
     const historicalRows = makeHistoricalRows(historicalAll, { nameToPlayerId, activePlayerIds });
     return Object.fromEntries(statsForTab.map(s => [s.key, mergeAndRank([], historicalRows(s.key))]));
   }
+
+  // Grade shown on a record = the player's grade in THAT season, not today's.
+  const playerById = Object.fromEntries(players.map(p => [p.id, p]));
+  const gradeMemo = new Map();
+  const gradeAt = (pid, seasonId) => {
+    const k = `${pid}:${seasonId}`;
+    if (!gradeMemo.has(k)) gradeMemo.set(k, gradeInSeason(playerById[Number(pid)], seasonId, seasons));
+    return gradeMemo.get(k);
+  };
 
   const activeSeason       = pickActiveSeason(seasons);
   const currentSeasonId    = activeSeason?.id ?? null;
@@ -373,7 +381,7 @@ export async function computeLeaderboards(tab, teamId) {
           name:       playerNames[pid] ?? '?',
           val:        getStatValue(stats, key),
           year,
-          class_year: playerYears[Number(pid)] ?? '',
+          class_year: gradeAt(pid, seasonId),
           active:     activePlayerIds.has(Number(pid)) && seasonId === currentSeasonId && !currentSeasonEnded,
           player_id:  Number(pid),
         }));
@@ -432,7 +440,7 @@ export async function computeLeaderboards(tab, teamId) {
           const isCurrentMatch = seasonId === currentSeasonId && !currentSeasonEnded;
           for (const [pid, s] of Object.entries(ps)) {
             const val = getStatValue(s, key);
-            if (val != null) computed.push({ name: playerNames[pid] ?? '?', val, opp, away, date, year, class_year: playerYears[Number(pid)] ?? '', active: activePlayerIds.has(Number(pid)) && isCurrentMatch, player_id: Number(pid) });
+            if (val != null) computed.push({ name: playerNames[pid] ?? '?', val, opp, away, date, year, class_year: gradeAt(pid, seasonId), active: activePlayerIds.has(Number(pid)) && isCurrentMatch, player_id: Number(pid) });
           }
         }
         return [key, mergeAndRank(computed, historicalRows(key))];

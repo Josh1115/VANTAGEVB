@@ -432,6 +432,28 @@ export function gradeForNewSeason(player, newYear) {
   return nextGrade(player?.year) ?? player?.year;
 }
 
+// A player's grade DURING a given season (for records from past seasons).
+// Start New Season saves each changed player's before-values on the new
+// season (new_season_changes.players), so walk the team's later seasons in
+// order: the first roll-over that touched this player holds their grade from
+// before it. A later season with no roll-over record (made without Start
+// Season) means we can't know: return '' rather than guess. No later season
+// touched them: their grade hasn't changed, so the current one applies.
+export function gradeInSeason(player, seasonId, seasons) {
+  if (!player) return '';
+  const order = (a, b) => (Number(a.year) - Number(b.year)) || (a.id - b.id);
+  const sorted = [...(seasons ?? [])].sort(order);
+  const at = sorted.findIndex(s => s.id === seasonId);
+  if (at === -1) return '';
+  for (const later of sorted.slice(at + 1)) {
+    const rolled = later.new_season_changes?.players;
+    if (!Array.isArray(rolled)) return '';
+    const hit = rolled.find(r => r.id === player.id || (r.uid && player.uid && r.uid === player.uid));
+    if (hit) return hit.year ?? '';
+  }
+  return player.year ?? '';
+}
+
 // ── Season record pills ──────────────────────────────────────────────────────
 // rows: [{ key, year, wins, losses, playoffWins, furthestRound }]. Returns { [key]: [pill labels] }.
 // Biggest Turnaround: largest win % jump over the previous full season.
