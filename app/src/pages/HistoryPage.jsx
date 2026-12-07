@@ -466,24 +466,33 @@ const DIV_COLORS = {
 };
 
 // Count boxes for the College Commits header: total, then each level that has commits.
+// Tapping a level filters the list to it; Total (null) shows everyone.
 const DIV_ORDER = ['NCAA D1', 'NCAA D2', 'NCAA D3', 'NAIA', 'JUCO', 'Club'];
-function CommitCountBoxes({ commits }) {
+function CommitCountBoxes({ commits, selected, onSelect }) {
   if (!commits?.length) return null;
   const counts = {};
   for (const c of commits) counts[c.division] = (counts[c.division] ?? 0) + 1;
   const levels = [...DIV_ORDER, ...Object.keys(counts).filter((d) => !DIV_ORDER.includes(d))].filter((d) => counts[d]);
-  const box = 'flex flex-col items-center justify-center min-w-[3.25rem] px-2 py-1 rounded-lg border';
+  const box = 'flex flex-col items-center justify-center min-w-[3.25rem] min-h-[44px] px-2 py-1 rounded-lg border transition hover:brightness-125 active:scale-95';
+  const look = (d) => (selected === d ? 'ring-2 ring-white/80' : selected ? 'opacity-60' : '');
+  // The header around these boxes is itself clickable, so keep taps and keys from reaching it.
+  const pick = (d) => ({
+    type: 'button',
+    'aria-pressed': selected === d,
+    onClick: (e) => { e.stopPropagation(); onSelect(d); },
+    onKeyDown: (e) => e.stopPropagation(),
+  });
   return (
     <div className="flex flex-wrap gap-1.5">
-      <div className={`${box} bg-primary/15 border-primary/40 text-orange-200`}>
+      <button {...pick(null)} className={`${box} ${look(null)} bg-primary/15 border-primary/40 text-orange-200`}>
         <span className="text-lg font-black leading-none tabular-nums text-white">{commits.length}</span>
         <span className="text-[10px] font-bold uppercase tracking-wide mt-0.5">Total</span>
-      </div>
+      </button>
       {levels.map((d) => (
-        <div key={d} className={`${box} ${DIV_COLORS[d] ?? DIV_COLORS.Club}`}>
+        <button key={d} {...pick(d)} className={`${box} ${look(d)} ${DIV_COLORS[d] ?? DIV_COLORS.Club}`}>
           <span className="text-lg font-black leading-none tabular-nums">{counts[d]}</span>
           <span className="text-[10px] font-bold uppercase tracking-wide mt-0.5 whitespace-nowrap">{d.replace('NCAA ', '')}</span>
-        </div>
+        </button>
       ))}
     </div>
   );
@@ -1481,6 +1490,7 @@ export function HistoryPage() {
   const [editEntry, setEditEntry] = useState(null);
   const [showAddCommit, setShowAddCommit] = useState(false);
   const [editCommit,    setEditCommit]    = useState(null);
+  const [commitDiv,     setCommitDiv]     = useState(null); // College Commits level filter; null = all
   const [liveEditOpen,       setLiveEditOpen]       = useState(false);
   const [confirmEndSeason,   setConfirmEndSeason]   = useState(false);
   const [showPostSeason,     setShowPostSeason]     = useState(false);
@@ -1728,6 +1738,10 @@ export function HistoryPage() {
     () => [...(commits ?? [])].sort((a, b) => b.grad_year - a.grad_year),
     [commits]
   );
+  // Falls back to everyone if the chosen level no longer has any commits.
+  const activeCommitDiv = sortedCommits.some(c => String(c.division) === commitDiv) ? commitDiv : null;
+  const shownCommits = activeCommitDiv ? sortedCommits.filter(c => String(c.division) === activeCommitDiv) : sortedCommits;
+  useEffect(() => { setCommitDiv(null); }, [teamId]);
 
   const sortedAwardTypes = useMemo(
     () => [...(awardTypes ?? [])].sort((a, b) => compareAwardPrestige(a.name, b.name)),
@@ -2301,7 +2315,17 @@ export function HistoryPage() {
                   icon="🎓"
                   title="College Commits"
                   summary={sortedCommits.length ? null : commitsSummary(sortedCommits)}
-                  stats={<CommitCountBoxes commits={sortedCommits} />}
+                  stats={
+                    <CommitCountBoxes
+                      commits={sortedCommits}
+                      selected={activeCommitDiv}
+                      onSelect={(d) => {
+                        setCommitDiv(d);
+                        setCommitsOpen(true);
+                        localStorage.setItem(STORAGE_KEYS.HISTORY_COMMITS_OPEN, 'true');
+                      }}
+                    />
+                  }
                   open={commitsOpen}
                   onToggle={() => setCommitsOpen(o => { const next = !o; localStorage.setItem(STORAGE_KEYS.HISTORY_COMMITS_OPEN, String(next)); return next; })}
                   addLabel="+ Commit"
@@ -2317,7 +2341,7 @@ export function HistoryPage() {
                       </button>
                     ) : (
                       <div className="space-y-2">
-                        {sortedCommits.map(c => (
+                        {shownCommits.map(c => (
                           <CommitCard
                             key={c.id}
                             entry={c}
