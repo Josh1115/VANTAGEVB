@@ -188,7 +188,7 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
       {/* Day-of-week header */}
       <div className="grid grid-cols-7 text-center">
         {DAY_LABELS.map(d => (
-          <div key={d} className="text-[10px] font-bold text-slate-500 py-0.5">{d}</div>
+          <div key={d} className="text-[10px] md:text-[12px] font-bold text-slate-500 py-0.5">{d}</div>
         ))}
       </div>
 
@@ -231,7 +231,7 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
                       <span className="flex items-center gap-0.5">
                         <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotCls(m)}`} />
                         {locLabel(m) && (
-                          <span className="text-[8px] font-bold leading-none text-slate-400">{locLabel(m)}</span>
+                          <span className="text-[9px] md:text-[11px] font-bold leading-none text-slate-400">{locLabel(m)}</span>
                         )}
                       </span>
                     </span>
@@ -245,16 +245,16 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
 
       {/* Legend */}
       <div className="flex items-center gap-3 px-1 flex-wrap">
-        <span className="flex items-center gap-1 text-[10px] text-slate-500"><span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />Win</span>
-        <span className="flex items-center gap-1 text-[10px] text-slate-500"><span className="w-2 h-2 rounded-full bg-red-500 inline-block" />Loss</span>
-        <span className="flex items-center gap-1 text-[10px] text-slate-500"><span className="w-2 h-2 rounded-full bg-orange-400 inline-block" />Upcoming</span>
-        <span className="flex items-center gap-1 text-[10px] text-slate-500"><span className="w-2 h-2 rounded-full bg-violet-400 inline-block" />Tourney</span>
+        <span className="flex items-center gap-1 text-[10px] md:text-[12px] text-slate-500"><span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />Win</span>
+        <span className="flex items-center gap-1 text-[10px] md:text-[12px] text-slate-500"><span className="w-2 h-2 rounded-full bg-red-500 inline-block" />Loss</span>
+        <span className="flex items-center gap-1 text-[10px] md:text-[12px] text-slate-500"><span className="w-2 h-2 rounded-full bg-orange-400 inline-block" />Upcoming</span>
+        <span className="flex items-center gap-1 text-[10px] md:text-[12px] text-slate-500"><span className="w-2 h-2 rounded-full bg-violet-400 inline-block" />Tourney</span>
       </div>
 
       {/* Selected day cards */}
       {selectedMatches.length > 0 && (
         <div className="flex flex-col gap-2 pt-3 border-t border-slate-700/50">
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">
+          <p className="text-[10px] md:text-[12px] font-black uppercase tracking-widest text-slate-500">
             {new Date(calSelected + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
           </p>
           {selectedMatches.map(match => (
@@ -276,15 +276,15 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
                         )}
                       </span>
                       {match.match_type === 'tourney' && match.tournament_name && (
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-violet-900/50 text-violet-300 uppercase tracking-wide">{match.tournament_name}</span>
+                        <span className="text-[10px] md:text-[12px] font-bold px-1.5 py-0.5 rounded bg-violet-900/50 text-violet-300 uppercase tracking-wide">{match.tournament_name}</span>
                       )}
                       {match.match_type === 'ihsa-playoffs' && (
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-900/50 text-cyan-400 uppercase tracking-wide">{match.playoff_round || playoffLabel}</span>
+                        <span className="text-[10px] md:text-[12px] font-bold px-1.5 py-0.5 rounded bg-cyan-900/50 text-cyan-400 uppercase tracking-wide">{match.playoff_round || playoffLabel}</span>
                       )}
                     </div>
                     <div className="flex items-center gap-1.5 mt-0.5">
                       {match.location && (
-                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded uppercase ${
+                        <span className={`text-[10px] md:text-[12px] font-bold px-1.5 py-0.5 rounded uppercase ${
                           match.location === 'home' ? 'bg-emerald-900/50 text-emerald-400' :
                           match.location === 'away' ? 'bg-red-900/50 text-red-400' :
                                                       'bg-slate-700 text-slate-400'
@@ -358,15 +358,15 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
                         )}
                       </span>
                       {match.match_type === 'tourney' && match.tournament_name && (
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-violet-900/50 text-violet-300 uppercase tracking-wide">{match.tournament_name}</span>
+                        <span className="text-[10px] md:text-[12px] font-bold px-1.5 py-0.5 rounded bg-violet-900/50 text-violet-300 uppercase tracking-wide">{match.tournament_name}</span>
                       )}
                       {match.match_type === 'ihsa-playoffs' && (
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-900/50 text-cyan-400 uppercase tracking-wide">{match.playoff_round || playoffLabel}</span>
+                        <span className="text-[10px] md:text-[12px] font-bold px-1.5 py-0.5 rounded bg-cyan-900/50 text-cyan-400 uppercase tracking-wide">{match.playoff_round || playoffLabel}</span>
                       )}
                     </div>
                     <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                       {match.location && (
-                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded uppercase ${
+                        <span className={`text-[10px] md:text-[12px] font-bold px-1.5 py-0.5 rounded uppercase ${
                           match.location === 'home' ? 'bg-emerald-900/50 text-emerald-400' :
                           match.location === 'away' ? 'bg-red-900/50 text-red-400' :
                                                       'bg-slate-700 text-slate-400'
@@ -375,7 +375,7 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
                         </span>
                       )}
                       {match.conference && (
-                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded uppercase ${
+                        <span className={`text-[10px] md:text-[12px] font-bold px-1.5 py-0.5 rounded uppercase ${
                           match.conference === 'conference' ? 'bg-blue-900/50 text-blue-400' : 'bg-slate-700 text-slate-400'
                         }`}>
                           {match.conference === 'conference' ? 'CON' : 'NC'}
@@ -976,7 +976,7 @@ export function HomePage() {
   }, [seasonEnded, seasonYear, seasonLeaders, defaultTeamId]);
 
   const allTimeLabel = (rank) => rank != null && (
-    <span className="text-[8px] font-bold leading-tight text-amber-400 text-center">#{rank} All Time</span>
+    <span className="text-[9px] md:text-[12px] font-bold leading-tight text-amber-400 text-center">#{rank} All Time</span>
   );
 
   const [displaySeasonRecord, setDisplaySeasonRecord] = useState({ wins: 0, losses: 0 });
@@ -1244,7 +1244,7 @@ export function HomePage() {
                       );
                     })}
                     {seasonRecord.ranksFinal && (
-                      <span className="ml-2 text-[10px] font-black tracking-widest text-amber-300 border border-amber-500/60 rounded px-1.5 py-0.5">FINAL</span>
+                      <span className="ml-2 text-[10px] md:text-[12px] font-black tracking-widest text-amber-300 border border-amber-500/60 rounded px-1.5 py-0.5">FINAL</span>
                     )}
                     <svg aria-hidden="true" viewBox="0 0 20 20" className="w-3.5 h-3.5 fill-slate-400 ml-1">
                       <path d="M13.6 2.6a2 2 0 0 1 2.8 2.8l-9.5 9.5-3.7.9.9-3.7 9.5-9.5Z" />
@@ -1263,7 +1263,7 @@ export function HomePage() {
             <div className="relative grid grid-cols-2 divide-x divide-slate-700/60">
               {seasonRecord.finish && (
                 <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 pointer-events-none w-[92px] px-2 py-1.5 rounded-2xl bg-slate-900 border border-amber-500/70 text-center shadow-lg">
-                  <span className="block text-[9px] font-bold tracking-[0.15em] text-slate-400">FINISH</span>
+                  <span className="block text-[9px] md:text-[12px] font-bold tracking-[0.15em] text-slate-400">FINISH</span>
                   <span className="block text-[12px] font-black leading-tight text-amber-300">{seasonRecord.finish}</span>
                 </span>
               )}
@@ -1366,7 +1366,7 @@ export function HomePage() {
             {/* Season progress bar */}
             {!seasonRecord.seasonEnded && seasonRecord.matchProgress.total > 0 && (
               <div className="px-4 pt-2 pb-3 border-t border-slate-700/60">
-                <div className="flex justify-between text-[10px] font-bold tracking-[0.15em] text-white mb-1.5">
+                <div className="flex justify-between text-[10px] md:text-[12px] font-bold tracking-[0.15em] text-white mb-1.5">
                   <span>SEASON PROGRESS · {Math.round((seasonRecord.matchProgress.completed / seasonRecord.matchProgress.total) * 100)}%</span>
                   <span>{seasonRecord.matchProgress.completed} / {seasonRecord.matchProgress.total}</span>
                 </div>
@@ -1401,7 +1401,7 @@ export function HomePage() {
                   <div className="leading-none mt-0.5">{allTimeLabel(allTimeRanks.team[stat])}</div>
                 )}
                 {!seasonEnded && deltaVal != null && deltaVal !== 0 && (
-                  <span className={`flex items-center justify-center gap-px text-[9px] font-bold leading-none tabular-nums mt-0.5 ${deltaVal > 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                  <span className={`flex items-center justify-center gap-px text-[9px] md:text-[12px] font-bold leading-none tabular-nums mt-0.5 ${deltaVal > 0 ? 'text-emerald-400' : 'text-red-400'}`}>
                     {deltaVal > 0 ? '▲' : '▼'}{fmt(deltaVal)}
                   </span>
                 )}
@@ -1429,20 +1429,28 @@ export function HomePage() {
             if (val == null) return null;
             const absFormatted = fmt ? fmt(Math.abs(val)) : String(Math.abs(val));
             if (val === 0 || parseFloat(absFormatted) === 0) return (
-              <span className="text-[8px] font-bold leading-none tabular-nums text-slate-500">—</span>
+              <span className="text-[9px] md:text-[12px] font-bold leading-none tabular-nums text-slate-500">—</span>
             );
             const pos = val > 0;
             return (
-              <span className={`flex items-center gap-px text-[8px] font-bold leading-none tabular-nums ${pos ? 'text-emerald-400' : 'text-red-400'}`}>
+              <span className={`flex items-center gap-px text-[9px] md:text-[12px] font-bold leading-none tabular-nums ${pos ? 'text-emerald-400' : 'text-red-400'}`}>
                 {pos ? '▲' : '▼'}{absFormatted}
               </span>
             );
           };
           return (
             <div className="space-y-2">
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white px-0.5 animate-slide-up-fade" style={{ animationDelay: '250ms' }}>
-                Season Leaders{seasonRecord?.seasonName ? <span className="ml-1.5 normal-case font-semibold tracking-normal text-white">· {seasonRecord.seasonName}</span> : ''}
-              </p>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                <p className="text-[10px] md:text-[12px] font-bold uppercase tracking-[0.18em] text-white px-0.5 animate-slide-up-fade" style={{ animationDelay: '250ms' }}>
+                  Season Leaders{seasonRecord?.seasonName ? <span className="ml-1.5 normal-case font-semibold tracking-normal text-white">· {seasonRecord.seasonName}</span> : ''}
+                </p>
+                {/* Explains the arrows in the boxes above and below */}
+                {!seasonEnded && mc > 1 && (
+                  <p className="text-[10px] md:text-[12px] font-semibold text-slate-300 px-0.5">
+                    <span className="text-emerald-400">▲</span><span className="text-red-400">▼</span> change from last match
+                  </p>
+                )}
+              </div>
               <div className="grid grid-cols-7 gap-1">
                 {LEADERS.map(({ label, key, ttKey, fmt }, i) => {
                   const leader = seasonLeaders?.[key];
@@ -1455,12 +1463,12 @@ export function HomePage() {
                       className="bg-surface rounded-xl p-1.5 text-center flex flex-col items-center gap-1 animate-slide-up-fade active:scale-95 transition-transform disabled:active:scale-100"
                       style={{ animationDelay: `${260 + i * 45}ms` }}
                     >
-                      <span className="text-[10px] font-black uppercase tracking-wider text-white">{label}</span>
+                      <span className="text-[10px] md:text-[12px] font-black uppercase tracking-wider text-white">{label}</span>
                       {leader ? (
                         <>
                           <span className="text-xl font-black text-primary tabular-nums leading-none">{fmt ? fmt(leader.val) : leader.val}</span>
                           {seasonEnded ? allTimeLabel(allTimeRanks?.players?.[key]) : <Delta val={ld?.[key]} fmt={fmt} />}
-                          <span className="text-[10px] font-semibold text-white leading-tight text-center break-words w-full">{leader.name}</span>
+                          <span className="text-[10px] md:text-[12px] font-semibold text-white leading-tight text-center break-words w-full">{leader.name}</span>
                         </>
                       ) : (
                         <span className="text-xl font-black text-slate-600 leading-none">—</span>
@@ -1469,7 +1477,7 @@ export function HomePage() {
                   );
                 })}
               </div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white px-0.5 animate-slide-up-fade" style={{ animationDelay: `${260 + LEADERS.length * 45}ms` }}>Team Totals</p>
+              <p className="text-[10px] md:text-[12px] font-bold uppercase tracking-[0.18em] text-white px-0.5 animate-slide-up-fade" style={{ animationDelay: `${260 + LEADERS.length * 45}ms` }}>Team Totals</p>
               <div className="grid grid-cols-7 gap-1">
                 {LEADERS.map(({ label, ttKey, fmt, noAvg }, i) => {
                   const teamVal = tt?.[ttKey];
@@ -1488,13 +1496,13 @@ export function HomePage() {
                       className="bg-surface rounded-xl p-1.5 text-center flex flex-col items-center gap-1 animate-slide-up-fade active:scale-95 transition-transform disabled:active:scale-100"
                       style={{ animationDelay: `${320 + LEADERS.length * 45 + i * 45}ms` }}
                     >
-                      <span className="text-[10px] font-black uppercase tracking-wider text-white">{label}</span>
+                      <span className="text-[10px] md:text-[12px] font-black uppercase tracking-wider text-white">{label}</span>
                       <span className="text-xl font-black text-primary tabular-nums leading-none">
                         {teamVal != null ? (fmt ? fmt(teamVal) : teamVal) : '—'}
                       </span>
                       {seasonEnded ? allTimeLabel(allTimeRanks?.team?.[ttKey]) : <Delta val={td?.[ttKey]} fmt={fmt} />}
                       {fmtPerMatch != null && (
-                        <span className="text-[9px] font-semibold text-white leading-none tabular-nums">{fmtPerMatch}<span className="text-white">/MATCH</span></span>
+                        <span className="text-[9px] md:text-[12px] font-semibold text-white leading-none tabular-nums">{fmtPerMatch}<span className="text-white">/MATCH</span></span>
                       )}
                     </button>
                   );
@@ -1527,10 +1535,10 @@ export function HomePage() {
                 <div className="flex items-center justify-center gap-1.5 min-w-0 -mt-1 mb-1.5">
                   <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-orange-100/80 leading-none shrink-0">Next Match</span>
                   {nextMatch.match_type === 'tourney' && nextMatch.tournament_name && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/25 text-violet-200 uppercase tracking-wide leading-none truncate">{nextMatch.tournament_name}</span>
+                    <span className="text-[10px] md:text-[12px] font-bold px-1.5 py-0.5 rounded bg-black/25 text-violet-200 uppercase tracking-wide leading-none truncate">{nextMatch.tournament_name}</span>
                   )}
                   {nextMatch.match_type === 'ihsa-playoffs' && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/25 text-cyan-200 uppercase tracking-wide leading-none truncate">{nextMatch.playoff_round || playoffLabel}</span>
+                    <span className="text-[10px] md:text-[12px] font-bold px-1.5 py-0.5 rounded bg-black/25 text-cyan-200 uppercase tracking-wide leading-none truncate">{nextMatch.playoff_round || playoffLabel}</span>
                   )}
                 </div>
                 {/* Big logo spanning the name + details rows (opponent's if uploaded, else ours) */}
@@ -1549,7 +1557,7 @@ export function HomePage() {
                 </div>
                 <div className="flex items-center justify-center gap-1 flex-wrap">
                   {nextMatch.location && (
-                    <span className={`text-[10px] font-bold px-1 py-0.5 rounded uppercase ${
+                    <span className={`text-[10px] md:text-[12px] font-bold px-1 py-0.5 rounded uppercase ${
                       nextMatch.location === 'home' ? 'bg-black/25 text-emerald-300' :
                       nextMatch.location === 'away' ? 'bg-black/25 text-red-300' :
                                                       'bg-black/25 text-slate-200'
@@ -1558,7 +1566,7 @@ export function HomePage() {
                     </span>
                   )}
                   {nextMatch.conference && (
-                    <span className={`text-[10px] font-bold px-1 py-0.5 rounded uppercase ${
+                    <span className={`text-[10px] md:text-[12px] font-bold px-1 py-0.5 rounded uppercase ${
                       nextMatch.conference === 'conference' ? 'bg-black/25 text-blue-200' : 'bg-black/25 text-slate-200'
                     }`}>
                       {nextMatch.conference === 'conference' ? 'CON' : 'NC'}
@@ -1639,13 +1647,13 @@ export function HomePage() {
               <div className="flex bg-slate-800 rounded-lg p-0.5">
                 <button
                   onClick={() => { setMatchView('closest'); setStorageItem(STORAGE_KEYS.MATCH_VIEW_DEFAULT, 'closest'); }}
-                  className={`text-[10px] font-semibold px-2 py-1 rounded-md transition-colors ${matchView === 'closest' ? 'bg-slate-600 text-white' : 'text-slate-500 hover:text-slate-300'}`}
+                  className={`text-[10px] md:text-[12px] font-semibold px-2 py-1 rounded-md transition-colors ${matchView === 'closest' ? 'bg-slate-600 text-white' : 'text-slate-500 hover:text-slate-300'}`}
                 >
                   Recent
                 </button>
                 <button
                   onClick={() => { setMatchView('schedule'); setStorageItem(STORAGE_KEYS.MATCH_VIEW_DEFAULT, 'schedule'); }}
-                  className={`text-[10px] font-semibold px-2 py-1 rounded-md transition-colors ${matchView === 'schedule' ? 'bg-slate-600 text-white' : 'text-slate-500 hover:text-slate-300'}`}
+                  className={`text-[10px] md:text-[12px] font-semibold px-2 py-1 rounded-md transition-colors ${matchView === 'schedule' ? 'bg-slate-600 text-white' : 'text-slate-500 hover:text-slate-300'}`}
                 >
                   Calendar
                 </button>
@@ -1773,15 +1781,15 @@ export function HomePage() {
                         )}
                       </span>
                       {match.match_type === 'tourney' && match.tournament_name && (
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-violet-900/50 text-violet-300 uppercase tracking-wide">{match.tournament_name}</span>
+                        <span className="text-[10px] md:text-[12px] font-bold px-1.5 py-0.5 rounded bg-violet-900/50 text-violet-300 uppercase tracking-wide">{match.tournament_name}</span>
                       )}
                       {match.match_type === 'ihsa-playoffs' && (
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-900/50 text-cyan-400 uppercase tracking-wide">{match.playoff_round || playoffLabel}</span>
+                        <span className="text-[10px] md:text-[12px] font-bold px-1.5 py-0.5 rounded bg-cyan-900/50 text-cyan-400 uppercase tracking-wide">{match.playoff_round || playoffLabel}</span>
                       )}
                     </div>
                     <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                       {match.location && (
-                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded uppercase ${
+                        <span className={`text-[10px] md:text-[12px] font-bold px-1.5 py-0.5 rounded uppercase ${
                           match.location === 'home'    ? 'bg-emerald-900/50 text-emerald-400' :
                           match.location === 'away'    ? 'bg-red-900/50 text-red-400' :
                                                          'bg-slate-700 text-slate-400'
@@ -1790,7 +1798,7 @@ export function HomePage() {
                         </span>
                       )}
                       {match.conference && (
-                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded uppercase ${
+                        <span className={`text-[10px] md:text-[12px] font-bold px-1.5 py-0.5 rounded uppercase ${
                           match.conference === 'conference' ? 'bg-blue-900/50 text-blue-400' : 'bg-slate-700 text-slate-400'
                         }`}>
                           {match.conference === 'conference' ? 'CON' : 'NC'}
@@ -1866,15 +1874,15 @@ export function HomePage() {
                         )}
                       </span>
                       {match.match_type === 'tourney' && match.tournament_name && (
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-violet-900/50 text-violet-300 uppercase tracking-wide">{match.tournament_name}</span>
+                        <span className="text-[10px] md:text-[12px] font-bold px-1.5 py-0.5 rounded bg-violet-900/50 text-violet-300 uppercase tracking-wide">{match.tournament_name}</span>
                       )}
                       {match.match_type === 'ihsa-playoffs' && (
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-900/50 text-cyan-400 uppercase tracking-wide">{match.playoff_round || playoffLabel}</span>
+                        <span className="text-[10px] md:text-[12px] font-bold px-1.5 py-0.5 rounded bg-cyan-900/50 text-cyan-400 uppercase tracking-wide">{match.playoff_round || playoffLabel}</span>
                       )}
                     </div>
                     <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                       {match.location && (
-                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded uppercase ${
+                        <span className={`text-[10px] md:text-[12px] font-bold px-1.5 py-0.5 rounded uppercase ${
                           match.location === 'home'    ? 'bg-emerald-900/50 text-emerald-400' :
                           match.location === 'away'    ? 'bg-red-900/50 text-red-400' :
                                                          'bg-slate-700 text-slate-400'
@@ -1883,7 +1891,7 @@ export function HomePage() {
                         </span>
                       )}
                       {match.conference && (
-                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded uppercase ${
+                        <span className={`text-[10px] md:text-[12px] font-bold px-1.5 py-0.5 rounded uppercase ${
                           match.conference === 'conference' ? 'bg-blue-900/50 text-blue-400' : 'bg-slate-700 text-slate-400'
                         }`}>
                           {match.conference === 'conference' ? 'CON' : 'NC'}
