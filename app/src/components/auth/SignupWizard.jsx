@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { supabase } from '../../utils/supabase';
 import { TRIAL_MATCH_LIMIT } from '../../constants';
 import { TurnstileWidget, CAPTCHA_REQUIRED } from './TurnstileWidget';
+import { PasswordInput } from './PasswordInput';
 import { TERMS_STORAGE_KEY } from './TermsGate';
 import { TERMS_VERSION } from './termsVersion';
 
@@ -116,6 +117,7 @@ function StepPassword({ value, onChange, onNext, error }) {
   const [confirm,  setConfirm]  = useState('');
   const [mismatch, setMismatch] = useState(false);
   const [tooShort, setTooShort] = useState(false);
+  const [shown,    setShown]    = useState(false); // one eye shows/hides both boxes
   const confirmRef = useRef(null);
 
   const inp = 'w-full rounded-2xl border-2 border-slate-600 bg-slate-800/40 px-5 py-4 text-lg text-white placeholder-slate-500 outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all';
@@ -134,8 +136,9 @@ function StepPassword({ value, onChange, onNext, error }) {
         <h2 className="text-2xl font-black text-white">Create a password</h2>
         <p className="text-slate-400 text-sm">At least 8 characters</p>
       </div>
-      <input
-        type="password"
+      <PasswordInput
+        shown={shown}
+        onToggle={() => setShown(s => !s)}
         autoComplete="new-password"
         autoFocus
         placeholder="Password"
@@ -144,9 +147,10 @@ function StepPassword({ value, onChange, onNext, error }) {
         onKeyDown={e => e.key === 'Enter' && confirmRef.current?.focus()}
         className={inp}
       />
-      <input
+      <PasswordInput
         ref={confirmRef}
-        type="password"
+        shown={shown}
+        onToggle={() => setShown(s => !s)}
         autoComplete="new-password"
         placeholder="Confirm password"
         value={confirm}
