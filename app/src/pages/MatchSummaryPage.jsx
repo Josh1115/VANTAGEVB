@@ -1576,7 +1576,7 @@ export function MatchSummaryPage() {
                     {(() => {
                       // ESPN-style line score filling the box: one row per team (logo + name),
                       // one column per played set (columns stretch to fill), then sets won.
-                      // Winning score per set is bright/bold, losing grey; ✔ marks the match winner (green us, red them).
+                      // Winning score per set is bright/bold, losing grey; white arrow marks the match winner (ESPN style).
                       const cols = doneSets;
                       const rows = [
                         { key: 'us',   name: teamColors?.orgName || match.team_name || 'Us', logo: teamColors?.logoDataUrl ? ourLogoTrim : null, mine: true,  sets: match.our_sets_won ?? 0, winner: complete && won },
@@ -1619,7 +1619,7 @@ export function MatchSummaryPage() {
                                   );
                                 })}
                                 <td className={`relative px-9 py-3 text-center font-mono border-l-2 border-slate-600 ${r.winner ? 'font-black text-white' : 'text-slate-400'}`}>
-                                  {r.sets}{r.winner && <span className={`absolute right-1.5 top-1/2 -translate-y-1/2 text-xl ${r.mine ? 'text-emerald-400' : 'text-red-400'}`}>✔</span>}
+                                  {r.sets}{r.winner && <svg viewBox="0 0 10 12" role="img" aria-label="Winner" className="absolute right-2.5 top-1/2 -translate-y-1/2 w-2.5 h-3 fill-white"><path d="M10 0v12L0 6z" /></svg>}
                                 </td>
                               </tr>
                             ))}

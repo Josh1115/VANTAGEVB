@@ -993,17 +993,17 @@ export function PlayerStatsPage() {
                   Projected totals = current pace over {projectedMatches} matches ({teamMatchesPlayed} played so far). Adjust in Settings → Personalization.
                 </p>
               )}
-              {stats.contacts && (
-                <div className="mt-3 space-y-3">
-                  {statTab === 'serving' && (
-                    <ServeReticlePlot contacts={stats.contacts.filter((c) => c.player_id === pid)} serveType={serveView} showPlayerPills={false} />
-                  )}
-                  {statTab === 'attacking' && <PlayerShotChartBox usLogo={school?.logo_data_url || null} usLabel={ourShortName(team)} contacts={stats.contacts} playerId={pid} />}
-                  {statTab === 'setting' && <PlayerShotChartBox usLogo={school?.logo_data_url || null} usLabel={ourShortName(team)} contacts={stats.contacts} playerId={pid} mode="setter" title="Kills Off Sets" />}
-                </div>
-              )}
             </div>
             <PerGameTrendGraph key={`${statTab}-${serveView}`} rows={byGameRows} statTab={statTab} serveView={serveView} initialKey={statParamEntry?.trendKey} />
+            {stats.contacts && ['serving', 'attacking', 'setting'].includes(statTab) && (
+              <div className="px-2 py-3">
+                {statTab === 'serving' && (
+                  <ServeReticlePlot contacts={stats.contacts.filter((c) => c.player_id === pid)} serveType={serveView} showPlayerPills={false} />
+                )}
+                {statTab === 'attacking' && <PlayerShotChartBox usLogo={school?.logo_data_url || null} usLabel={ourShortName(team)} contacts={stats.contacts} playerId={pid} />}
+                {statTab === 'setting' && <PlayerShotChartBox usLogo={school?.logo_data_url || null} usLabel={ourShortName(team)} contacts={stats.contacts} playerId={pid} mode="setter" title="Kills Off Sets" />}
+              </div>
+            )}
           </div>
         )
       ) : mainTab === 'report_card' ? (
