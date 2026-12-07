@@ -16,6 +16,7 @@ import { computeMatchStats,
          computePQ, computeSetWinProb, computeMatchWinProb,
          aggregateXKTeamStats, computeWinCorrelation, pickMetricVal,
          computeTimeoutEffectiveness } from '../stats/engine';
+import { TeamTotalsStrip } from '../components/stats/TeamTotalsStrip';
 import { getRalliesForMatch, getRalliesForMatches, findOrCreateOpponent, getContactsForMatches } from '../stats/queries';
 // Export code (PDF/CSV libraries) loads only when a download is tapped.
 const loadExport = () => import('../stats/export');
@@ -993,6 +994,8 @@ export function MatchSummaryPage() {
       timeoutEffect:    computeTimeoutEffectiveness(ft, fr),
     };
   }, [stats, rawRallies, selectedSetId]);
+  // Sets covered by displayStats — the divisor for every per-set number shown.
+  const setsShown = selectedSetId ? 1 : (sets ?? []).filter(s => s.status === 'complete').length || 1;
 
   const playerNames   = useMemo(() => players
     ? Object.fromEntries(Object.entries(players).map(([pid, p]) => [pid, p.name]))
@@ -1685,23 +1688,11 @@ export function MatchSummaryPage() {
 
           {/* Team totals strip */}
           {displayStats && (
-            <div className="mx-4 mb-2 bg-surface rounded-xl p-3 grid grid-cols-4 gap-2 text-center text-sm">
-              {[
-                { label: 'S%',    val: fmtPct(displayStats.team.si_pct)        },
-                { label: 'Aces',  val: fmtCount(displayStats.team.ace)         },
-                { label: 'HIT%',  val: fmtHitting(displayStats.team.hit_pct)   },
-                { label: 'K%',    val: fmtPct(displayStats.team.k_pct)         },
-                { label: 'Kills', val: fmtCount(displayStats.team.k)           },
-                { label: 'Blocks', val: (() => { const b = displayStats.team.bs + displayStats.team.ba * 0.5; return b % 1 === 0 ? String(b) : b.toFixed(1); })() },
-                { label: 'Digs',  val: fmtCount(displayStats.team.dig)         },
-                { label: 'APR',   val: fmtPassRating(displayStats.team.apr)    },
-              ].map(({ label, val }) => (
-                <div key={label}>
-                  <div className="text-xs text-slate-400">{label}</div>
-                  <div className="font-bold text-primary">{val}</div>
-                </div>
-              ))}
-            </div>
+            <TeamTotalsStrip
+              team={displayStats.team}
+              seasonAvgs={seasonAvgs}
+              setCount={setsShown}
+            />
           )}
 
           {/* Tab bar */}
@@ -1794,14 +1785,14 @@ export function MatchSummaryPage() {
                               : 'text-red-400';
                             return (
                               <div key={label} className="bg-slate-800/60 rounded-lg p-3 text-center">
-                                <div className="text-[11px] text-slate-400 mb-1 flex items-center justify-center gap-1">
+                                <div className="text-sm md:text-lg text-slate-400 mb-1 min-h-8 md:min-h-10 flex items-center justify-center gap-2">
                                   {/* Team logo in place of "Our" / "Opp" when uploaded */}
-                                  {logo ? <TeamLogo src={logo} className="h-5 w-auto max-w-[2rem]" /> : who} Timeouts
+                                  {logo ? <TeamLogo src={logo} className="h-8 md:h-10 w-auto max-w-[3rem] md:max-w-[4rem]" /> : who} Timeouts
                                 </div>
                                 <div className={`text-2xl font-black ${color}`}>
                                   {pct != null ? `${pct}%` : '—'}
                                 </div>
-                                <div className="text-[10px] text-slate-500 mt-1">
+                                <div className="text-sm md:text-lg text-white mt-1">
                                   {d.win3}/{d.total3} pts · {d.count} TO{d.count !== 1 ? 's' : ''}
                                 </div>
                               </div>
@@ -2141,7 +2132,7 @@ export function MatchSummaryPage() {
 
             {tab === 'report' && displayStats && (() => {
               const t = displayStats.team;
-              const numSets = (sets ?? []).filter(s => s.status === 'complete').length || 1;
+              const numSets = setsShown;
               const blkPerSet = ((t.bs ?? 0) + (t.ba ?? 0) * 0.5) / numSets;
               const digPerSet = (t.dig ?? 0) / numSets;
 
@@ -2225,7 +2216,6 @@ export function MatchSummaryPage() {
                   {/* Season comparison strip */}
                   {seasonAvgs && (() => {
                     const t = displayStats.team;
-                    const numSets = (sets ?? []).filter(s => s.status === 'complete').length || 1;
                     const comparisons = [
                       { label: 'HIT%',    today: t.hit_pct,             avg: seasonAvgs.hit_pct,  fmt: fmtHitting, higherBetter: true  },
                       { label: 'SRV%',    today: t.si_pct,              avg: seasonAvgs.si_pct,   fmt: fmtPct,     higherBetter: true  },
