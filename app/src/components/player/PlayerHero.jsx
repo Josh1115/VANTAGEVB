@@ -19,12 +19,12 @@ const HERO_ZOOM = 1.23;          // computer zoom (hero:[zoom:1.23])
 const REF_ROW_PX = 992;          // header row width on a 1024px-wide screen
 const REF_MIN_H = 160;           // header min height on computers
 
-export function PlayerHero({ player, teamName, logoUrl = null, teamColor = null, commit, snapshot = null, graduated = false, onEditPhoto }) {
+export function PlayerHero({ player, teamName, logoUrl = null, teamColor = null, commit, snapshot = null, graduated = false, varsity = false, onEditPhoto }) {
   const parts = String(player?.name ?? '').trim().split(/\s+/);
   const first = parts.length > 1 ? parts.slice(0, -1).join(' ') : '';
   const last  = parts[parts.length - 1] ?? '';
   const initials = parts.filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
-  const info = bioRows(player, { graduated });
+  const info = bioRows(player, { graduated, varsity });
 
   // Wide screens: slide ONLY the info text (not the | line, not anything else)
   // so it sits evenly between the | line and the season stats box. Visual

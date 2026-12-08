@@ -211,7 +211,7 @@ export async function deleteMatch(matchId) {
   }
 }
 
-// Undo what Start New Season changed for this season (grade bumps, roster
+// Undo what Start New Season changed for this season (grade + varsity year bumps, roster
 // moves), using the before-values it saved on the season. A player's grade is
 // only put back if it still carries this season's bump (grade_year).
 export async function undoNewSeasonChanges(season) {
@@ -226,6 +226,7 @@ export async function undoNewSeasonChanges(season) {
     if (p.grade_year != null && Number(p.grade_year) === Number(season.year)) {
       upd.year = c.year ?? null;
       upd.grade_year = c.grade_year ?? null;
+      if ('varsity_year' in c) upd.varsity_year = c.varsity_year;
       // Put last season's number back only if no new one was entered since.
       if ('jersey_number' in c && (p.jersey_number == null || p.jersey_number === '')) upd.jersey_number = c.jersey_number;
     }

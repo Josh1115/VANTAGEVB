@@ -378,7 +378,8 @@ export function seasonSnapshot({ position, pid, current, pastRows = [] }) {
 // Labeled ESPN-style rows (NUMBER, HEIGHT, POSITION, YEAR) for the player header (right of the | line).
 // Full labels on wide screens, `short` on phones (room for the name).
 // Blank values are left out; captain is a label-less row.
-export function bioRows(player, { graduated = false } = {}) {
+const VARSITY_YEARS = { 1: '1st Year', 2: '2nd Year', 3: '3rd Year', 4: '4th Year' };
+export function bioRows(player, { graduated = false, varsity = false } = {}) {
   const p = player ?? {};
   const pos = [p.position, p.secondary_position].filter(Boolean).join('/');
   const year = p.year ? `${p.year}${graduated ? ' 🎓' : ''}` : (graduated ? '🎓' : null);
@@ -387,6 +388,7 @@ export function bioRows(player, { graduated = false } = {}) {
     { label: 'HEIGHT', short: 'HT', value: fmtHeight(p.height_ft, p.height_in) },
     { label: 'POSITION', short: 'POS', value: pos || null },
     { label: 'YEAR', value: year },
+    { label: 'VARSITY', short: 'VAR', value: varsity ? VARSITY_YEARS[p.varsity_year] : null },
     { label: '', value: p.is_captain ? 'Captain' : null },
   ].filter((r) => r.value);
 }

@@ -8,7 +8,7 @@ import { Button } from '../ui/Button';
 import { STORAGE_KEYS, setStorageItem, getIntStorage } from '../../utils/storage';
 import { useUiStore, selectShowToast } from '../../store/uiStore';
 import {
-  snapshotSeasonRoster, applyInferredSeasonFinish, isFinalYear, leaverWords, gradeForNewSeason,
+  snapshotSeasonRoster, applyInferredSeasonFinish, isFinalYear, leaverWords, gradeForNewSeason, varsityYearForNewSeason,
 } from '../../utils/seasonUtils';
 
 const GENDERS = [['F', 'Girls'], ['M', 'Boys'], ['Mixed', 'Mixed']];
@@ -134,12 +134,12 @@ export function StartSeasonWizard({ onClose, onDone }) {
       // season so deleting this season can undo the grade bumps and roster moves.
       const updates = [];
       for (const p of returning) {
-        if (isChecked(p.id)) updates.push([p, { year: gradeForNewSeason(p, newYear), grade_year: newYear, is_active: true }]);
+        if (isChecked(p.id)) updates.push([p, { year: gradeForNewSeason(p, newYear), varsity_year: varsityYearForNewSeason(p, newYear), grade_year: newYear, is_active: true }]);
         else if (p.is_active !== false) updates.push([p, { is_active: false }]);
       }
       for (const p of seniors) updates.push([p, { is_active: false }]);
       const before = updates.map(([p]) => ({
-        id: p.id, uid: p.uid ?? null, year: p.year ?? null, grade_year: p.grade_year ?? null, is_active: p.is_active !== false, jersey_number: p.jersey_number ?? null,
+        id: p.id, uid: p.uid ?? null, year: p.year ?? null, varsity_year: p.varsity_year ?? null, grade_year: p.grade_year ?? null, is_active: p.is_active !== false, jersey_number: p.jersey_number ?? null,
       }));
       let seasonId;
       await db.transaction('rw', db.seasons, db.players, async () => {
@@ -241,7 +241,7 @@ export function StartSeasonWizard({ onClose, onDone }) {
       ) : (
         <div className="space-y-3">
           <p className="text-sm text-slate-400">
-            Returning players for {newYear}. Uncheck anyone who isn't coming back. Grades move up one year, and last season's jersey numbers are cleared so you can enter new ones.
+            Returning players for {newYear}. Uncheck anyone who isn't coming back. Grades{team?.level === 'varsity' ? ' and varsity years' : ''} move up one year. Jersey numbers stay the same, so update any that changed.
           </p>
           {returning.length === 0 ? (
             <p className="text-sm text-slate-500">

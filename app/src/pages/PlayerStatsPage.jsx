@@ -906,6 +906,7 @@ export function PlayerStatsPage() {
         commit={commit}
         snapshot={snapshot}
         graduated={isFinalYear(player.year) && player.is_active === false && !player.removed}
+        varsity={team?.level === 'varsity'}
         onEditPhoto={() => setPhotoOpen(true)}
       />
       {photoOpen && <PlayerPhotoEditor player={player} user={authSession?.user} onClose={() => setPhotoOpen(false)} />}

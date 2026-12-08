@@ -21,6 +21,14 @@ import { getIntStorage, STORAGE_KEYS } from './storage';
 // 1.0 = Aug 2026 season launch, +1 per month of new features).
 export const RELEASES = [
   {
+    id: '2026-12-08-2',
+    version: '1.6.0',
+    date: 'Dec 8, 2026',
+    features: [
+      { text: "Varsity Year: mark whether this is a player's 1st, 2nd, 3rd or 4th year on varsity. It shows on their profile and moves up when you start a new season.", to: '/my-team' },
+    ],
+  },
+  {
     id: '2026-12-08',
     version: '1.5.1',
     date: 'Dec 8, 2026',

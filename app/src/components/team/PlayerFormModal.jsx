@@ -29,12 +29,15 @@ export function PlayerFormModal({ onClose, teamId, player, onDelete }) {
   const [secondaryPosition, setSecondaryPosition] = useState(player?.secondary_position ?? '');
   const [isCaptain, setIsCaptain] = useState(player?.is_captain ?? false);
   const [year, setYear] = useState(player?.year ?? '');
+  const [varsityYear, setVarsityYear] = useState(player?.varsity_year ?? null);
   // Middle school teams pick 6th–8th grade; everyone else Freshman–Senior.
-  const isMiddle = useLiveQuery(async () => {
+  const teamInfo = useLiveQuery(async () => {
     const t = await db.teams.get(Number(teamId ?? player?.team_id));
     const o = t?.org_id != null ? await db.organizations.get(t.org_id) : null;
-    return o?.type === 'middle_school';
-  }, [teamId, player?.team_id]) ?? false;
+    return { isMiddle: o?.type === 'middle_school', isVarsity: t?.level === 'varsity' };
+  }, [teamId, player?.team_id]);
+  const isMiddle  = teamInfo?.isMiddle ?? false;
+  const isVarsity = teamInfo?.isVarsity ?? false;
   const yearChoices = isMiddle ? ['6th Grade', '7th Grade', '8th Grade'] : ['Freshman', 'Sophomore', 'Junior', 'Senior'];
   const [heightFt, setHeightFt] = useState(player?.height_ft != null ? String(player.height_ft) : '');
   const [heightIn, setHeightIn] = useState(player?.height_in != null ? String(player.height_in) : '');
@@ -48,7 +51,7 @@ export function PlayerFormModal({ onClose, teamId, player, onDelete }) {
     const baselineData = Object.fromEntries(
       BASELINE_FIELDS.map(({ key }) => [key, baseline[key] !== '' ? Number(baseline[key]) : null])
     );
-    return { name: name.trim(), nickname: nickname.trim() || null, jersey_number: jersey.trim(), position, secondary_position: secondaryPosition || null, is_captain: isCaptain, year: year || null, height_ft: hFt, height_in: hIn, ...baselineData };
+    return { name: name.trim(), nickname: nickname.trim() || null, jersey_number: jersey.trim(), position, secondary_position: secondaryPosition || null, is_captain: isCaptain, year: year || null, varsity_year: varsityYear, height_ft: hFt, height_in: hIn, ...baselineData };
   };
 
   const save = async () => {
@@ -78,6 +81,7 @@ export function PlayerFormModal({ onClose, teamId, player, onDelete }) {
       setNickname('');
       setJersey('');
       setIsCaptain(false);
+      setVarsityYear(null);
       setTimeout(() => nameRef.current?.focus(), 0);
     } catch (err) {
       showToast(`Save failed: ${err.message}`, 'error');
@@ -186,6 +190,25 @@ export function PlayerFormModal({ onClose, teamId, player, onDelete }) {
             {yearChoices.map(y => <option key={y} value={y}>{y}</option>)}
           </select>
         </div>
+        {isVarsity && (
+          <div>
+            <label className="block text-sm text-slate-400 mb-1">Varsity Year <span className="text-slate-500">(optional)</span></label>
+            <div className="flex flex-wrap gap-2">
+              {['1st', '2nd', '3rd', '4th'].map((label, i) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={varsityYear === i + 1}
+                  onClick={() => setVarsityYear(v => (v === i + 1 ? null : i + 1))}
+                  className={`px-4 py-2 rounded-lg text-sm font-semibold border transition-colors ${varsityYear === i + 1 ? 'bg-primary border-primary text-white' : 'bg-bg border-slate-600 text-slate-300'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-slate-500 mt-1">Which year of varsity this season is for them.</p>
+          </div>
+        )}
         <div>
           <label className="block text-sm text-slate-400 mb-1">Height <span className="text-slate-500">(optional)</span></label>
           <div className="flex gap-2 items-center">

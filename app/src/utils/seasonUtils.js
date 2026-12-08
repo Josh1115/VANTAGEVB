@@ -432,6 +432,15 @@ export function gradeForNewSeason(player, newYear) {
   return nextGrade(player?.year) ?? player?.year;
 }
 
+// Which year of varsity this is for a player (1–4), moved up for a new season.
+// Blank stays blank, 4 is the most, and grade_year stops a double bump.
+export function varsityYearForNewSeason(player, newYear) {
+  const n = player?.varsity_year ?? null;
+  if (n == null) return null;
+  if (player.grade_year != null && Number(player.grade_year) >= Number(newYear)) return n;
+  return Math.min(4, Number(n) + 1);
+}
+
 // A player's grade DURING a given season (for records from past seasons).
 // Start New Season saves each changed player's before-values on the new
 // season (new_season_changes.players), so walk the team's later seasons in
