@@ -2,7 +2,7 @@
 // (no React, no database) like planLimits.js. A pass row comes from the server's
 // season_passes table. `passes === null` means "never loaded", which is not "none".
 import { resolvePlanFromProfile, PLAN_TEAMS } from './planLimits';
-import { planEndLine } from './planEndLine';
+import { planEndLine, SHORT_DATE } from './planEndLine';
 
 export const PASS_MATCH_LIMIT = 50; // per season, same as a package
 export const PASS_REMINDER_DAYS = 30;
@@ -19,10 +19,11 @@ export const waitingPasses = (passes, now = new Date()) => activePasses(passes, 
 
 // A pass works through the end of its last day in Hawaii, so format it there or
 // it can read as the next day.
-export function passEndLabel(pass) {
+export function passEndLabel(pass, format = { month: 'short', day: 'numeric', year: 'numeric' }) {
   return new Date(new Date(pass.ends_at).getTime() - 1)
-    .toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Pacific/Honolulu' });
+    .toLocaleDateString('en-US', { ...format, timeZone: 'Pacific/Honolulu' });
 }
+
 // Last day of a pass bought right now: 9 months after today's Chicago date, the same
 // sum the server does (Nov 30 + 9 months = Aug 30; May 31 + 9 months = Feb 28).
 export function passEndIfBoughtNow(now = new Date()) {
@@ -144,10 +145,10 @@ export function teamEndLine({ profile, passes, teams, team, now = new Date() }) 
   const packageEnds = isActive && plan !== 'trial' && expiresAt ? expiresAt : null;
   if (!isMaster && pass && isPassActive(pass, now) && !(packageEnds > new Date(pass.ends_at))) {
     const soon = passDaysLeft(pass, now) <= PASS_REMINDER_DAYS;
-    return { text: `${name}: active until ${passEndLabel(pass)}`, tone: soon ? 'soon' : 'ok' };
+    return { text: `${name} Expires: ${passEndLabel(pass, SHORT_DATE)}`, tone: soon ? 'soon' : 'ok' };
   }
   if (isActive) return planEndLine(profile, name, now);
   if (teamAccess({ profile, passes, teams, team, now }).status === 'ok') return null;
-  if (pass) return { text: `${name}: Season Pass ended ${passEndLabel(pass)}`, tone: 'ended' };
+  if (pass) return { text: `${name} Expired: ${passEndLabel(pass, SHORT_DATE)}`, tone: 'ended' };
   return planEndLine(profile, name, now) ?? { text: `${name}: no Season Pass yet`, tone: 'ended' };
 }
