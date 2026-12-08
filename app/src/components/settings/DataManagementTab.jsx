@@ -209,7 +209,7 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
       // data on the next page load, and reset the server-side match counter.
       if (session) {
         await saveToCloud(supabase, session).catch(() => {});
-        await supabase.from('profiles').update({ matches_created: 0 }).eq('id', session.user.id).catch(() => {});
+        await supabase.from('profiles').update({ matches_created: 0 }).eq('id', session.user.id); // returns its error, never throws
       }
       showToast('All data cleared', 'info');
       window.location.reload();
