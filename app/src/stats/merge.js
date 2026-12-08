@@ -53,10 +53,38 @@ export function pickExistingOrg(o, byUid, byKey, exOrgs, taken) {
   return pickExisting(o, byUid, byKey, nkOrg(o))
     ?? looseNameMatch(o.name, exOrgs.filter((x) => !taken.has(x.id)));
 }
+
+// Club teams have no level, only an age group, so "Elite" 16U and "Elite" 17U
+// share every other field and used to be merged into one team. Age groups must
+// agree; a copy with no age group filled in can still match, but only when it's
+// the one free candidate. School teams have no age group and are unaffected.
+const sameAge = (a, b) => (a.age_group ?? '') === (b.age_group ?? '');
+const ageUnknown = (a, b) => !a.age_group !== !b.age_group;
+
+// Local teams by org + natural key. A list, because age groups can share a key.
+export function indexTeamsByKey(teams) {
+  const map = new Map();
+  for (const t of teams) addTeamToIndex(map, t);
+  return map;
+}
+function addTeamToIndex(map, t) {
+  const key = `${t.org_id}|${nkTeam(t)}`;
+  if (!map.has(key)) map.set(key, []);
+  map.get(key).push(t);
+}
+// Certain matches only: same uid, or same org + name + gender + level + age group.
+function pickExactTeam(t, exOrgId, byUid, byKey) {
+  return (t.uid ? byUid.get(t.uid) : undefined)
+    ?? byKey.get(`${exOrgId}|${nkTeam(t)}`)?.filter((x) => sameAge(x, t)).pop();
+}
 export function pickExistingTeam(t, exOrgId, byUid, byKey, exTeams, taken) {
-  return pickExisting(t, byUid, byKey, `${exOrgId}|${nkTeam(t)}`)
-    ?? looseNameMatch(t.name, exTeams.filter((x) => x.org_id === exOrgId && !taken.has(x.id)
-      && (x.gender ?? '') === (t.gender ?? '') && (x.level ?? '') === (t.level ?? '')));
+  const exact = pickExactTeam(t, exOrgId, byUid, byKey);
+  if (exact) return exact;
+  const noAge = (byKey.get(`${exOrgId}|${nkTeam(t)}`) ?? []).filter((x) => ageUnknown(x, t) && !taken.has(x.id));
+  if (noAge.length === 1) return noAge[0];
+  return looseNameMatch(t.name, exTeams.filter((x) => x.org_id === exOrgId && !taken.has(x.id)
+    && (x.gender ?? '') === (t.gender ?? '') && (x.level ?? '') === (t.level ?? '')
+    && (sameAge(x, t) || ageUnknown(x, t))));
 }
 
 // Matches specifically. Unlike the record types above, the same natural key
@@ -177,7 +205,16 @@ export function tombstoneKeyForOrg(orgName) {
   return norm(orgName);
 }
 export function tombstoneKeyForTeam(orgName, team) {
-  return `${norm(orgName)}|${nkTeam(team)}`;
+  return `${norm(orgName)}|${nkTeam(team)}${team.age_group ? `|${team.age_group}` : ''}`;
+}
+// Was this incoming team deleted? `tombByKey`: 'team' tombstones by key. Club
+// deletes recorded before age groups were part of the key don't say which age
+// group was deleted: they still count, unless the team was edited after the delete.
+export function isTeamTombstoned(tombByKey, orgName, team) {
+  if (tombByKey.has(tombstoneKeyForTeam(orgName, team))) return true;
+  if (!team.age_group) return false;
+  const old = tombByKey.get(tombstoneKeyForTeam(orgName, { ...team, age_group: null }));
+  return !!old && !((team.updated_at ?? '') > (old.deleted_at ?? ''));
 }
 // Seasons are tombstoned by uid ('season-uid') so re-creating the same year
 // later isn't blocked; this natural key ('season') is only for old rows with no uid.
@@ -198,6 +235,20 @@ export function tombstoneKeyForMatch(orgName, team, seasonYear, match) {
 // never be confused with any other match, including its own former twin.
 export function tombstoneKeyForMatchUid(uid) {
   return uid;
+}
+
+// True when a different local match has the same natural key as `match`: the same
+// opponent twice in one day (tournaments), or same-named club teams that both
+// played them. A natural-key tombstone would then delete that other match too.
+export async function otherMatchSharesKey(match, key) {
+  const others = await db.matches.filter((m) => m.id !== match.id && nkMatch(m) === nkMatch(match)).toArray();
+  for (const m of others) {
+    const season = await db.seasons.get(m.season_id);
+    const team   = season ? await db.teams.get(season.team_id) : null;
+    const org    = team ? await db.organizations.get(team.org_id) : null;
+    if (org && tombstoneKeyForMatch(org.name, team, season.year, m) === key) return true;
+  }
+  return false;
 }
 
 // Records a delete. De-duped on (type, key) so re-deleting something that's
@@ -269,7 +320,7 @@ export async function parseMergePreviewFromData(data) {
   ]);
 
   const exOrgByKey    = new Map(exOrgs.map(o    => [nkOrg(o),                       o]));
-  const exTeamByKey   = new Map(exTeams.map(t   => [`${t.org_id}|${nkTeam(t)}`,     t]));
+  const exTeamByKey   = indexTeamsByKey(exTeams);
   const exSeasonByKey = new Map(exSeasons.map(s => [`${s.team_id}|${nkSeason(s)}`,  s]));
   const exMatchByKey  = indexMatchesByKey(exMatches);
   const exOrgByUid    = new Map(exOrgs.filter(o => o.uid).map(o    => [o.uid, o]));
@@ -299,7 +350,7 @@ export async function parseMergePreviewFromData(data) {
   }
   const teamTaken = new Set();
   for (const t of data.teams) {
-    const ex = impOrgMap.has(t.org_id) ? pickExisting(t, exTeamByUid, exTeamByKey, `${impOrgMap.get(t.org_id)}|${nkTeam(t)}`) : null;
+    const ex = impOrgMap.has(t.org_id) ? pickExactTeam(t, impOrgMap.get(t.org_id), exTeamByUid, exTeamByKey) : null;
     if (ex) teamTaken.add(ex.id);
   }
   for (const t of data.teams) {
@@ -452,7 +503,7 @@ export async function executeMerge(preview, decisions, { isMaster = true, matchL
   }
 
   const exOrgByKey    = new Map(exOrgs.map(o    => [nkOrg(o),                       o]));
-  const exTeamByKey   = new Map(exTeams.map(t   => [`${t.org_id}|${nkTeam(t)}`,     t]));
+  const exTeamByKey   = indexTeamsByKey(exTeams);
   const exSeasonByKey = new Map(exSeasons.map(s => [`${s.team_id}|${nkSeason(s)}`,  s]));
   const exPlayerByKey = new Map(exPlayers.map(p => [`${p.team_id}|${nkPlayer(p)}`,  p]));
   const exOppByKey    = new Map(exOpps.map(o    => [nkOpp(o),                       o]));
@@ -500,6 +551,7 @@ export async function executeMerge(preview, decisions, { isMaster = true, matchL
     }
     const allTombRows  = await db.tombstones.toArray();
     const tombstoneSet  = new Set(allTombRows.map(t => `${t.type}::${t.key}`));
+    const teamTombByKey  = new Map(allTombRows.filter(t => t.type === 'team').map(t => [t.key, t]));
     const matchTombByKey = new Map(allTombRows.filter(t => t.type === 'match').map(t => [t.key, t]));
     const matchUidTombByKey = new Map(allTombRows.filter(t => t.type === 'match-uid').map(t => [t.key, t]));
 
@@ -553,7 +605,7 @@ export async function executeMerge(preview, decisions, { isMaster = true, matchL
     // ── 2. Teams ───────────────────────────────────────────────────────────
     const teamTaken = new Set();
     for (const t of data.teams) {
-      const ex = orgMap.has(t.org_id) ? pickExisting(t, exTeamByUid, exTeamByKey, `${orgMap.get(t.org_id)}|${nkTeam(t)}`) : null;
+      const ex = orgMap.has(t.org_id) ? pickExactTeam(t, orgMap.get(t.org_id), exTeamByUid, exTeamByKey) : null;
       if (ex) teamTaken.add(ex.id);
     }
     for (const t of data.teams) {
@@ -571,12 +623,12 @@ export async function executeMerge(preview, decisions, { isMaster = true, matchL
         continue;
       }
       const orgName = orgNameById.get(exOrgId);
-      if (tombstoneSet.has(`team::${tombstoneKeyForTeam(orgName, t)}`)) continue;
+      if (isTeamTombstoned(teamTombByKey, orgName, t)) continue;
       const { id: _, org_id: __, ...rest } = t;
       const newId = await db.teams.add({ ...rest, org_id: exOrgId });
       teamMap.set(t.id, newId);
       teamById.set(newId, { ...rest, id: newId, org_id: exOrgId });
-      exTeamByKey.set(`${exOrgId}|${nkTeam({ ...rest, id: newId })}`, { ...rest, id: newId, org_id: exOrgId });
+      addTeamToIndex(exTeamByKey, { ...rest, id: newId, org_id: exOrgId });
     }
 
     // ── 3. Seasons ─────────────────────────────────────────────────────────
