@@ -49,9 +49,9 @@ export function PrivacyPolicyContent() {
           Player photos you choose to add, and a record of when and by which account permission was confirmed for each photo. Photos are cropped on your device, which removes hidden location data, before they are saved.
         </p>
 
-        <p className="text-white font-semibold mt-2">Subscription and Billing Information</p>
+        <p className="text-white font-semibold mt-2">Purchase and Billing Information</p>
         <p>
-          If you purchase a paid plan, payments are processed by Stripe, Inc. We receive confirmation of your subscription status from Stripe but do not store your payment card number, bank account details, or full billing address. Stripe's handling of payment data is governed by{' '}
+          If you make a purchase, payments are processed by Stripe, Inc. We receive confirmation of your purchase from Stripe but do not store your payment card number, bank account details, or full billing address. Stripe's handling of payment data is governed by{' '}
           <span className="text-slate-300">Stripe's Privacy Policy</span>.
         </p>
 
@@ -77,7 +77,7 @@ export function PrivacyPolicyContent() {
         <ul className="list-disc list-inside space-y-1 ml-2">
           <li>Authenticate your account and maintain your session</li>
           <li>Store and sync your coaching data when you use cloud backup</li>
-          <li>Manage your subscription and grant access to paid features</li>
+          <li>Manage your purchases and grant access to paid features</li>
           <li>Respond to support requests you send to vantagevb@gmail.com</li>
           <li>Send transactional emails (account confirmation, password reset) via Supabase</li>
         </ul>
@@ -92,7 +92,7 @@ export function PrivacyPolicyContent() {
 
         <p className="text-white font-semibold mt-2">In the Cloud (Supabase)</p>
         <p>
-          Your account profile and subscription status are stored on Supabase servers located in the United States. Cloud backups are also stored on Supabase and are protected by row-level security — other users cannot read or write your data. Our administrators can access it only to provide support, fix problems, or when you request it.
+          Your account profile and purchases are stored on Supabase servers located in the United States. Cloud backups are also stored on Supabase and are protected by row-level security — other users cannot read or write your data. Our administrators can access it only to provide support, fix problems, or when you request it.
         </p>
       </Section>
 
@@ -122,7 +122,7 @@ export function PrivacyPolicyContent() {
             <span className="text-white font-semibold">Supabase</span> — account authentication and cloud storage. Data processed by Supabase is subject to Supabase's Privacy Policy and is stored in the United States.
           </li>
           <li>
-            <span className="text-white font-semibold">Stripe</span> — subscription payment processing. Payment card data is handled entirely by Stripe and is never transmitted to or stored by us.
+            <span className="text-white font-semibold">Stripe</span> — payment processing. Payment card data is handled entirely by Stripe and is never transmitted to or stored by us.
           </li>
         </ul>
         <p>We do not share your data with any other third parties except as required by law.</p>

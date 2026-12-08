@@ -142,3 +142,26 @@ export function HelpWhiteboardToolsPage() {
     />
   );
 }
+
+export function HelpSeasonPassesPage() {
+  return (
+    <GuidePage
+      title="How Season Passes Work"
+      intro="1 Season Pass covers 1 team for 9 months. This guide covers buying passes, choosing a team, and what happens when a pass ends."
+      steps={[
+        ['Buy your passes', 'Settings → Pricing. Buying several together costs less per team. The 9 months start the day you pay.'],
+        ['Choose the team', 'Vantage asks which team each pass is for. Pick one you already have, or "A new team" if you haven\'t added it yet. Nothing is used until you tap Yes.'],
+        ['See when it ends', 'The dashboard shows the end date of the team you\'re viewing, below Sync Now. The Teams page and Settings list them too. You\'ll see a reminder for the last 30 days.'],
+        ['When a pass ends', 'You can still open and view everything for that team. Adding or starting matches needs a new pass. A match already in progress can always be finished.'],
+        ['Add another team', 'Setting up teams, seasons and rosters is free. Buy another pass when that team is ready to add matches.'],
+      ]}
+      tips={[
+        ['Passes stay with their team', 'You can\'t move a pass to another team yourself. Picked the wrong one? Email vantagevb@gmail.com.'],
+        ['Buying early', 'A new pass starts right away and doesn\'t add on to the old one, so wait until the old one is about to end.'],
+        ['Deleting a team', 'Its pass is freed for another team, with the same end date.'],
+        ['No internet?', 'Keep taking stats. Vantage checks your pass when you\'re back online.'],
+        ['Already have a package?', 'It works until the end date it already has. After that, you\'ll use Season Passes.'],
+      ]}
+    />
+  );
+}

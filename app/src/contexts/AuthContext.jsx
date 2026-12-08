@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import Dexie from 'dexie';
 import { supabase } from '../utils/supabase';
 import { syncWithCloud } from '../stats/backup';
@@ -9,7 +9,8 @@ import { db } from '../db/schema';
 import { backfillLiberoSwapPositions } from '../db/liberoBackfill';
 import { getStorageItem, setStorageItem, STORAGE_KEYS } from '../utils/storage';
 import { raiseTrialCreatedFloor, applyServerReset } from '../utils/trialMatchCount';
-import { AUTO_SYNC_ENABLED } from '../constants';
+import { AUTO_SYNC_ENABLED, PASSES_ENABLED } from '../constants';
+import { cachePasses, knownOffline, loadPasses, queueRelease, readCachedPasses, withTimeout } from '../utils/passApi';
 
 // Wipe all user-specific localStorage settings so one account's data can't
 // bleed into the next account that opens the app on the same device.
@@ -50,6 +51,10 @@ const AUTH_CONTEXT_DEFAULT = {
   clearRecoveryMode: () => {},
   signOut: async () => {},
   refreshProfile: () => {},
+  passes: null,
+  refreshAccess: async () => null,
+  notePassAttached: () => {},
+  releasePasses: async () => {},
 };
 
 const AuthContext = createContext(AUTH_CONTEXT_DEFAULT);
@@ -143,6 +148,8 @@ export function AuthProvider({ children }) {
       return null;
     }
   });
+  // Season Passes, seeded from the last known list for the same reason. null = never loaded.
+  const [passes, setPasses] = useState(() => (PASSES_ENABLED ? readCachedPasses() : null));
   const [recoveryMode, setRecoveryMode] = useState(false);
   const reloading = useRef(false);
 
@@ -172,7 +179,15 @@ export function AuthProvider({ children }) {
     window.location.reload();
   }
 
+  async function fetchPasses(userId) {
+    if (!PASSES_ENABLED) return null;
+    const list = await loadPasses(userId);
+    if (list) setPasses(list); // no answer: keep what this device already knew
+    return list;
+  }
+
   async function fetchProfile(userId) {
+    fetchPasses(userId);
     const { data, error } = await supabase
       .from('profiles')
       .select('*')
@@ -218,7 +233,7 @@ export function AuthProvider({ children }) {
     try {
       // A coach who already has a plan can't move up to a bigger one here.
       const { data: prof } = await supabase.from('profiles').select('plan, plan_expires_at').eq('id', session.user.id).single();
-      if (isBiggerPlan(resolvePlanFromProfile(prof).plan, planKey)) { router.navigate('/upgrade'); return; }
+      if (!PASSES_ENABLED && isBiggerPlan(resolvePlanFromProfile(prof).plan, planKey)) { router.navigate('/upgrade'); return; }
       await startPlanCheckout(session, planKey);
     } catch {
       // Surface the failure instead of dropping it silently — the visitor picked
@@ -342,10 +357,51 @@ export function AuthProvider({ children }) {
     if (session) fetchProfile(session.user.id);
   }
 
+  // Ask the server for this coach's plan and passes right now.
+  // Returns { profile, passes }, or null when it couldn't be reached.
+  const userId = session?.user?.id;
+  const refreshAccess = useCallback(async () => {
+    if (!userId || knownOffline()) return null;
+    try {
+      const [prof, list] = await Promise.all([
+        withTimeout(supabase.from('profiles').select('*').eq('id', userId).single()),
+        loadPasses(userId),
+      ]);
+      if (prof.error || !prof.data || !list) return null;
+      setProfile(prof.data);
+      setStorageItem(STORAGE_KEYS.PROFILE_CACHE, JSON.stringify(prof.data));
+      setPasses(list);
+      return { profile: prof.data, passes: list };
+    } catch {
+      return null;
+    }
+  }, [userId]);
+
+  // Show a just-attached pass right away.
+  const notePassAttached = useCallback((passId, teamUid, teamKey) => {
+    setPasses((prev) => {
+      const next = (prev ?? []).map((p) => (p.id === passId ? { ...p, team_uid: teamUid, team_key: teamKey } : p));
+      cachePasses(next);
+      return next;
+    });
+  }, []);
+
+  // The coach deleted these passes' team: free them, now or when back online.
+  const releasePasses = useCallback(async (ids) => {
+    if (!PASSES_ENABLED || !ids.length) return;
+    queueRelease(ids);
+    setPasses((prev) => prev?.map((p) => (ids.includes(p.id) ? { ...p, team_uid: null, team_key: null } : p)) ?? prev);
+    if (userId) await loadPasses(userId);
+  }, [userId]);
+
   return (
     <AuthContext.Provider value={{
       session,
       profile,
+      passes,
+      refreshAccess,
+      notePassAttached,
+      releasePasses,
       loading: session === undefined,
       recoveryMode,
       clearRecoveryMode: () => setRecoveryMode(false),

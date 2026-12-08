@@ -6,6 +6,8 @@ import { useStorageEstimate } from '../hooks/useStorageEstimate';
 import { db } from '../db/schema';
 import { usePlan, PLAN_LABELS, TRIAL_MATCH_LIMIT } from '../hooks/usePlan';
 import { countActiveSeasonTeams } from '../utils/teams';
+import { PASSES_ENABLED } from '../constants';
+import { PassList } from '../components/passes/PassInfo';
 import { useLiveQuery } from 'dexie-react-hooks';
 
 import { HelpModal } from '../components/settings/HelpModal';
@@ -31,7 +33,7 @@ const SETTINGS_TABS = [
 ];
 
 export function SettingsPage() {
-  const { plan, isActive, isMaster, teamsAllowed } = usePlan();
+  const { plan, isActive, hasPackage, isMaster, teamsAllowed } = usePlan();
 
   // Dashboard nudges (e.g. the duplicate-records banner) can deep-link here
   // via navigate('/settings', { state: { tab, openDedupe } }) instead of
@@ -161,14 +163,16 @@ export function SettingsPage() {
             : plan === 'trial' ? 'text-slate-300'
             : 'text-primary'
           }`}>
-            {isMaster ? 'Master' : isActive ? PLAN_LABELS[plan] : 'Expired'}
+            {isMaster ? 'Master' : hasPackage ? PLAN_LABELS[plan] : isActive ? 'Season Pass' : PASSES_ENABLED ? 'No Season Pass' : 'Expired'}
           </span>
         </div>
 
         <AccountIdentity className="justify-center" />
 
-        {/* Credit usage */}
-        {(() => {
+        {PASSES_ENABLED && <PassList />}
+
+        {/* Credit usage — packages, trial and master; passes have their own list above */}
+        {(hasPackage || !PASSES_ENABLED) && (() => {
           const teamsUsed = activeSeasonTeamCount ?? 0;
           const teamsAllowedDisplay = isMaster ? 'Unlimited' : teamsAllowed === 99 ? '5+' : String(teamsAllowed);
           const teamsRemaining = isMaster ? 'Unlimited' : teamsAllowed === 99 ? 'Unlimited' : String(Math.max(0, teamsAllowed - teamsUsed));

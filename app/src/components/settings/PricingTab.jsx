@@ -7,12 +7,15 @@ import { startPlanCheckout } from '../../utils/checkout';
 import { nextPlanExpiry } from '../../utils/seasonPass';
 import { supabase } from '../../utils/supabase';
 import { useUiStore } from '../../store/uiStore';
+import { PASSES_ENABLED } from '../../constants';
+import { packageEndLabel } from '../../utils/planEndLine';
+import { PassShop } from '../passes/PassShop';
 
 export function PricingTab() {
   const navigate = useNavigate();
   const showToast = useUiStore((s) => s.showToast);
   const { session, profile, refreshProfile } = useAuth();
-  const { plan, isActive, isMaster, expiresAt, daysUntilExpiry, teamsAllowed, tier } = usePlan();
+  const { plan, isActive, hasPackage, isMaster, expiresAt, daysUntilExpiry, teamsAllowed, tier } = usePlan();
   // End date a purchase today would get (season passes: Fall → Jan 31, Spring → Jul 31).
   const coversThrough = new Date(nextPlanExpiry(profile?.plan_expires_at, new Date(), tier === 2).getTime() - 1)
     .toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Chicago' });
@@ -85,6 +88,7 @@ export function PricingTab() {
 
   return (
     <div className="p-4 flex flex-col gap-3">
+      {PASSES_ENABLED ? <PassShop /> : (<>
       <p className="text-sm text-slate-400 leading-relaxed text-center">
         Every account starts with a free 5-match trial with full platform access — 1 team, up to 5 matches, no import features. Plans below are one-time, per-season purchases — Vantage does not offer subscriptions.
       </p>
@@ -92,14 +96,14 @@ export function PricingTab() {
         Fall pass (bought Jun–Nov) runs through Jan 31 · Spring pass (bought Dec–May) runs through Jul 31.
         {!isMaster && <> A purchase today covers through <span className="text-slate-300 font-semibold">{coversThrough}</span>.</>}
       </p>
-      {isMaster ? null : isActive ? (
+      {isMaster ? null : hasPackage ? (
         <div className="space-y-2">
           <div className="flex items-center gap-3">
             <span className="text-emerald-400 text-lg font-black">✓</span>
             <div>
               <div className="text-sm font-bold text-white">
                 Current plan: {teamsAllowed === 99 ? 'Unlimited Teams' : `${teamsAllowed} Team${teamsAllowed > 1 ? 's' : ''}`} / season
-                {expiresAt && `, expires on ${expiresAt.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`}
+                {expiresAt && `, expires on ${packageEndLabel(expiresAt)}`}
               </div>
               <div className="text-xs text-slate-400">
                 All features included · 50 matches/season
@@ -125,7 +129,7 @@ export function PricingTab() {
         </div>
       ) : (
         <>
-          {!!profile?.plan_expires_at && (
+          {!isActive && !!profile?.plan_expires_at && (
             <div className="flex items-center justify-between gap-3 bg-amber-900/30 border border-amber-600/40 rounded-xl px-3 py-2.5 mt-3">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="text-amber-400 shrink-0">⚠</span>
@@ -221,9 +225,10 @@ export function PricingTab() {
           onClick={() => navigate('/upgrade')}
           className="mt-3 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary/90 active:scale-95 text-white font-black text-sm transition-all duration-150"
         >
-          {isActive ? 'Change Plan' : 'Subscribe'}
+          {hasPackage ? 'Change Plan' : 'Subscribe'}
         </button>
       )}
+      </>)}
 
       {profile?.stripe_customer_id && (
         <button

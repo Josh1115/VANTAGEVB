@@ -13,6 +13,9 @@ import { autoSaveBackup } from '../../stats/backup';
 import { useInstallPrompt } from '../../hooks/useInstallPrompt';
 import { usePlan } from '../../hooks/usePlan';
 import { useAuth } from '../../contexts/AuthContext';
+import { PASSES_ENABLED } from '../../constants';
+import { PassAttachHost } from '../passes/PassAttachModal';
+import { PassExpiryBanner } from '../passes/PassInfo';
 
 const IOS_BANNER_KEY     = 'vbstat_ios_install_dismissed';
 const ANDROID_BANNER_KEY = 'vbstat_android_install_dismissed';
@@ -182,7 +185,7 @@ function UpgradeNudgeModal() {
       footer={
         <>
           <Button variant="secondary" onClick={close}>Not now</Button>
-          <Button variant="primary" onClick={() => { close(); navigate('/upgrade'); }}>Upgrade now</Button>
+          <Button variant="primary" onClick={() => { close(); navigate('/upgrade'); }}>{PASSES_ENABLED ? 'Get a Season Pass' : 'Upgrade now'}</Button>
         </>
       }
     >
@@ -199,8 +202,8 @@ function UpgradeNudgeModal() {
       )}
       <p className="text-sm text-slate-300 mt-3">
         {atLimit
-          ? 'Upgrade to keep recording matches. Everything above stays — your stats, player profiles and charts carry right into your season plan.'
-          : 'Upgrade now to keep going without interruption. Everything you\'ve built carries right into your season plan.'}
+          ? `${PASSES_ENABLED ? 'Get a Season Pass' : 'Upgrade'} to keep recording matches. Everything above stays: your stats, player profiles and charts carry right over.`
+          : `${PASSES_ENABLED ? 'Get a Season Pass' : 'Upgrade'} now to keep going without interruption. Everything you've built carries right over.`}
       </p>
     </Modal>
   );
@@ -258,6 +261,7 @@ export function Layout() {
       <UpdatePrompt />
       <TipsPopup hideNav={hideNav} />
       {!hideNav && <ExpiryBanner />}
+      {PASSES_ENABLED && !hideNav && <PassExpiryBanner />}
       <main className={hideNav ? '' : 'pb-20'}>
         <div className={hideNav ? '' : 'max-w-2xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto'}>
           <ErrorBoundary key={pathname}>
@@ -301,6 +305,7 @@ export function Layout() {
       )}
 
       <UpgradeNudgeModal />
+      {PASSES_ENABLED && !hideNav && <PassAttachHost />}
       <WhatsNewModal hideNav={hideNav} />
     </div>
   );

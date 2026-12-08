@@ -5,7 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { useOrganizations, useTeams } from '../hooks/useTeamData';
 import { useUiStore, selectShowToast } from '../store/uiStore';
-import { JERSEY_COLORS } from '../constants';
+import { JERSEY_COLORS, PASSES_ENABLED } from '../constants';
 import { STORAGE_KEYS, getIntStorage, setStorageItem } from '../utils/storage';
 import { countActiveSeasonTeams } from '../utils/teams';
 import { addTombstone, tombstoneKeyForOrg, tombstoneKeyForTeam } from '../stats/merge';
@@ -14,6 +14,10 @@ import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { usePlan } from '../hooks/usePlan';
+import { useAuth } from '../contexts/AuthContext';
+import { passIdsForTeams } from '../hooks/usePasses';
+import { waitingPasses } from '../utils/seasonPasses';
+import { TeamPassLine } from '../components/passes/PassInfo';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Badge } from '../components/ui/Badge';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -22,6 +26,10 @@ import { LogoPickerModal } from '../components/team/LogoPickerModal';
 import { SeasonFormModal } from '../components/team/SeasonFormModal';
 import { Spinner } from '../components/ui/Spinner';
 
+
+const TEAM_LIMIT_MESSAGE = PASSES_ENABLED
+  ? 'Team limit reached — end a previous season or get a Season Pass'
+  : 'Team limit reached — end a previous season or contact us';
 
 const ORG_COLORS = [
   { id: 'red',    label: 'Red',    bg: '#dc2626', border: '#ef4444' },
@@ -384,7 +392,7 @@ function TeamFormModal({ onClose, orgId, team, orgType }) {
   const [nameError, setNameError] = useState('');
   const [saving,    setSaving]    = useState(false);
   const showToast = useUiStore(selectShowToast);
-  const { teamsAllowed, isMaster } = usePlan();
+  const { teamLimit, isMaster } = usePlan();
 
   const save = async () => {
     if (!name.trim()) { setNameError('Name is required.'); return; }
@@ -395,8 +403,8 @@ function TeamFormModal({ onClose, orgId, team, orgType }) {
       // Limit is per season: only teams with a non-ended season count.
       if (!team && !isMaster) {
         const currentCount = await countActiveSeasonTeams();
-        if (currentCount >= teamsAllowed) {
-          showToast('Team limit reached — end a previous season or upgrade your plan', 'error');
+        if (currentCount >= teamLimit) {
+          showToast(TEAM_LIMIT_MESSAGE, 'error');
           setSaving(false);
           return;
         }
@@ -566,17 +574,19 @@ function TeamFormModal({ onClose, orgId, team, orgType }) {
 export function TeamsPage() {
   const navigate = useNavigate();
   const orgs = useOrganizations();
-  const { teamsAllowed, isMaster } = usePlan();
+  const { teamLimit, isMaster } = usePlan();
   const [orgModal,    setOrgModal]    = useState(null); // null | { org? }
   const [teamModal,   setTeamModal]   = useState(null); // null | { orgId, team? }
   const [deleteOrg,   setDeleteOrg]   = useState(null); // org object to delete
   const [deleteTeam,          setDeleteTeam]          = useState(null); // team object to delete
   const [pendingSeasonTeamId, setPendingSeasonTeamId] = useState(null); // new team id awaiting first season
   const showToast = useUiStore(selectShowToast);
+  const { passes, releasePasses } = useAuth();
+  const openPassAttach = useUiStore((s) => s.openPassAttach);
 
   // Team limit is per season — only teams with a non-ended season count
   const activeTeamCount = useLiveQuery(countActiveSeasonTeams, []);
-  const atTeamLimit = !isMaster && (activeTeamCount ?? 0) >= (Number.isFinite(teamsAllowed) ? teamsAllowed : 0);
+  const atTeamLimit = !isMaster && (activeTeamCount ?? 0) >= teamLimit;
 
   // Deleting the default team/season would leave every page auto-selecting a ghost.
   // Fall back to the next-most-recent team (highest id) and, within it, the
@@ -619,6 +629,7 @@ export function TeamsPage() {
       const setIds      = sets.map(s => s.id);
       const accoTypes   = teamIds.length ? await db.accolade_types.where('team_id').anyOf(teamIds).toArray() : [];
       const accoTypeIds = accoTypes.map(a => a.id);
+      const passIds     = await passIdsForTeams(passes, teamIds);
 
       await db.transaction('rw', db.tables, async () => {
         if (setIds.length) {
@@ -657,6 +668,7 @@ export function TeamsPage() {
         await addTombstone('organization', tombstoneKeyForOrg(deleteOrg.name));
       });
       await applyDefaultFallback(teamIds, seasonIds);
+      releasePasses(passIds);
       setDeleteOrg(null);
     } catch (err) {
       setDeleteOrg(null);
@@ -674,6 +686,7 @@ export function TeamsPage() {
       const setIds      = sets.map(s => s.id);
       const accoTypes   = await db.accolade_types.where('team_id').equals(deleteTeam.id).toArray();
       const accoTypeIds = accoTypes.map(a => a.id);
+      const passIds     = await passIdsForTeams(passes, [deleteTeam.id]);
       const org         = await db.organizations.get(deleteTeam.org_id);
 
       await db.transaction('rw', db.tables, async () => {
@@ -710,6 +723,7 @@ export function TeamsPage() {
         if (org) await addTombstone('team', tombstoneKeyForTeam(org.name, deleteTeam));
       });
       await applyDefaultFallback([deleteTeam.id], seasonIds);
+      releasePasses(passIds);
       setDeleteTeam(null);
     } catch (err) {
       setDeleteTeam(null);
@@ -788,7 +802,11 @@ export function TeamsPage() {
         <SeasonFormModal
           teamId={pendingSeasonTeamId}
           required
-          onClose={() => setPendingSeasonTeamId(null)}
+          onClose={() => {
+            // A pass is waiting for a team: offer it to the one just made.
+            if (PASSES_ENABLED && waitingPasses(passes).length) openPassAttach(pendingSeasonTeamId, true);
+            setPendingSeasonTeamId(null);
+          }}
         />
       )}
 
@@ -860,7 +878,7 @@ function TeamRow({ team, isActive, onSelectTeam, onEditTeam, onDeleteTeam }) {
         className="flex-1 px-5 py-4 flex items-center justify-between"
       >
         <div className="font-semibold text-base flex items-center gap-2">
-          {team.name}
+          <span className="text-left">{team.name}{PASSES_ENABLED && <TeamPassLine team={team} />}</span>
           {isActive && <Badge color="green">ACTIVE</Badge>}
         </div>
         <div className="flex items-center gap-2.5">
@@ -944,7 +962,7 @@ function OrgSection({ org, onEditOrg, onDeleteOrg, onAddTeam, onEditTeam, onDele
             <IconTrash />
           </button>
         </div>
-        <Button size="sm" onClick={onAddTeam ?? undefined} disabled={!onAddTeam} title={!onAddTeam ? 'Team limit reached — end a previous season or upgrade your plan' : undefined}>+ Team</Button>
+        <Button size="sm" onClick={onAddTeam ?? undefined} disabled={!onAddTeam} title={!onAddTeam ? TEAM_LIMIT_MESSAGE : undefined}>+ Team</Button>
       </div>
 
       {(teams ?? []).length === 0 ? (
@@ -956,7 +974,7 @@ function OrgSection({ org, onEditOrg, onDeleteOrg, onAddTeam, onEditTeam, onDele
             action={
               onAddTeam
                 ? <Button onClick={onAddTeam}>+ Add Team</Button>
-                : <p className="text-xs text-slate-500">End a previous season or upgrade your plan to add more teams</p>
+                : <p className="text-xs text-slate-500">{TEAM_LIMIT_MESSAGE}</p>
             }
           />
         </div>

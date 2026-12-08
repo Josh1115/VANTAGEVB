@@ -6,6 +6,7 @@ import { TurnstileWidget, CAPTCHA_REQUIRED } from './TurnstileWidget';
 import { PENDING_PLAN_KEY } from '../../utils/checkout';
 import { TRIAL_MATCH_LIMIT } from '../../constants';
 import { PasswordInput } from './PasswordInput';
+import { PASSES_ENABLED } from '../../constants';
 
 const PROGRAM_COUNT_CACHE_KEY = 'vantage_program_count_il';
 const PROGRAM_COUNT_CACHE_MS = 24 * 60 * 60 * 1000;
@@ -30,6 +31,18 @@ function friendlyAuthError(msg) {
   if (/network/i.test(msg) || /fetch/i.test(msg)) return 'Network error. Check your connection and try again.';
   return 'Something went wrong. Please try again.';
 }
+
+// With Season Passes on, these answers replace the package ones (keyed by the old question).
+const PASS_FAQ = {
+  'Can a JV coach and Varsity coach share one account?': [{ q: 'Can a JV coach and Varsity coach share one account?', a: 'Yes — with 2 Season Passes ($139.99 together), one for each team. Each coach records their own team, then taps "Sync Now" with internet on to combine the data.' }],
+  'Does it work for middle school teams?': [{ q: 'Does it work for middle school teams?', a: 'Yes — pick Middle School when you add your school. Teams use 8th Grade, 7th Grade, 6th Grade, A Team or B Team levels, players use 6th–8th grades, and 8th graders move up to high school at season end. One login can hold your high school and middle school teams, with a pass for each team.' }],
+  'How long does a plan last?': [{ q: 'How long does a Season Pass last?', a: '9 months from the day you buy it. Each team shows its own end date.' }],
+  'Does my plan renew automatically?': [{ q: 'Does it renew automatically?', a: 'No — you are never charged automatically. When a pass ends, you choose whether to buy another.' }],
+  'Can I add more teams later?': [
+    { q: 'Can I add more teams later?', a: 'Yes — buy another pass anytime for $79.99. Passes cost less when you buy several together.' },
+    { q: 'Can I move a pass to another team?', a: 'No — a pass stays with the team you choose. If you picked the wrong one, email us at vantagevb@gmail.com.' },
+  ],
+};
 
 export function LoginPage({ onSignup }) {
   const [phase,      setPhase]      = useState(0);
@@ -241,7 +254,7 @@ export function LoginPage({ onSignup }) {
                 onClick={() => scrollToSection('pricing-section')}
                 className="-my-2 py-2 text-center text-base font-semibold text-slate-300 hover:text-white transition-colors"
               >
-                Plans from <span className="font-black text-white">$79.99/season</span> <span aria-hidden="true">↓</span>
+                {PASSES_ENABLED ? <>Season Passes from <span className="font-black text-white">$79.99</span></> : <>Plans from <span className="font-black text-white">$79.99/season</span></>} <span aria-hidden="true">↓</span>
               </button>
               <button
                 onClick={() => setShowForm(true)}
@@ -268,7 +281,8 @@ export function LoginPage({ onSignup }) {
 
               {/* ── Pricing ── */}
               <div id="pricing-section" className="w-full rounded-2xl border border-slate-700 overflow-hidden">
-                <p className="px-4 py-3 bg-slate-800/60 text-center text-sm font-bold text-white tracking-wide">PRICING PLANS</p>
+                <p className="px-4 py-3 bg-slate-800/60 text-center text-sm font-bold text-white tracking-wide">{PASSES_ENABLED ? 'SEASON PASSES' : 'PRICING PLANS'}</p>
+                {PASSES_ENABLED && <p className="px-4 pt-3 bg-slate-900/60 text-center text-sm text-slate-300">1 pass = 1 team for 9 months. One-time payment, never renews by itself.</p>}
                 <div className="px-4 pb-4 pt-3 bg-slate-900/60 space-y-2">
                   {/* Trial */}
                   <div className="rounded-xl border border-slate-700 px-3 py-2.5 flex items-center justify-between">
@@ -284,7 +298,9 @@ export function LoginPage({ onSignup }) {
                     { key: '3_teams',     label: '3 Teams',  price: '$189.99', desc: '3 teams · 50 matches/season each' },
                     { key: '4_teams',     label: '4 Teams',  price: '$229.99', desc: '4 teams · 50 matches/season each' },
                     { key: '5plus_teams', label: '5 Teams',  price: '$259.99', desc: '5 teams · 50 matches/season each' },
-                  ].map(({ key, label, price, desc }) => (
+                  ].map((p, i) => (PASSES_ENABLED
+                    ? { ...p, label: `${i + 1} Pass${i ? 'es' : ''}`, desc: `${i ? `${i + 1} teams, one pass each` : '1 team'} · 9 months` }
+                    : p)).map(({ key, label, price, desc }) => (
                     <button
                       key={key}
                       type="button"
@@ -301,12 +317,17 @@ export function LoginPage({ onSignup }) {
                       <div className="flex items-center gap-2 shrink-0 ml-3">
                         <div className="text-right">
                           <p className="text-sm font-black" style={{ color: '#e8530b' }}>{price}</p>
-                          <p className="text-[10px] text-slate-500">/season</p>
+                          {!PASSES_ENABLED && <p className="text-[10px] text-slate-500">/season</p>}
                         </div>
                         <span className="text-slate-500">›</span>
                       </div>
                     </button>
                   ))}
+                  {PASSES_ENABLED && (
+                    <p className="text-sm text-slate-400 text-center pt-1">
+                      Need more than 5? <a href="mailto:vantagevb@gmail.com?subject=More%20than%205%20Season%20Passes" className="text-primary font-semibold">Contact us</a>
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -757,7 +778,7 @@ export function LoginPage({ onSignup }) {
                     { q: 'Can I add more teams later?', a: 'Yes — email us at vantagevb@gmail.com and we\'ll help you add more teams.' },
                     { q: 'What devices does it work on?', a: 'iPads and other tablets, computers, and phones. It runs in your web browser, and you can add it to your home screen like an app. We recommend a tablet for tracking live matches.' },
                     { q: 'Can I export my stats to MaxPreps or a spreadsheet?', a: 'Yes — download a MaxPreps-ready file and upload it to MaxPreps, plus PDF and CSV export after every match.' },
-                  ].map(({ q, a }) => (
+                  ].flatMap((item) => (PASSES_ENABLED ? PASS_FAQ[item.q] ?? [item] : [item])).map(({ q, a }) => (
                     <div key={q} className="rounded-xl border border-slate-700 bg-slate-800/40 px-4 py-3">
                       <p className="text-sm font-bold text-white">{q}</p>
                       <p className="text-sm text-slate-400 mt-1">{a}</p>

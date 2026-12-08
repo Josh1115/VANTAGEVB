@@ -8,14 +8,14 @@ import { db } from '../db/schema';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/ui/Button';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
-import { MATCHES_LOCKED_MESSAGE } from '../utils/planLimits';
 import { useMatchStore } from '../store/matchStore';
-import { MATCH_STATUS, SET_STATUS, FORMAT, SIDE } from '../constants';
+import { MATCH_STATUS, SET_STATUS, FORMAT, SIDE, PASSES_ENABLED } from '../constants';
 import { serveOrderToZone, rotationFromStartZone } from '../components/court/CourtZonePicker';
 import { matchDateISO, todayLocalDateStr, todayMatchDateISO, matchDay } from '../utils/matchDate';
 import { LineupForm } from '../components/match/LineupForm';
 import { usePlan } from '../hooks/usePlan';
-import { supabase, consumeMatchSlotStrict } from '../utils/supabase';
+import { useMatchAccess } from '../hooks/usePasses';
+import { requestMatchSlot, consumeMatchSlotStrict } from '../utils/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { autoSaveBackup } from '../stats/backup';
 import { clearMatchTombstone } from '../stats/merge';
@@ -37,7 +37,7 @@ export function MatchSetupPage() {
   // not block starting it (the button gate / warning banners below).
   const startingScheduled = scheduledMatchId != null;
 
-  const { isMaster, plan, matchLimit, teamsAllowed, matchesLocked } = usePlan();
+  const { isMaster, teamsAllowed } = usePlan();
   const { session } = useAuth();
   const [endedSeasonAction, setEndedSeasonAction] = useState(null); // the save waiting on "add anyway"
 
@@ -90,6 +90,8 @@ export function MatchSetupPage() {
   }, []);
 
   const selectedSeason = (seasons ?? []).find((s) => s.id === Number(seasonId));
+  const access = useMatchAccess(selectedSeason?.team_id);
+  const { plan, matchLimit } = access;
 
   const seasonMatchCount = useLiveQuery(async () => {
     if (!selectedSeason?.id) return undefined;
@@ -130,7 +132,9 @@ export function MatchSetupPage() {
 
   // A match already being played can always be finished, on any plan and in any season.
   const continuingMatch = scheduledMatch?.status === MATCH_STATUS.IN_PROGRESS;
-  const blockedByPlan = matchesLocked && !continuingMatch;
+  const blockedByPlan = access.locked && !continuingMatch;
+  // With passes on, the button stays live: tapping it re-checks with the server first.
+  const startDisabled = blockedByPlan && !PASSES_ENABLED;
   const seasonHasEnded = selectedSeason?.status === 'ended' && !continuingMatch;
 
   const allOpponents = useLiveQuery(() => db.opponents.toArray(), []);
@@ -212,7 +216,7 @@ export function MatchSetupPage() {
 
   const handleManualSave = async (endedConfirmed = false) => {
     setError('');
-    if (blockedByPlan) { setError(MATCHES_LOCKED_MESSAGE); return; }
+    if (startDisabled) { setError(access.message); return; }
     if (!seasonId) { setError('Select a season.'); return; }
     if (!opponent.trim()) { setError('Enter opponent name.'); return; }
     const parsedSets = manualSets.map((s) => ({
@@ -225,11 +229,14 @@ export function MatchSetupPage() {
     }
     if (seasonHasEnded && !endedConfirmed) { setEndedSeasonAction(() => () => handleManualSave(true)); return; }
     setSaving(true);
+    const gate = await access.check();
+    if (!gate.ok) { setError(gate.message); setSaving(false); return; }
+    const { plan, matchLimit, passId } = gate;
     let trialServerConfirmed = false;
     try {
       if (!isMaster) {
         try {
-          const { data, error } = await supabase.rpc('consume_match_slot');
+          const { data, error } = await requestMatchSlot(passId);
           if (!error && data?.allowed === false) {
             setError(
               data.reason === 'inactive'
@@ -239,7 +246,7 @@ export function MatchSetupPage() {
             setSaving(false);
             return;
           }
-          if (!error && data?.allowed !== false && plan === 'trial') {
+          if (!error && data?.used != null && plan === 'trial') {
             trialServerConfirmed = true;
             raiseTrialCreatedFloor(data.used);
             if (data.used === 4 || data.used >= data.limit) showUpgradeNudge(data.used, data.limit);
@@ -327,7 +334,7 @@ export function MatchSetupPage() {
 
   const handleStart = async (endedConfirmed = false) => {
     setError('');
-    if (blockedByPlan) { setError(MATCHES_LOCKED_MESSAGE); return; }
+    if (startDisabled) { setError(access.message); return; }
     if (!seasonId) { setError('Select a season.'); return; }
     if (!opponent.trim()) { setError('Enter opponent name.'); return; }
     if (lineup.some((id) => !id)) { setError('Assign a player to every position.'); return; }
@@ -335,6 +342,8 @@ export function MatchSetupPage() {
     if (seasonHasEnded && !endedConfirmed) { setEndedSeasonAction(() => () => handleStart(true)); return; }
 
     setSaving(true);
+    const gate = continuingMatch ? { ok: true, plan, matchLimit, passId: null } : await access.check();
+    if (!gate.ok) { setError(gate.message); setSaving(false); return; }
     try {
       resetMatch();
       useMatchStore.setState({ serveSide: servingSide, teamJerseyColor, liberoJerseyColor });
@@ -397,11 +406,11 @@ export function MatchSetupPage() {
       let effectiveMatchId;
       let trialServerConfirmed = false;
       if (!isMaster && !linkedMatchId) {
-        if (plan === 'trial') {
+        if (gate.plan === 'trial') {
           try {
             const slot = await consumeMatchSlotStrict();
             trialServerConfirmed = true;
-            if (slot) {
+            if (slot?.used != null) {
               raiseTrialCreatedFloor(slot.used);
               if (slot.used === 4 || slot.used >= slot.limit) showUpgradeNudge(slot.used, slot.limit);
               else showToast(`Trial match ${slot.used} of ${slot.limit} used`, 'info');
@@ -414,7 +423,7 @@ export function MatchSetupPage() {
           }
         } else {
           try {
-            const { data, error } = await supabase.rpc('consume_match_slot');
+            const { data, error } = await requestMatchSlot(gate.passId);
             if (!error && data?.allowed === false) {
               const e = new Error(
                 data.reason === 'inactive'
@@ -438,18 +447,18 @@ export function MatchSetupPage() {
         });
         effectiveMatchId = linkedMatchId;
       } else {
-        const trialFloor = plan === 'trial' ? readTrialCreated() : 0;
+        const trialFloor = gate.plan === 'trial' ? readTrialCreated() : 0;
         effectiveMatchId = await db.transaction('rw', [db.matches, db.seasons], async () => {
           const [liveCount, season, totalCount] = await Promise.all([
             db.matches.where('season_id').equals(Number(seasonId)).count(),
             db.seasons.get(Number(seasonId)),
-            plan === 'trial' ? db.matches.count() : Promise.resolve(0),
+            gate.plan === 'trial' ? db.matches.count() : Promise.resolve(0),
           ]);
           const perSeasonPeak = Math.max(liveCount, season?.peak_match_count ?? 0);
-          const effective = plan === 'trial'
+          const effective = gate.plan === 'trial'
             ? Math.max(totalCount, trialFloor)
             : perSeasonPeak;
-          if (!isMaster && effective >= matchLimit) {
+          if (!isMaster && effective >= gate.matchLimit) {
             const e = new Error('Match limit reached.');
             e.code = 'MATCH_LIMIT';
             throw e;
@@ -466,7 +475,7 @@ export function MatchSetupPage() {
         });
         // Offline trial create the server didn't count — bump the local tally so
         // a later delete can't win the slot back.
-        if (plan === 'trial' && !trialServerConfirmed) noteTrialMatchCreated();
+        if (gate.plan === 'trial' && !trialServerConfirmed) noteTrialMatchCreated();
       }
 
       // Remove any orphaned in-progress sets from a previous back-and-restart cycle
@@ -532,8 +541,8 @@ export function MatchSetupPage() {
         {blockedByPlan && (
           <div className="rounded-xl border border-red-700/50 bg-red-900/20 px-4 py-3">
             <p className="text-sm text-red-300">
-              {MATCHES_LOCKED_MESSAGE}{' '}
-              <a href="/upgrade" className="underline font-semibold">See plans.</a>
+              {access.message}{' '}
+              <a href="/upgrade" className="underline font-semibold">{PASSES_ENABLED ? 'See Season Passes.' : 'See plans.'}</a>
             </p>
           </div>
         )}
@@ -551,7 +560,7 @@ export function MatchSetupPage() {
               {plan === 'trial' ? (
                 <>
                   Your trial has reached the <span className="font-black">{matchLimit}-match</span> limit.{' '}
-                  <a href="/upgrade" className="underline font-semibold">Upgrade to continue.</a>
+                  <a href="/upgrade" className="underline font-semibold">{PASSES_ENABLED ? 'Get a Season Pass to continue.' : 'Upgrade to continue.'}</a>
                 </>
               ) : (
                 <>This season has reached its <span className="font-black">{matchLimit}-match</span> limit.</>
@@ -1071,11 +1080,11 @@ export function MatchSetupPage() {
 
         {/* Primary action */}
         {manualEntry ? (
-          <Button size="lg" className="w-full" disabled={saving || blockedByPlan || (!isMaster && seasonMatchCount >= matchLimit)} onClick={() => handleManualSave()}>
+          <Button size="lg" className="w-full" disabled={saving || startDisabled || (!isMaster && seasonMatchCount >= matchLimit)} onClick={() => handleManualSave()}>
             {saving ? 'Saving…' : 'Save Match'}
           </Button>
         ) : (
-          <Button size="lg" className="w-full" disabled={saving || blockedByPlan || (!isMaster && !startingScheduled && seasonMatchCount >= matchLimit)} onClick={() => handleStart()}>
+          <Button size="lg" className="w-full" disabled={saving || startDisabled || (!isMaster && !startingScheduled && seasonMatchCount >= matchLimit)} onClick={() => handleStart()}>
             {saving ? 'Creating…' : 'Start Match'}
           </Button>
         )}

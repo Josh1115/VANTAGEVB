@@ -5,6 +5,7 @@ import { usePlan } from '../../hooks/usePlan';
 import { useUiStore } from '../../store/uiStore';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
+import { PASSES_ENABLED } from '../../constants';
 import { supabase } from '../../utils/supabase';
 import { STORAGE_KEYS, setStorageItem, getIntStorage } from '../../utils/storage';
 import { resetTrialCreated } from '../../utils/trialMatchCount';
@@ -25,8 +26,8 @@ import { shouldShowSyncSteps, SYNC_DONE_TOAST } from '../../utils/syncSteps';
 export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
   const navigate = useNavigate();
   const showToast = useUiStore((s) => s.showToast);
-  const { session } = useAuth();
-  const { isActive, isMaster, teamsAllowed, matchLimit } = usePlan();
+  const { session, passes, releasePasses } = useAuth();
+  const { isActive, isMaster, teamsAllowed, teamLimit, matchLimit } = usePlan();
   const fileInputRef = useRef(null);
 
   // MaxPreps Team ID per team (Varsity and JV have different IDs); saved on the
@@ -185,7 +186,7 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
 
     setImporting(true);
     try {
-      await importBackup(pendingFile, { teamsAllowed, matchLimit });
+      await importBackup(pendingFile, { teamsAllowed: teamLimit, matchLimit });
       showToast('Backup imported successfully', 'success');
       window.location.reload();
     } catch (e) {
@@ -202,6 +203,8 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
       });
       setStorageItem(STORAGE_KEYS.DEFAULT_TEAM_ID, null);
       setStorageItem(STORAGE_KEYS.DEFAULT_SEASON_ID, null);
+      // Every team is gone, so every Season Pass is free for a new one.
+      await releasePasses((passes ?? []).filter((p) => p.team_uid).map((p) => p.id));
       // The server-side trial counter is reset to 0 below — keep the local
       // "matches ever created" tally in step with it.
       resetTrialCreated();
@@ -280,7 +283,7 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
       {!isActive ? (
         <div className="rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-3 space-y-1">
           <p className="text-sm font-semibold text-slate-300">Import Backup (JSON)</p>
-          <p className="text-xs text-slate-500">Restoring a backup requires an active plan. <button onClick={() => navigate('/upgrade')} className="text-primary hover:text-orange-300 transition-colors font-semibold">Subscribe →</button></p>
+          <p className="text-xs text-slate-500">Restoring a backup requires an active {PASSES_ENABLED ? 'Season Pass' : 'plan'}. <button onClick={() => navigate('/upgrade')} className="text-primary hover:text-orange-300 transition-colors font-semibold">{PASSES_ENABLED ? 'See Season Passes' : 'See plans'} →</button></p>
         </div>
       ) : (
         <>

@@ -49,9 +49,19 @@ Deno.serve(async (req) => {
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError || !user) throw new Error('Unauthorized');
 
-    const { plan } = await req.json();
+    const { plan, kind } = await req.json();
     const priceId = PRICE_IDS[plan];
     if (!priceId) throw new Error(`Unknown plan: ${plan}`);
+
+    // Season Passes use the same 5 prices ('3_teams' = 3 passes). Off until the
+    // PASSES_ON secret is 'true'; without kind 'pass' this sells packages as before.
+    // Once it's on, packages are no longer sold, so an app that hasn't updated can't buy one.
+    const isPass = kind === 'pass';
+    const passesOn = Deno.env.get('PASSES_ON') === 'true';
+    if (isPass && !passesOn) throw new Error('Season Passes are not available yet.');
+    if (!isPass && passesOn) {
+      throw new Error('Vantage now uses Season Passes. Close Vantage, open it again to update, then try once more.');
+    }
 
     const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, {
       apiVersion: '2024-04-10',
@@ -66,39 +76,21 @@ Deno.serve(async (req) => {
 
     // No downgrades: if the caller already has a paid plan that's still
     // active (not expired), refuse to sell them a smaller team-count tier.
-    // Same tier (early renewal) and bigger tiers (real upgrade) stay allowed.
+    // Same tier (early renewal) stays allowed.
     const currentExpires = profile?.plan_expires_at ? new Date(profile.plan_expires_at) : null;
     const currentIsActivePaid = !!profile?.plan
       && PLAN_RANK[profile.plan] !== undefined
       && (!currentExpires || currentExpires > new Date());
-    if (currentIsActivePaid && PLAN_RANK[plan] < PLAN_RANK[profile!.plan]) {
+    if (!isPass && currentIsActivePaid && PLAN_RANK[plan] < PLAN_RANK[profile!.plan]) {
       throw new Error(
         `You already have an active ${profile!.plan.replace('_', ' ')} plan through ${currentExpires ? currentExpires.toDateString() : 'a later date'}. ` +
-        `You can renew the same tier or upgrade to a bigger one, but not switch down while it's still active.`
+        `You can renew the same tier, but not switch down while it's still active.`
       );
     }
 
-    // Upgrade for $X: an active paid plan moving to a bigger one pays only the
-    // difference between the two plans' real Stripe prices. The webhook checks
-    // the amount again before granting the plan (+6 months, like any purchase).
-    let lineItem: Stripe.Checkout.SessionCreateParams.LineItem = { price: priceId, quantity: 1 };
-    let upgradeFrom: string | null = null;
-    if (currentIsActivePaid && PLAN_RANK[plan] > PLAN_RANK[profile!.plan]) {
-      const [toPrice, fromPrice] = await Promise.all([
-        stripe.prices.retrieve(priceId),
-        stripe.prices.retrieve(PRICE_IDS[profile!.plan]),
-      ]);
-      const diff = (toPrice.unit_amount ?? 0) - (fromPrice.unit_amount ?? 0);
-      if (diff <= 0 || toPrice.currency !== fromPrice.currency) throw new Error('Could not work out the upgrade price.');
-      upgradeFrom = profile!.plan;
-      lineItem = {
-        quantity: 1,
-        price_data: {
-          currency: toPrice.currency,
-          unit_amount: diff,
-          product: typeof toPrice.product === 'string' ? toPrice.product : toPrice.product.id,
-        },
-      };
+    // No upgrades: a bigger team count is another Season Pass, not a bigger package.
+    if (!isPass && currentIsActivePaid && PLAN_RANK[plan] > PLAN_RANK[profile!.plan]) {
+      throw new Error('Packages can no longer be upgraded. Email vantagevb@gmail.com if you need more teams.');
     }
 
     let customerId = profile?.stripe_customer_id;
@@ -128,16 +120,21 @@ Deno.serve(async (req) => {
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       payment_method_types: ['card'],
-      line_items: [lineItem],
+      line_items: [{ price: priceId, quantity: 1 }],
       mode: 'payment',
-      success_url: `${safeOrigin}/upgrade?success=1&plan=${plan}`,
+      success_url: isPass
+        ? `${safeOrigin}/upgrade?success=1&passes=${PLAN_RANK[plan]}`
+        : `${safeOrigin}/upgrade?success=1&plan=${plan}`,
       cancel_url:  `${safeOrigin}/upgrade?canceled=1`,
-      metadata: upgradeFrom
-        ? { supabase_user_id: user.id, plan, kind: 'upgrade', from_plan: upgradeFrom }
+      metadata: isPass
+        ? { supabase_user_id: user.id, plan, kind: 'pass' }
         : { supabase_user_id: user.id, plan },
-      // Upgrade prices depend on the plan at checkout time, so don't let an
-      // unpaid upgrade link sit around (Stripe's minimum is 30 minutes).
-      ...(upgradeFrom ? { expires_at: Math.floor(Date.now() / 1000) + 31 * 60 } : {}),
+      // Stripe copies this onto the charge, which is how the webhook knows a
+      // refund or chargeback is for passes and not a package.
+      ...(isPass ? {
+        payment_intent_data: { metadata: { kind: 'pass' } },
+        custom_text: { submit: { message: `${PLAN_RANK[plan]} Season Pass${PLAN_RANK[plan] > 1 ? 'es' : ''}: each covers 1 team for 9 months, starting today. All sales are final.` } },
+      } : {}),
     });
 
     return new Response(JSON.stringify({ url: session.url }), {

@@ -21,6 +21,14 @@ import { getIntStorage, STORAGE_KEYS } from './storage';
 // 1.0 = Aug 2026 season launch, +1 per month of new features).
 export const RELEASES = [
   {
+    id: '2026-12-08-4',
+    version: '2.0.0',
+    date: 'Dec 8, 2026',
+    features: [
+      'Season Passes are here. 1 pass covers 1 team for 9 months from the day you buy it. Already have a package? Nothing changes until it ends.',
+    ],
+  },
+  {
     id: '2026-12-08-3',
     version: '1.7.0',
     date: 'Dec 8, 2026',

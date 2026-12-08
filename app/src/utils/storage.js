@@ -43,6 +43,9 @@ export const STORAGE_KEYS = {
   PROJECTED_SEASON_MATCHES: 'vbstat_projected_season_matches',
   LAST_CLOUD_SYNC:      'vbstat_last_cloud_sync',
   SYNC_STEPS_SEEN:      'vbstat_sync_steps_seen',
+  PASSES_CACHE:         'vbstat_passes_cache',
+  PASS_RELEASES:        'vbstat_pass_releases',
+  PASS_FOR_NEW_TEAM:    'vbstat_pass_for_new_team',
 };
 
 export function getStorageItem(key, defaultValue = null) {
