@@ -297,7 +297,7 @@ export function HelpFirstMatchPage() {
           {[
             ['Auto-backup', 'The app saves a backup of all your data to local storage after every point. If the app closes mid-match, reopen it — you can restore from the auto-backup in Settings → Data.'],
             ['Default team', 'Set a Default Team and Season in Settings so the home screen shows your team record, stat leaders, and totals the moment you open the app.'],
-            ['Offline-first', 'No internet required during a match. Data is saved on your device right away and syncs to the cloud the next time you\'re online.'],
+            ['Offline-first', 'No internet required during a match. Data is saved on your device right away. Tap Sync Now when you\'re back online to save it to the cloud.'],
             ['Build a lineup first', 'Saved lineups unlock serve-receive formations and planned substitutions. See the Serve-Receive Formation Setup guide for full details.'],
           ].map(([title, body]) => (
             <div key={title} className="pl-10 flex gap-3">

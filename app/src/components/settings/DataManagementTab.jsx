@@ -383,7 +383,7 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
             </Button>
           </div>
           <p className="text-xs text-slate-400 mt-2">
-            Use if a match isn't showing on all your devices.
+            Tap after every match to back it up.
           </p>
           <p className="text-xs text-amber-500 mt-1">
             Then tap Sync on your other devices too.

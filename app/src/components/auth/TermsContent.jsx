@@ -83,7 +83,7 @@ export function TermsContent() {
         </p>
         <ul className="list-disc list-inside space-y-1 ml-2">
           <li><span className="text-white font-semibold">On your device</span> — all match contacts, rosters, stats, and settings are stored in your device's local browser storage (IndexedDB). This is the primary data store and works offline.</li>
-          <li><span className="text-white font-semibold">In the cloud (Supabase)</span> — your account profile, subscription status, and your coaching data (automatically synced while you are signed in) are stored on Supabase servers located in the United States.</li>
+          <li><span className="text-white font-semibold">In the cloud (Supabase)</span> — your account profile, subscription status, and your coaching data (copied when you tap Sync Now) are stored on Supabase servers located in the United States.</li>
         </ul>
         <p>
           Data stored on Supabase is protected by row-level security — only your account can read or write your own data.

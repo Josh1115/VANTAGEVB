@@ -374,7 +374,7 @@ export function DedupeModal({ onClose }) {
                 <p className="text-[11px] text-slate-500">
                   Same team, same season, same opponent, within a couple of days of each other.
                   Keep the right one (the other is deleted), or say they're two different games.
-                  Save to Cloud afterward so your other devices pick up the change.
+                  Tap Sync Now afterward so your other devices pick up the change.
                 </p>
                 {matchPairs.map(pair => (
                   <MatchPairRow
@@ -406,7 +406,7 @@ export function DedupeModal({ onClose }) {
               <p className="text-sm text-slate-300"><span className="font-bold text-emerald-400">{summary.teamsMerged}</span> duplicate team {summary.teamsMerged === 1 ? 'row' : 'rows'} merged</p>
               <p className="text-sm text-slate-300"><span className="font-bold text-emerald-400">{summary.playersMerged}</span> duplicate player {summary.playersMerged === 1 ? 'row' : 'rows'} merged</p>
               <p className="text-sm text-slate-300"><span className="font-bold text-emerald-400">{summary.oppsMerged}</span> duplicate opponent {summary.oppsMerged === 1 ? 'row' : 'rows'} merged</p>
-              <p className="text-[11px] text-slate-500 pt-1">Don't forget to Save to Cloud afterward so every device picks up the cleaned-up data.</p>
+              <p className="text-[11px] text-slate-500 pt-1">Don't forget to tap Sync Now afterward so every device picks up the cleaned-up data.</p>
             </div>
             <button onClick={onClose} className="w-full py-3 rounded-xl bg-primary text-white font-bold text-sm">Done</button>
           </div>

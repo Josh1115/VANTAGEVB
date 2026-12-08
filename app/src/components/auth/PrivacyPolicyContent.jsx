@@ -1,4 +1,4 @@
-export const PRIVACY_VERSION = 'November 29, 2026';
+export const PRIVACY_VERSION = 'December 8, 2026';
 
 const Section = ({ title, children }) => (
   <section className="mb-8">
@@ -41,7 +41,7 @@ export function PrivacyPolicyContent() {
 
         <p className="text-white font-semibold mt-2">Coaching Data You Enter</p>
         <p>
-          All team names, player names, jersey numbers, match statistics, rotation configurations, and related coaching data are entered by you. This data is stored locally on your device (in your browser's IndexedDB storage) and is automatically synced to Supabase servers when you are signed in, so it can be backed up and shared across your devices. We do not sell this data or use it for advertising. We only access it when needed to fix a problem with your account or when you ask us to.
+          All team names, player names, jersey numbers, match statistics, rotation configurations, and related coaching data are entered by you. This data is stored locally on your device (in your browser's IndexedDB storage). When you are signed in and tap Sync Now, a copy is sent to Supabase servers so it can be backed up and shared across your devices. We do not sell this data or use it for advertising. We only access it when needed to fix a problem with your account or when you ask us to.
         </p>
 
         <p className="text-white font-semibold mt-2">Player Photos</p>
@@ -87,7 +87,7 @@ export function PrivacyPolicyContent() {
       <Section title="6. How Your Data Is Stored">
         <p className="text-white font-semibold">On Your Device (Primary Storage)</p>
         <p>
-          All match contacts, rosters, statistics, and app settings are stored in your browser's local IndexedDB storage. When you are signed in, this data is also automatically synced to the cloud (see below). Clearing your browser data or uninstalling the app will permanently delete this local data.
+          All match contacts, rosters, statistics, and app settings are stored in your browser's local IndexedDB storage. When you tap Sync Now, a copy is also saved to the cloud (see below). Clearing your browser data or uninstalling the app will permanently delete this local data, including anything you have not synced or exported.
         </p>
 
         <p className="text-white font-semibold mt-2">In the Cloud (Supabase)</p>

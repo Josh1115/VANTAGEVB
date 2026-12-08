@@ -837,7 +837,7 @@ export const FAQ_TOPICS = [
       },
       {
         heading: 'Cloud Sync & Restore from Cloud',
-        body: 'When you\'re signed in, the app syncs on its own every time it opens and whenever you come back online. Settings → Data Management → Sync Now does the same on demand: it uploads your data and automatically merges it with whatever is already saved there first — it never erases the other coach\'s games. This is how a JV coach and a Varsity coach can share one login: each records their own team, and every sync folds the other coach\'s games in too, so both devices build up to having both teams\' data. Restore from Cloud is different — it fully replaces your device\'s data with the cloud copy, no merging. Only use Restore when setting up a brand-new device; using it instead of Sync Now on a device with unsaved changes will wipe them.',
+        body: 'Syncing is not automatic. Tap Sync Now after every match, on the Home page or in Settings → Data Management. It merges your data with what\'s already in the cloud, and it never erases the other coach\'s games. This is how a JV coach and a Varsity coach can share one login: each records their own team, and every sync folds the other coach\'s games in too, so both devices build up to having both teams\' data. Restore from Cloud is different — it fully replaces your device\'s data with the cloud copy, no merging. Only use Restore when setting up a brand-new device; using it instead of Sync Now on a device with unsaved changes will wipe them.',
       },
       {
         heading: 'MaxPreps Export',

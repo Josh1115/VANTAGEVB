@@ -21,6 +21,15 @@ import { getIntStorage, STORAGE_KEYS } from './storage';
 // 1.0 = Aug 2026 season launch, +1 per month of new features).
 export const RELEASES = [
   {
+    id: '2026-12-08',
+    version: '1.5.1',
+    date: 'Dec 8, 2026',
+    improvements: [
+      'Reminder: tap Sync Now after every match to back it up. Syncing is not automatic, and the Help guides now explain this clearly.',
+      'The login page now shows season pricing up top and answers more common questions.',
+    ],
+  },
+  {
     id: '2026-12-03-2',
     version: '1.5.0',
     date: 'Dec 3, 2026',
