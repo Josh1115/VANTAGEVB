@@ -18,6 +18,8 @@ import { useUiStore, selectShowToast } from '../store/uiStore';
 import { useAuth } from '../contexts/AuthContext';
 import { usePlan } from '../hooks/usePlan';
 import { renewalReminderDays } from '../utils/planLimits';
+import { packageEndLabel } from '../utils/planEndLine';
+import { TeamEndLine } from '../components/home/TeamEndLine';
 import { useTrialStats, trialStatsSentence } from '../hooks/useTrialStats';
 import { useStorageEstimate } from '../hooks/useStorageEstimate';
 import { syncWithCloud, SYNC_STEP_LABELS } from '../stats/backup';
@@ -2059,6 +2061,7 @@ export function HomePage() {
             <p className="text-[11px] text-amber-500 text-center mt-1">
               Close Vantage on other device before syncing!
             </p>
+            <TeamEndLine teamId={defaultTeamId} />
           </div>
         )}
 
@@ -2080,7 +2083,7 @@ export function HomePage() {
           <div className="mx-4 mb-6 rounded-xl border border-amber-700/50 bg-amber-900/20 px-4 py-3 text-center">
             <p className="text-sm text-amber-300">
               Your plan expires in <span className="font-black">{renewalDays} day{renewalDays === 1 ? '' : 's'}</span>
-              {' '}({expiresAt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}).
+              {' '}({packageEndLabel(expiresAt)}).
               {' '}After that, you won&apos;t be able to add or start matches.
             </p>
             <button onClick={() => navigate('/upgrade')} className="text-sm font-bold text-primary hover:text-orange-300 mt-1">
