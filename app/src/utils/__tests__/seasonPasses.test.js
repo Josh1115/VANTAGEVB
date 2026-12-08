@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { teamAccess, teamLimit, suggestedTeam, passReminders, passDaysLeft, passEndLabel, passForTeam, pickWaitingPass, passTeamKey } from '../seasonPasses';
+import { teamAccess, teamLimit, suggestedTeam, passReminders, passDaysLeft, passEndLabel, passForTeam, pickWaitingPass, passTeamKey, passTeamLabel, teamEndLine } from '../seasonPasses';
 
 const now = new Date('2026-12-08T18:00:00Z');
 const later = '2027-09-09T10:00:00Z'; // last day Sep 8 in Hawaii
@@ -103,4 +103,38 @@ it('keeps a pass meant for a new team apart from the others', () => {
   expect(pickWaitingPass([a, b], ['a'], true)).toBe(a);
   expect(pickWaitingPass([a], ['a'])).toBe(a); // only one left: still usable
   expect(pickWaitingPass([], [])).toBe(null);
+});
+
+it('same-named teams never look the same', () => {
+  const a = team(1, { name: 'Eagles' }), b = team(2, { name: 'Eagles', level: 'jv' }), c = team(3, { name: 'Eagles', level: 'jv', gender: 'M' });
+  expect([a, b].map((t) => passTeamLabel(t, [a, b]))).toEqual(['Eagles · Varsity', 'Eagles · JV']);
+  expect(new Set([a, b, c].map((t) => passTeamLabel(t, [a, b, c]))).size).toBe(3);
+  const x = team(1, { name: 'Elite', level: null, age_group: '16U' }), y = team(2, { name: 'Elite', level: null, age_group: '17U' });
+  expect(passTeamLabel(x, [x, y])).toBe('Elite · 16U');
+  expect(passTeamLabel(V, [V, J])).toBe('Varsity');
+});
+
+describe("the dashboard's end date", () => {
+  const line = (profile, passes, passesOn = true, t = V) => teamEndLine({ profile, passes, teams: [V, J], team: t, passesOn, now })?.text ?? null;
+  const JAN = { plan: '1_team', plan_expires_at: '2027-02-01T06:00:00Z' };
+  it('package coaches see their date with passes on or off', () => {
+    expect(line(JAN, null, false)).toBe('Varsity: active until Jan 31, 2027');
+    expect(line(JAN, [])).toBe('Varsity: active until Jan 31, 2027');
+    expect(line(EXPIRED, null, false)).toMatch(/^Varsity: plan ended (Nov 30|Dec 1), 2026$/);
+  });
+  it('shows each team its own pass, the later date when both cover it', () => {
+    const p = [pass('a', { team_uid: 't1' })];
+    expect(line(NONE, p)).toBe('Varsity: active until Sep 8, 2027');
+    expect(line(NONE, p, true, J)).toBe('JV: no Season Pass yet');
+    expect(line(JAN, p)).toBe('Varsity: active until Sep 8, 2027');
+    expect(line(JAN, p, true, J)).toBe('JV: active until Jan 31, 2027');
+    expect(line(NONE, [pass('a', { team_uid: 't1', ends_at: past })])).toBe('Varsity: Season Pass ended Nov 30, 2026');
+  });
+  it('says nothing when there is no date', () => {
+    expect(line({ plan: 'master' }, null)).toBe(null);
+    expect(line({ plan: 'trial' }, [])).toBe(null);
+    expect(line(null, null)).toBe(null);
+    expect(line(NONE, null)).toBe(null);
+    expect(line(NONE, null, false)).toBe(null);
+  });
 });

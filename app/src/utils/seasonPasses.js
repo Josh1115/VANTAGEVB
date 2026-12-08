@@ -34,6 +34,22 @@ export function passTeamKey(team) {
   return [team.orgName, team.name, team.gender, team.level, team.age_group].map(norm).join('|');
 }
 
+const LEVELS = {
+  varsity: 'Varsity', jv: 'JV', jv2: 'JV2', soph: 'Sophomore', frosh_soph: 'Frosh/Soph', frosh: 'Freshman', freshman: 'Freshman',
+  gr8: '8th Grade', gr7: '7th Grade', gr6: '6th Grade', a_team: 'A Team', b_team: 'B Team', club: 'Club',
+};
+
+// A team's name, plus whatever tells it apart from other teams with the same name:
+// "Eagles · JV". A pass can't be moved, so two teams must never look the same.
+export function passTeamLabel(team, teams) {
+  const twins = teams.filter((t) => t.id !== team.id && norm(t.name) === norm(team.name));
+  const extra = [
+    ['level', (v) => LEVELS[v] ?? v], ['age_group', (v) => v],
+    ['gender', (v) => ({ F: 'Girls', M: 'Boys' }[v] ?? v)], ['orgName', (v) => v],
+  ].filter(([k]) => team[k] && twins.some((t) => norm(t[k]) !== norm(team[k]))).map(([k, show]) => show(team[k]));
+  return [team.name, ...extra].join(' · ');
+}
+
 // The one team on this device a pass belongs to: by uid, else by key when exactly one
 // fits. null = waiting, not on this device, or unclear.
 export function teamForPass(pass, teams) {
@@ -106,4 +122,34 @@ export function passReminders(passes, teams, now = new Date(), days = PASS_REMIN
     .filter(({ pass }) => pass && isPassActive(pass, now) && passDaysLeft(pass, now) <= days)
     .map((r) => ({ ...r, daysLeft: passDaysLeft(r.pass, now) }))
     .sort((a, b) => a.daysLeft - b.daysLeft);
+}
+
+// Last full day of a package ("through Jan 31"): they end at midnight Chicago time.
+export function packageEndLabel(expiresAt) {
+  return new Date(new Date(expiresAt).getTime() - 1)
+    .toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Chicago' });
+}
+
+// What the dashboard says about this team's end date: { text, tone } or null when
+// there's no date to show (master, trial, or not sure). `passesOn` is the app's switch.
+export function teamEndLine({ profile, passes, teams, team, passesOn, now = new Date() }) {
+  const { plan, isActive, isMaster, expiresAt } = resolvePlanFromProfile(profile);
+  if (!profile || isMaster) return null;
+  const name = passTeamLabel(team, teams);
+  const pass = passesOn ? passForTeam(team, passes, teams) : null;
+  const ends = [];
+  if (pass && isPassActive(pass, now)) ends.push({ at: new Date(pass.ends_at), label: passEndLabel(pass) });
+  if (isActive && plan !== 'trial' && expiresAt) ends.push({ at: expiresAt, label: packageEndLabel(expiresAt) });
+  if (ends.length) {
+    const last = ends.sort((a, b) => b.at - a.at)[0]; // covered by both: the later date counts
+    return { text: `${name}: active until ${last.label}`, tone: last.at - now <= PASS_REMINDER_DAYS * DAY ? 'soon' : 'ok' };
+  }
+  if (isActive) return null;
+  if (passesOn) {
+    const { status } = teamAccess({ profile, passes, teams, team, now });
+    if (status === 'ok') return null;
+    if (pass) return { text: `${name}: Season Pass ended ${passEndLabel(pass)}`, tone: 'ended' };
+    if (!expiresAt) return { text: `${name}: no Season Pass yet`, tone: 'ended' };
+  }
+  return expiresAt ? { text: `${name}: plan ended ${packageEndLabel(expiresAt)}`, tone: 'ended' } : null;
 }

@@ -1,9 +1,10 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { usePassTeams } from '../../hooks/usePasses';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { teamsWithOrg, usePassTeams } from '../../hooks/usePasses';
 import { useUiStore } from '../../store/uiStore';
 import { PASSES_ENABLED } from '../../constants';
-import { activePasses, isPassActive, passEndLabel, passForTeam, passReminders, teamForPass, waitingPasses } from '../../utils/seasonPasses';
+import { activePasses, isPassActive, passEndLabel, passForTeam, passReminders, passTeamLabel, teamEndLine, teamForPass, waitingPasses } from '../../utils/seasonPasses';
 
 const inDays = (n) => (n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`);
 
@@ -33,7 +34,7 @@ export function PassList() {
         const team = teamForPass(p, teams);
         return (
           <div key={p.id} className="flex items-center justify-between gap-3">
-            <span className="text-sm text-slate-300">{team?.name ?? 'Team not on this device (tap Sync Now)'}</span>
+            <span className="text-sm text-slate-300">{team ? passTeamLabel(team, teams) : 'Team not on this device (tap Sync Now)'}</span>
             <span className="text-sm font-bold text-emerald-400 shrink-0">Until {passEndLabel(p)}</span>
           </div>
         );
@@ -59,7 +60,7 @@ export function PassReminderCard() {
     <div className="mx-4 mb-6 rounded-xl border border-amber-700/50 bg-amber-900/20 px-4 py-3 text-center">
       {soon.map(({ team, pass, daysLeft }) => (
         <p key={team.id} className="text-sm text-amber-300">
-          {team.name}&apos;s Season Pass ends <span className="font-black">{inDays(daysLeft)}</span> ({passEndLabel(pass)}).
+          The Season Pass for {passTeamLabel(team, teams)} ends <span className="font-black">{inDays(daysLeft)}</span> ({passEndLabel(pass)}).
         </p>
       ))}
       <p className="text-sm text-amber-300">After that, you won&apos;t be able to add or start matches for {soon.length > 1 ? 'those teams' : 'that team'}.</p>
@@ -79,8 +80,19 @@ export function PassExpiryBanner() {
   if (!first) return null;
   return (
     <div className="bg-amber-900/60 border-b border-amber-700 px-4 py-2 flex items-center justify-between gap-2 text-xs">
-      <span className="text-amber-300 font-semibold">{first.team.name}&apos;s pass ends {inDays(first.daysLeft)}</span>
+      <span className="text-amber-300 font-semibold">{passTeamLabel(first.team, teams)}: pass ends {inDays(first.daysLeft)}</span>
       <button onClick={() => navigate('/upgrade')} className="text-amber-200 font-black underline shrink-0">Renew</button>
     </div>
   );
+}
+
+// Dashboard, under Sync Now: when the team being shown runs out.
+const END_TONES = { ok: 'text-emerald-400', soon: 'text-amber-400', ended: 'text-red-400' };
+export function TeamEndLine({ teamId }) {
+  const { profile, passes } = useAuth();
+  const teams = useLiveQuery(teamsWithOrg, []);
+  const team = teams?.find((t) => t.id === teamId);
+  const line = team ? teamEndLine({ profile, passes, teams, team, passesOn: PASSES_ENABLED }) : null;
+  if (!line) return null;
+  return <p className={`text-sm font-bold text-center mt-2 mb-3 ${END_TONES[line.tone]}`}>{line.text}</p>;
 }

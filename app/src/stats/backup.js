@@ -27,11 +27,16 @@ const OPTIONAL_TABLES = [
 
 const ALL_TABLES = [...REQUIRED_TABLES, ...OPTIONAL_TABLES];
 
-// localStorage keys included in the backup. Account credentials are never
+// localStorage keys left out of backups, and ignored if a backup has them. Account credentials are never
 // exported so a shared backup file can't be used to hijack another coach's account.
 const BLOCKED_SETTINGS_KEYS = new Set([
   STORAGE_KEYS.ACCOUNT_TOKEN,
   STORAGE_KEYS.ACCOUNT_EMAIL,
+  // Season Pass notes belong to this device right now. An old "free this pass" note
+  // coming back from a backup would take the pass off its team.
+  STORAGE_KEYS.PASSES_CACHE,
+  STORAGE_KEYS.PASS_RELEASES,
+  STORAGE_KEYS.PASS_FOR_NEW_TEAM,
 ]);
 const SETTINGS_KEYS = Object.values(STORAGE_KEYS).filter((k) => !BLOCKED_SETTINGS_KEYS.has(k));
 

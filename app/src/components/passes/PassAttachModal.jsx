@@ -4,7 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { usePassTeams } from '../../hooks/usePasses';
 import { useUiStore, selectShowToast } from '../../store/uiStore';
 import { attachPass, readPassesForNewTeam, setPassForNewTeam } from '../../utils/passApi';
-import { isPassActive, passEndLabel, passForTeam, passTeamKey, pickWaitingPass, suggestedTeam, waitingPasses } from '../../utils/seasonPasses';
+import { isPassActive, passEndLabel, passForTeam, passTeamKey, passTeamLabel, pickWaitingPass, suggestedTeam, waitingPasses } from '../../utils/seasonPasses';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 
@@ -51,10 +51,7 @@ function PassAttachModal({ pass, teams, teamId, onClose }) {
     const p = passForTeam(team, passes, teams);
     return p && isPassActive(p) ? passEndLabel(p) : null;
   };
-  // Say which school/club too when the name alone doesn't tell teams apart.
-  const label = (t) => (teams.some((o) => o.id !== t.id && o.name === t.name)
-    ? [t.name, t.age_group, { F: 'Girls', M: 'Boys' }[t.gender], t.orgName].filter(Boolean).join(' · ')
-    : t.name);
+  const label = (t) => passTeamLabel(t, teams);
 
   async function confirm() {
     setSaving(true);
@@ -64,7 +61,7 @@ function PassAttachModal({ pass, teams, teamId, onClose }) {
     if (ok) {
       setPassForNewTeam(pass.id, false);
       notePassAttached(pass.id, picked.uid, key);
-      showToast(`${picked.name} is active until ${until}`, 'success');
+      showToast(`${label(picked)} is active until ${until}`, 'success');
       onClose();
     } else if (ok === false) {
       showToast('That pass is already being used. Your passes were refreshed.', 'error');
