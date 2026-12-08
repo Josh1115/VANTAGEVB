@@ -1,33 +1,33 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useUiStore } from '../../store/uiStore';
-import { findSharedLogo, getHomeState, reportSharedLogo } from '../../utils/sharedLogos';
+import { findSharedLogo, findOwnSchoolLogo, getHomeState, reportSharedLogo, stateCode, schoolNameKey as keyOf, dismissedLogos as dismissed, dismissLogo } from '../../utils/sharedLogos';
 import { findOpponentByName } from '../../stats/queries';
-
-const DISMISS_KEY = 'vantage_shared_logo_dismissed';
-const keyOf = (n) => String(n ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
-const dismissed = () => {
-  try { return new Set(JSON.parse(localStorage.getItem(DISMISS_KEY) || '[]')); } catch { return new Set(); }
-};
 
 // "Other coaches use this logo for X — Use it?" banner. Looks up the shared logo
 // library for `name` (same state first, else another state). Renders nothing
 // when offline, nothing is found, or the coach said No thanks for this school.
-export function SharedLogoSuggestion({ name, onUse, className = '' }) {
+// `ownSchool`: the coach's own school (Add/Edit Organization). Matches on the
+// `state` typed in the form and never offers a logo from a different state.
+export function SharedLogoSuggestion({ name, onUse, className = '', ownSchool = false, state = '' }) {
   const { session } = useAuth() ?? {};
   const showToast = useUiStore((s) => s.showToast);
   const [found, setFound] = useState(null);
-  const key = keyOf(name);
+  const school = keyOf(name);
+  const ownState = ownSchool ? stateCode(state) : '';
+  const dismissKey = ownSchool ? `own:${school}` : school;
+  const key = ownSchool ? `${dismissKey}|${ownState}` : school;
 
   useEffect(() => {
     let alive = true;
-    if (!key || key.length < 3 || dismissed().has(key)) return undefined;
+    if (school.length < 3 || dismissed().has(dismissKey)) return undefined;
     const t = setTimeout(async () => {
       // Already have a logo for this opponent on this device? Nothing to suggest.
-      const local = await findOpponentByName(name).catch(() => null);
+      const local = ownSchool ? null : await findOpponentByName(name).catch(() => null);
       if (local?.logo_data_url) return;
-      const home = await getHomeState();
-      const hit = await findSharedLogo(session, name, home);
+      const hit = ownSchool
+        ? await findOwnSchoolLogo(session, name, ownState)
+        : await findSharedLogo(session, name, await getHomeState());
       if (alive) setFound(hit ? { ...hit, key } : null);
     }, 500); // wait for typing to pause
     return () => { alive = false; clearTimeout(t); };
@@ -37,8 +37,7 @@ export function SharedLogoSuggestion({ name, onUse, className = '' }) {
   if (!found || found.key !== key) return null;
 
   const noThanks = () => {
-    const d = dismissed(); d.add(key);
-    localStorage.setItem(DISMISS_KEY, JSON.stringify([...d]));
+    dismissLogo(dismissKey);
     setFound(null);
   };
   const report = async () => {
@@ -53,7 +52,7 @@ export function SharedLogoSuggestion({ name, onUse, className = '' }) {
       <div className="min-w-0 flex-1">
         <p className="text-xs text-slate-200 leading-snug">
           Other Vantage coaches use this logo for <span className="font-bold text-white">{String(name).trim()}</span>
-          {found.state && !found.sameState && <span className="text-amber-300"> ({found.state})</span>}.
+          {found.state && (!found.sameState || found.showState) && <span className="text-amber-300"> ({found.state})</span>}.
         </p>
         <div className="mt-1.5 flex items-center gap-3">
           <button type="button" onClick={() => { onUse(found.logo); setFound(null); }}

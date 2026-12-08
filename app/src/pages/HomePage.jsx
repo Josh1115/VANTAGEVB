@@ -31,6 +31,7 @@ import { Spinner } from '../components/ui/Spinner';
 import { SeasonKickoffModal } from '../components/shared/SeasonKickoffModal';
 import { DashboardHeader } from '../components/home/DashboardHeader';
 import { RankEditModal } from '../components/home/RankEditModal';
+import { SchoolLogoPopup } from '../components/home/SchoolLogoPopup';
 import { SyncDoneModal } from '../components/shared/SyncDoneModal';
 import { shouldShowSyncSteps, SYNC_DONE_TOAST } from '../utils/syncSteps';
 import { returningProgress } from '../utils/setupChecklist';
@@ -1052,6 +1053,7 @@ export function HomePage() {
   return (
     <div>
       {showSyncDone && <SyncDoneModal onClose={() => setShowSyncDone(false)} />}
+      <SchoolLogoPopup teamId={defaultTeamId} />
       {/* ── Header ── */}
       <DashboardHeader />
 

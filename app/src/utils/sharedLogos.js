@@ -85,3 +85,25 @@ export async function findSharedLogo(session, name, homeState) {
   const pick = same ?? rows[0];
   return { ...pick, sameState: !!same || !home || pick.state === home };
 }
+
+export const schoolNameKey = (n) => String(n ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+// Schools where the coach tapped "No thanks" (own school = 'own:' + name).
+const DISMISS_KEY = 'vantage_shared_logo_dismissed';
+export const dismissedLogos = () => {
+  try { return new Set(JSON.parse(localStorage.getItem(DISMISS_KEY) || '[]')); } catch { return new Set(); }
+};
+export function dismissLogo(key) {
+  const d = dismissedLogos(); d.add(key);
+  localStorage.setItem(DISMISS_KEY, JSON.stringify([...d]));
+}
+export const isOwnLogoDeclined = (name) => dismissedLogos().has(`own:${schoolNameKey(name)}`);
+
+// Logo for the coach's OWN school. Never one labeled with a different state;
+// showState = we don't know the coach's state, so show where the logo is from.
+export async function findOwnSchoolLogo(session, name, state) {
+  const own = stateCode(state);
+  const hit = await findSharedLogo(session, name, own);
+  if (!hit || (own && hit.state && hit.state !== own)) return null;
+  return { ...hit, showState: !own && !!hit.state };
+}

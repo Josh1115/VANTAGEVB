@@ -21,6 +21,14 @@ import { getIntStorage, STORAGE_KEYS } from './storage';
 // 1.0 = Aug 2026 season launch, +1 per month of new features).
 export const RELEASES = [
   {
+    id: '2026-12-08-3',
+    version: '1.7.0',
+    date: 'Dec 8, 2026',
+    features: [
+      'No school logo yet? If another coach has already shared it, Vantage will offer it on your Home page. Just tap "Use it".',
+    ],
+  },
+  {
     id: '2026-12-08-2',
     version: '1.6.0',
     date: 'Dec 8, 2026',

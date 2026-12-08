@@ -17,6 +17,7 @@ import { usePlan } from '../hooks/usePlan';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Badge } from '../components/ui/Badge';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { SharedLogoSuggestion } from '../components/shared/SharedLogoSuggestion';
 import { LogoPickerModal } from '../components/team/LogoPickerModal';
 import { SeasonFormModal } from '../components/team/SeasonFormModal';
 import { Spinner } from '../components/ui/Spinner';
@@ -170,6 +171,15 @@ function OrgFormModal({ onClose, org }) {
               {nameError && <p className="text-xs text-red-400 mt-1">{nameError}</p>}
             </div>
           </div>
+
+          {!logoDataUrl && (
+            <SharedLogoSuggestion
+              ownSchool
+              name={name}
+              state={type === 'high_school' || type === 'college' ? state : ''}
+              onUse={setLogoDataUrl}
+            />
+          )}
 
           {/* type */}
           <div>
