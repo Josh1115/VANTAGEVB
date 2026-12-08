@@ -1,9 +1,9 @@
 import { useAuth } from '../contexts/AuthContext';
 import { PASSES_ENABLED } from '../constants';
 import { activePasses, PASS_MATCH_LIMIT, teamLimit } from '../utils/seasonPasses';
-import { PLAN_TEAMS, PLAN_PRICES, PLAN_LABELS, TRIAL_MATCH_LIMIT, PLAN_TIER, resolvePlanFromProfile, matchesLockedForProfile, upgradePrice } from '../utils/planLimits';
+import { PLAN_TEAMS, PLAN_PRICES, PLAN_LABELS, TRIAL_MATCH_LIMIT, PLAN_TIER, resolvePlanFromProfile, matchesLockedForProfile, isBiggerPlan } from '../utils/planLimits';
 
-export { PLAN_TEAMS, PLAN_PRICES, PLAN_LABELS, TRIAL_MATCH_LIMIT, PLAN_TIER, resolvePlanFromProfile, upgradePrice };
+export { PLAN_TEAMS, PLAN_PRICES, PLAN_LABELS, TRIAL_MATCH_LIMIT, PLAN_TIER, resolvePlanFromProfile, isBiggerPlan };
 
 export function usePlan() {
   const { profile, passes } = useAuth();

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import Dexie from 'dexie';
 import { supabase } from '../utils/supabase';
 import { syncWithCloud } from '../stats/backup';
-import { resolvePlanFromProfile } from '../utils/planLimits';
+import { isBiggerPlan, resolvePlanFromProfile } from '../utils/planLimits';
 import { PENDING_PLAN_KEY, startPlanCheckout } from '../utils/checkout';
 import { router } from '../router';
 import { db } from '../db/schema';
@@ -231,6 +231,9 @@ export function AuthProvider({ children }) {
     if (!planKey) return;
     localStorage.removeItem(PENDING_PLAN_KEY);
     try {
+      // A coach who already has a plan can't move up to a bigger one here.
+      const { data: prof } = await supabase.from('profiles').select('plan, plan_expires_at').eq('id', session.user.id).single();
+      if (isBiggerPlan(resolvePlanFromProfile(prof).plan, planKey)) { router.navigate('/upgrade'); return; }
       await startPlanCheckout(session, planKey);
     } catch {
       // Surface the failure instead of dropping it silently — the visitor picked

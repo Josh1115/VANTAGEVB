@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '../components/layout/PageHeader';
 import { supabase } from '../utils/supabase';
 import { useAuth } from '../contexts/AuthContext';
-import { PLAN_PRICES, PLAN_LABELS, usePlan, upgradePrice } from '../hooks/usePlan';
+import { PLAN_PRICES, PLAN_LABELS, usePlan, isBiggerPlan } from '../hooks/usePlan';
 import { ALL_FEATURES } from '../utils/planLimits';
 import { startPlanCheckout, EXPIRY_BEFORE_CHECKOUT_KEY } from '../utils/checkout';
 
@@ -137,13 +137,12 @@ export function UpgradePage() {
           Choose your team count
         </div>
 
-        {PLANS.map((plan) => {
+        {PLANS.filter((plan) => !isBiggerPlan(normalizedPlan, plan.key)).map((plan) => {
           const owned   = normalizedPlan === plan.key;
           const renewable = owned && !!expiresAt; // a plan with no end date has nothing to renew
           const loading = loadingPlan === plan.key;
           const disabled = loadingPlan !== null && !loading;
           const teamsLabel = plan.teams === 99 ? '5+ Teams' : `${plan.teams} Team${plan.teams > 1 ? 's' : ''}`;
-          const upgrade = upgradePrice(normalizedPlan, plan.key);
 
           return (
             <div
@@ -165,8 +164,8 @@ export function UpgradePage() {
                   <div className="text-xs text-slate-400 mt-0.5">50 matches/season</div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="text-xl font-black text-white">{upgrade ? upgrade.label : PLAN_PRICES[plan.key]}</div>
-                  <div className="text-[10px] text-slate-500 mt-0.5">{upgrade ? <>upgrade · <span className="line-through">{PLAN_PRICES[plan.key]}</span></> : 'per season'}</div>
+                  <div className="text-xl font-black text-white">{PLAN_PRICES[plan.key]}</div>
+                  <div className="text-[10px] text-slate-500 mt-0.5">per season</div>
                 </div>
               </div>
               <div className="px-4 pb-4">
@@ -184,7 +183,7 @@ export function UpgradePage() {
                         : 'bg-slate-700 text-white hover:bg-slate-600'
                     }`}
                   >
-                    {loading ? 'Redirecting…' : upgrade ? `Upgrade for ${upgrade.label}` : `${isRenewing || renewable ? 'Renew' : 'Purchase'} — ${PLAN_PRICES[plan.key]}`}
+                    {loading ? 'Redirecting…' : `${isRenewing || renewable ? 'Renew' : 'Purchase'} — ${PLAN_PRICES[plan.key]}`}
                   </button>
                 )}
               </div>
@@ -192,8 +191,11 @@ export function UpgradePage() {
           );
         })}
 
+        {isBiggerPlan(normalizedPlan, '5plus_teams') && (
+          <p className="text-sm text-slate-400 text-center">Need more teams? <a href="mailto:vantagevb@gmail.com?subject=More%20teams" className="text-primary font-semibold hover:text-orange-300">Contact us</a></p>
+        )}
         <p className="text-xs text-slate-500 text-center pb-2">
-          One-time payment per season.{upgradePrice(normalizedPlan, '5plus_teams') ? ' Upgrading? You pay only the difference, and your plan gets 6 more months.' : ''} Payments processed by Stripe — no card data touches our servers.
+          One-time payment per season. Payments processed by Stripe — no card data touches our servers.
         </p>
       </div>
     </div>

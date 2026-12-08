@@ -52,9 +52,6 @@ export const RELEASES = [
     features: [
       { text: 'Middle school teams: pick "Middle School" when adding a school to get 8th, 7th and 6th Grade or A and B Team levels, 6th–8th grades for players, and a "Move Up 8th Graders" step at season end.', to: '/teams' },
     ],
-    improvements: [
-      'Upgrading to more teams now costs only the difference: for example, 2 → 3 Teams is $50.',
-    ],
   },
   {
     id: '2026-12-03',

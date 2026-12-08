@@ -754,7 +754,7 @@ export function LoginPage({ onSignup }) {
                     { q: 'Is there a trial?', a: 'Yes — a trial account can start 1 team and utilize five matches (whether exhibition or regular season), with all Vantage features accessible. No credit card required for sign up.' },
                     { q: 'How long does a plan last?', a: 'One season. Plans bought June through November run through January 31. Plans bought December through May run through July 31.' },
                     { q: 'Does my plan renew automatically?', a: 'No — you are never charged automatically. When your plan ends, you choose whether to buy the next season.' },
-                    { q: 'Can I add more teams later?', a: 'Yes — upgrade anytime during your plan and pay only the difference. For example, going from 2 Teams to 3 Teams is $50.' },
+                    { q: 'Can I add more teams later?', a: 'Yes — email us at vantagevb@gmail.com and we\'ll help you add more teams.' },
                     { q: 'What devices does it work on?', a: 'iPads and other tablets, computers, and phones. It runs in your web browser, and you can add it to your home screen like an app. We recommend a tablet for tracking live matches.' },
                     { q: 'Can I export my stats to MaxPreps or a spreadsheet?', a: 'Yes — download a MaxPreps-ready file and upload it to MaxPreps, plus PDF and CSV export after every match.' },
                   ].map(({ q, a }) => (
