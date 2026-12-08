@@ -115,26 +115,24 @@ it('same-named teams never look the same', () => {
 });
 
 describe("the dashboard's end date", () => {
-  const line = (profile, passes, passesOn = true, t = V) => teamEndLine({ profile, passes, teams: [V, J], team: t, passesOn, now })?.text ?? null;
+  const line = (profile, passes, t = V) => teamEndLine({ profile, passes, teams: [V, J], team: t, now })?.text ?? null;
   const JAN = { plan: '1_team', plan_expires_at: '2027-02-01T06:00:00Z' };
-  it('package coaches see their date with passes on or off', () => {
-    expect(line(JAN, null, false)).toBe('Varsity: active until Jan 31, 2027');
+  it('package coaches see their date', () => {
     expect(line(JAN, [])).toBe('Varsity: active until Jan 31, 2027');
-    expect(line(EXPIRED, null, false)).toMatch(/^Varsity: plan ended (Nov 30|Dec 1), 2026$/);
+    expect(line(EXPIRED, [])).toMatch(/^Varsity: plan ended (Nov 30|Dec 1), 2026$/);
   });
   it('shows each team its own pass, the later date when both cover it', () => {
     const p = [pass('a', { team_uid: 't1' })];
     expect(line(NONE, p)).toBe('Varsity: active until Sep 8, 2027');
-    expect(line(NONE, p, true, J)).toBe('JV: no Season Pass yet');
+    expect(line(NONE, p, J)).toBe('JV: no Season Pass yet');
     expect(line(JAN, p)).toBe('Varsity: active until Sep 8, 2027');
-    expect(line(JAN, p, true, J)).toBe('JV: active until Jan 31, 2027');
+    expect(line(JAN, p, J)).toBe('JV: active until Jan 31, 2027');
     expect(line(NONE, [pass('a', { team_uid: 't1', ends_at: past })])).toBe('Varsity: Season Pass ended Nov 30, 2026');
   });
-  it('says nothing when there is no date', () => {
-    expect(line({ plan: 'master' }, null)).toBe(null);
+  it('master never expires; says nothing when there is no date', () => {
+    expect(line({ plan: 'master' }, null)).toBe('Varsity: no expiration (Master)');
     expect(line({ plan: 'trial' }, [])).toBe(null);
     expect(line(null, null)).toBe(null);
     expect(line(NONE, null)).toBe(null);
-    expect(line(NONE, null, false)).toBe(null);
   });
 });

@@ -1,10 +1,9 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { teamsWithOrg, usePassTeams } from '../../hooks/usePasses';
+import { usePassTeams } from '../../hooks/usePasses';
 import { useUiStore } from '../../store/uiStore';
 import { PASSES_ENABLED } from '../../constants';
-import { activePasses, isPassActive, passEndLabel, passForTeam, passReminders, passTeamLabel, teamEndLine, teamForPass, waitingPasses } from '../../utils/seasonPasses';
+import { activePasses, isPassActive, passEndLabel, passForTeam, passReminders, passTeamLabel, teamForPass, waitingPasses } from '../../utils/seasonPasses';
 
 const inDays = (n) => (n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`);
 
@@ -84,15 +83,4 @@ export function PassExpiryBanner() {
       <button onClick={() => navigate('/upgrade')} className="text-amber-200 font-black underline shrink-0">Renew</button>
     </div>
   );
-}
-
-// Dashboard, under Sync Now: when the team being shown runs out.
-const END_TONES = { ok: 'text-emerald-400', soon: 'text-amber-400', ended: 'text-red-400' };
-export function TeamEndLine({ teamId }) {
-  const { profile, passes } = useAuth();
-  const teams = useLiveQuery(teamsWithOrg, []);
-  const team = teams?.find((t) => t.id === teamId);
-  const line = team ? teamEndLine({ profile, passes, teams, team, passesOn: PASSES_ENABLED }) : null;
-  if (!line) return null;
-  return <p className={`text-sm font-bold text-center mt-2 mb-3 ${END_TONES[line.tone]}`}>{line.text}</p>;
 }

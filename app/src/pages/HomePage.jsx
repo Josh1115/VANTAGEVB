@@ -15,11 +15,12 @@ import { allTimeRank, resolveSeasonFinish, seasonTitles } from '../utils/seasonU
 import { computePlayerStats, computeTeamStats } from '../stats/engine';
 import { deleteMatch, getContactsForMatches } from '../stats/queries';
 import { useUiStore, selectShowToast } from '../store/uiStore';
-import { PassReminderCard, TeamEndLine } from '../components/passes/PassInfo';
+import { PassReminderCard } from '../components/passes/PassInfo';
 import { useAuth } from '../contexts/AuthContext';
 import { usePlan } from '../hooks/usePlan';
 import { renewalReminderDays } from '../utils/planLimits';
-import { packageEndLabel } from '../utils/seasonPasses';
+import { packageEndLabel } from '../utils/planEndLine';
+import { TeamEndLine } from '../components/home/TeamEndLine';
 import { useTrialStats, trialStatsSentence } from '../hooks/useTrialStats';
 import { useStorageEstimate } from '../hooks/useStorageEstimate';
 import { syncWithCloud, SYNC_STEP_LABELS } from '../stats/backup';
