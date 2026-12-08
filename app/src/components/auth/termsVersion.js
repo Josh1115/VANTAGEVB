@@ -2,6 +2,6 @@
 // don't pull the full terms text into the startup download.
 import { PASSES_ENABLED } from '../../constants';
 
-// Season Pass terms: set the first date to the day passes are turned on. A new date
-// makes every coach accept again.
-export const TERMS_VERSION = PASSES_ENABLED ? 'December 9, 2026' : 'December 8, 2026';
+// Season Pass terms. Any change to this text makes every coach accept again; the label
+// is there because the terms before passes have the same date.
+export const TERMS_VERSION = PASSES_ENABLED ? 'December 8, 2026 (Season Passes)' : 'December 8, 2026';
