@@ -1,4 +1,5 @@
 import { TERMS_VERSION } from './termsVersion';
+import { PASSES_ENABLED } from '../../constants';
 export { TERMS_VERSION };
 
 const Section = ({ title, children }) => (
@@ -37,7 +38,7 @@ export function TermsContent() {
           <li>Data export in CSV, PDF, and JSON formats</li>
         </ul>
         <p>
-          Some features require a paid subscription plan. Plan details are described in Section 4.
+          {PASSES_ENABLED ? 'Adding and starting matches after the free trial requires a Season Pass or an active package' : 'Some features require a paid plan'}. Details are described in Section 4.
         </p>
       </Section>
 
@@ -58,19 +59,25 @@ export function TermsContent() {
 
       <Section title="4. Paid Plans and Payments">
         <p>
-          Vantage offers a free baseline tier and paid subscription plans that unlock additional features and team capacity. Paid plans are billed on a per-season basis.
+          {PASSES_ENABLED
+            ? 'Vantage offers a free trial and paid Season Passes. 1 Season Pass covers 1 team for 9 months from purchase. Passes are one-time purchases and do not renew automatically. Passes can\'t be moved between teams, saved for later, or added together. Packages already purchased keep their current end dates.'
+            : 'Vantage offers a free trial and paid plans that add team capacity. Paid plans are one-time purchases for a season and do not renew automatically.'}
         </p>
         <p>
-          Payments are processed by Stripe, Inc. By purchasing a plan, you agree to provide accurate billing information and authorize us to charge your payment method. All prices are listed in USD and are exclusive of any applicable taxes.
+          Payments are processed by Stripe, Inc. By purchasing, you agree to provide accurate billing information and authorize us to charge your payment method. All prices are listed in USD and are exclusive of any applicable taxes.
         </p>
         <p>
-          <span className="text-white font-semibold">Refund policy:</span> Paid plans grant immediate access to premium features upon purchase. Because of this, all sales are final and no refunds are issued except where required by applicable law. If you believe you were charged in error, contact us within 14 days at vantagevb@gmail.com.
+          <span className="text-white font-semibold">Refund policy:</span> {PASSES_ENABLED
+            ? 'Season Passes start as soon as you buy them. Because of this, all sales are final, except billing mistakes or where the law requires a refund.'
+            : 'Paid plans grant immediate access to premium features upon purchase. Because of this, all sales are final and no refunds are issued except where required by applicable law.'} If you believe you were charged in error, contact us within 14 days at vantagevb@gmail.com.
         </p>
         <p>
-          Plan access expires at the end of the season period for which it was purchased. You must repurchase to renew access for a subsequent season. We are not responsible for loss of access due to expiry you were aware of or notified about.
+          {PASSES_ENABLED
+            ? 'When a pass ends, you can still open and view that team\'s data, but adding or starting matches for it requires a new pass.'
+            : 'Plan access expires at the end of the season period for which it was purchased. You must repurchase to renew access for a subsequent season.'} We are not responsible for loss of access due to expiry you were aware of or notified about.
         </p>
         <p>
-          We reserve the right to change plan pricing. Existing paid plans are not affected by price changes until their expiry date.
+          We reserve the right to change prices. Existing purchases are not affected by price changes until their end date.
         </p>
       </Section>
 
@@ -83,7 +90,7 @@ export function TermsContent() {
         </p>
         <ul className="list-disc list-inside space-y-1 ml-2">
           <li><span className="text-white font-semibold">On your device</span> — all match contacts, rosters, stats, and settings are stored in your device's local browser storage (IndexedDB). This is the primary data store and works offline.</li>
-          <li><span className="text-white font-semibold">In the cloud (Supabase)</span> — your account profile, subscription status, and your coaching data (copied when you tap Sync Now) are stored on Supabase servers located in the United States.</li>
+          <li><span className="text-white font-semibold">In the cloud (Supabase)</span> — your account profile, purchases, and your coaching data (copied when you tap Sync Now) are stored on Supabase servers located in the United States.</li>
         </ul>
         <p>
           Data stored on Supabase is protected by row-level security — only your account can read or write your own data.
@@ -182,7 +189,7 @@ export function TermsContent() {
         </p>
         <ul className="list-disc list-inside space-y-1 ml-2">
           <li><span className="text-white font-semibold">Supabase</span> — provides account authentication, and cloud data storage. Data processed by Supabase is subject to Supabase's Privacy Policy.</li>
-          <li><span className="text-white font-semibold">Stripe</span> — processes all subscription payments. Payment card data is handled entirely by Stripe and is never stored by us. Use of Stripe is subject to Stripe's Services Agreement.</li>
+          <li><span className="text-white font-semibold">Stripe</span> — processes all payments. Payment card data is handled entirely by Stripe and is never stored by us. Use of Stripe is subject to Stripe's Services Agreement.</li>
           <li><span className="text-white font-semibold">MaxPreps</span> — the App supports optional stat export in a MaxPreps-compatible format. Exported files must be manually uploaded by you. The App does not communicate directly with MaxPreps servers.</li>
         </ul>
       </Section>

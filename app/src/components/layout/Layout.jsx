@@ -185,7 +185,7 @@ function UpgradeNudgeModal() {
       footer={
         <>
           <Button variant="secondary" onClick={close}>Not now</Button>
-          <Button variant="primary" onClick={() => { close(); navigate('/upgrade'); }}>Upgrade now</Button>
+          <Button variant="primary" onClick={() => { close(); navigate('/upgrade'); }}>{PASSES_ENABLED ? 'Get a Season Pass' : 'Upgrade now'}</Button>
         </>
       }
     >
@@ -202,8 +202,8 @@ function UpgradeNudgeModal() {
       )}
       <p className="text-sm text-slate-300 mt-3">
         {atLimit
-          ? 'Upgrade to keep recording matches. Everything above stays — your stats, player profiles and charts carry right into your season plan.'
-          : 'Upgrade now to keep going without interruption. Everything you\'ve built carries right into your season plan.'}
+          ? `${PASSES_ENABLED ? 'Get a Season Pass' : 'Upgrade'} to keep recording matches. Everything above stays: your stats, player profiles and charts carry right over.`
+          : `${PASSES_ENABLED ? 'Get a Season Pass' : 'Upgrade'} now to keep going without interruption. Everything you've built carries right over.`}
       </p>
     </Modal>
   );

@@ -542,7 +542,7 @@ export function MatchSetupPage() {
           <div className="rounded-xl border border-red-700/50 bg-red-900/20 px-4 py-3">
             <p className="text-sm text-red-300">
               {access.message}{' '}
-              <a href="/upgrade" className="underline font-semibold">See plans.</a>
+              <a href="/upgrade" className="underline font-semibold">{PASSES_ENABLED ? 'See Season Passes.' : 'See plans.'}</a>
             </p>
           </div>
         )}
@@ -560,7 +560,7 @@ export function MatchSetupPage() {
               {plan === 'trial' ? (
                 <>
                   Your trial has reached the <span className="font-black">{matchLimit}-match</span> limit.{' '}
-                  <a href="/upgrade" className="underline font-semibold">Upgrade to continue.</a>
+                  <a href="/upgrade" className="underline font-semibold">{PASSES_ENABLED ? 'Get a Season Pass to continue.' : 'Upgrade to continue.'}</a>
                 </>
               ) : (
                 <>This season has reached its <span className="font-black">{matchLimit}-match</span> limit.</>

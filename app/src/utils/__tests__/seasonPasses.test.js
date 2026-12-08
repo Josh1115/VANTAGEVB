@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { teamAccess, teamLimit, suggestedTeam, passReminders, passDaysLeft, passEndLabel, passForTeam, pickWaitingPass, passTeamKey, passTeamLabel, teamEndLine } from '../seasonPasses';
+import { teamAccess, teamLimit, suggestedTeam, passReminders, passDaysLeft, passEndIfBoughtNow, passEndLabel, passForTeam, pickWaitingPass, passTeamKey, passTeamLabel, teamEndLine } from '../seasonPasses';
 
 const now = new Date('2026-12-08T18:00:00Z');
 const later = '2027-09-09T10:00:00Z'; // last day Sep 8 in Hawaii
@@ -135,4 +135,13 @@ describe("the dashboard's end date", () => {
     expect(line(null, null)).toBe(null);
     expect(line(NONE, null)).toBe(null);
   });
+});
+
+it('the date shown before paying matches what the server gives', () => {
+  const on = (iso) => passEndIfBoughtNow(new Date(iso));
+  expect(on('2026-12-08T18:00:00Z')).toBe('Sep 8, 2027');
+  expect(on('2026-12-09T03:00:00Z')).toBe('Sep 8, 2027'); // still Dec 8 in Chicago
+  expect(on('2026-11-30T18:00:00Z')).toBe('Aug 30, 2027');
+  expect(on('2027-05-31T18:00:00Z')).toBe('Feb 29, 2028'); // leap year
+  expect(on('2026-05-31T18:00:00Z')).toBe('Feb 28, 2027');
 });

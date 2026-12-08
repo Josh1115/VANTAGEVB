@@ -5,6 +5,7 @@ import { usePlan } from '../../hooks/usePlan';
 import { useUiStore } from '../../store/uiStore';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
+import { PASSES_ENABLED } from '../../constants';
 import { supabase } from '../../utils/supabase';
 import { STORAGE_KEYS, setStorageItem, getIntStorage } from '../../utils/storage';
 import { resetTrialCreated } from '../../utils/trialMatchCount';
@@ -282,7 +283,7 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
       {!isActive ? (
         <div className="rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-3 space-y-1">
           <p className="text-sm font-semibold text-slate-300">Import Backup (JSON)</p>
-          <p className="text-xs text-slate-500">Restoring a backup requires an active plan. <button onClick={() => navigate('/upgrade')} className="text-primary hover:text-orange-300 transition-colors font-semibold">Subscribe →</button></p>
+          <p className="text-xs text-slate-500">Restoring a backup requires an active {PASSES_ENABLED ? 'Season Pass' : 'plan'}. <button onClick={() => navigate('/upgrade')} className="text-primary hover:text-orange-300 transition-colors font-semibold">{PASSES_ENABLED ? 'See Season Passes' : 'See plans'} →</button></p>
         </div>
       ) : (
         <>

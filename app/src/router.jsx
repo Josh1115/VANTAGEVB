@@ -6,6 +6,7 @@ import { Spinner } from './components/ui/Spinner';
 // Eagerly loaded — tiny pages or always needed on first paint
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { PASSES_ENABLED } from './constants';
 
 // Lazily loaded — heavy pages only fetched when navigated to
 const TeamsPage           = lazy(() => import('./pages/TeamsPage').then(m => ({ default: m.TeamsPage })));
@@ -41,6 +42,7 @@ const HelpExportingPage        = lazy(() => import('./pages/HelpExportingPage').
 const HelpFirstMatchPage       = lazy(() => import('./pages/HelpFirstMatchPage').then(m => ({ default: m.HelpFirstMatchPage })));
 const HelpLiveMatchPage        = lazy(() => import('./pages/HelpLiveMatchPage').then(m => ({ default: m.HelpLiveMatchPage })));
 const HelpSprayChartsPage = lazy(() => import('./pages/HelpFeatureGuides').then(m => ({ default: m.HelpSprayChartsPage })));
+const HelpSeasonPassesPage = lazy(() => import('./pages/HelpFeatureGuides').then(m => ({ default: m.HelpSeasonPassesPage })));
 const HelpRecordsAwardsPage = lazy(() => import('./pages/HelpFeatureGuides').then(m => ({ default: m.HelpRecordsAwardsPage })));
 const HelpScoutingPage = lazy(() => import('./pages/HelpFeatureGuides').then(m => ({ default: m.HelpScoutingPage })));
 const HelpBenchToolsPage = lazy(() => import('./pages/HelpFeatureGuides').then(m => ({ default: m.HelpBenchToolsPage })));
@@ -107,6 +109,7 @@ export const router = createBrowserRouter([
       { path: 'help/first-match',           element: <S><HelpFirstMatchPage /></S> },
       { path: 'help/live-match',            element: <S><HelpLiveMatchPage /></S> },
       { path: 'help/spray-charts', element: <S><HelpSprayChartsPage /></S> },
+      ...(PASSES_ENABLED ? [{ path: 'help/season-passes', element: <S><HelpSeasonPassesPage /></S> }] : []),
       { path: 'help/records-awards', element: <S><HelpRecordsAwardsPage /></S> },
       { path: 'help/scouting', element: <S><HelpScoutingPage /></S> },
       { path: 'help/bench-tools', element: <S><HelpBenchToolsPage /></S> },

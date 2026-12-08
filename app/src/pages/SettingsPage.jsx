@@ -163,7 +163,7 @@ export function SettingsPage() {
             : plan === 'trial' ? 'text-slate-300'
             : 'text-primary'
           }`}>
-            {isMaster ? 'Master' : hasPackage ? PLAN_LABELS[plan] : isActive ? 'Season Pass' : 'Expired'}
+            {isMaster ? 'Master' : hasPackage ? PLAN_LABELS[plan] : isActive ? 'Season Pass' : PASSES_ENABLED ? 'No Season Pass' : 'Expired'}
           </span>
         </div>
 
@@ -172,7 +172,7 @@ export function SettingsPage() {
         {PASSES_ENABLED && <PassList />}
 
         {/* Credit usage — packages, trial and master; passes have their own list above */}
-        {(hasPackage || !isActive) && (() => {
+        {(hasPackage || !PASSES_ENABLED) && (() => {
           const teamsUsed = activeSeasonTeamCount ?? 0;
           const teamsAllowedDisplay = isMaster ? 'Unlimited' : teamsAllowed === 99 ? '5+' : String(teamsAllowed);
           const teamsRemaining = isMaster ? 'Unlimited' : teamsAllowed === 99 ? 'Unlimited' : String(Math.max(0, teamsAllowed - teamsUsed));

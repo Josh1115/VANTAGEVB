@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '../components/layout/PageHeader';
+import { PassShopPage } from '../components/passes/PassShopPage';
+import { PASSES_ENABLED } from '../constants';
+import { packageEndLabel } from '../utils/planEndLine';
 import { supabase } from '../utils/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { PLAN_PRICES, PLAN_LABELS, usePlan, isBiggerPlan } from '../hooks/usePlan';
@@ -16,6 +19,10 @@ const PLANS = [
 ];
 
 export function UpgradePage() {
+  return PASSES_ENABLED ? <PassShopPage /> : <PackagePage />;
+}
+
+function PackagePage() {
   const { profile, refreshProfile, session } = useAuth();
   const [loadingPlan, setLoadingPlan] = useState(null);
   const [error, setError] = useState('');
@@ -106,7 +113,7 @@ export function UpgradePage() {
             <span className="text-sm text-slate-400">Current plan:</span>
             <span className="text-sm font-bold text-primary">
               {currentLabel} / season
-              {expiresAt && `, expires on ${expiresAt.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`}
+              {expiresAt && `, expires on ${packageEndLabel(expiresAt)}`}
             </span>
           </div>
         )}

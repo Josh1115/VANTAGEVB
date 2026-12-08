@@ -80,7 +80,7 @@ export function PassExpiryBanner() {
   return (
     <div className="bg-amber-900/60 border-b border-amber-700 px-4 py-2 flex items-center justify-between gap-2 text-xs">
       <span className="text-amber-300 font-semibold">{passTeamLabel(first.team, teams)}: pass ends {inDays(first.daysLeft)}</span>
-      <button onClick={() => navigate('/upgrade')} className="text-amber-200 font-black underline shrink-0">Renew</button>
+      <button onClick={() => navigate('/upgrade')} className="text-amber-200 font-black underline shrink-0">Get a pass</button>
     </div>
   );
 }

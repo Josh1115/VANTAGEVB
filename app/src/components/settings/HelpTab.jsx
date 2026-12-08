@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { PASSES_ENABLED } from '../../constants';
 import { GuideGroup } from './GuideGroup';
 import { FAQ_TOPICS } from './helpContent';
 
@@ -9,6 +10,7 @@ const GUIDE_GROUPS = [
   { title: 'Getting Started', items: [
     { to: '/help/first-match',  icon: '🆕', label: 'Your First Match'                 },
     { to: '/help/roster',       icon: '👥', label: 'Managing Your Roster'             },
+    ...(PASSES_ENABLED ? [{ to: '/help/season-passes', icon: '🎟️', label: 'How Season Passes Work' }] : []),
   ] },
   { title: 'Recording a Match', items: [
     { to: '/help/live-match',    icon: '📲', label: 'Live Match Screen Guide'        },

@@ -7,6 +7,9 @@ import { startPlanCheckout } from '../../utils/checkout';
 import { nextPlanExpiry } from '../../utils/seasonPass';
 import { supabase } from '../../utils/supabase';
 import { useUiStore } from '../../store/uiStore';
+import { PASSES_ENABLED } from '../../constants';
+import { packageEndLabel } from '../../utils/planEndLine';
+import { PassShop } from '../passes/PassShop';
 
 export function PricingTab() {
   const navigate = useNavigate();
@@ -85,6 +88,7 @@ export function PricingTab() {
 
   return (
     <div className="p-4 flex flex-col gap-3">
+      {PASSES_ENABLED ? <PassShop /> : (<>
       <p className="text-sm text-slate-400 leading-relaxed text-center">
         Every account starts with a free 5-match trial with full platform access — 1 team, up to 5 matches, no import features. Plans below are one-time, per-season purchases — Vantage does not offer subscriptions.
       </p>
@@ -99,7 +103,7 @@ export function PricingTab() {
             <div>
               <div className="text-sm font-bold text-white">
                 Current plan: {teamsAllowed === 99 ? 'Unlimited Teams' : `${teamsAllowed} Team${teamsAllowed > 1 ? 's' : ''}`} / season
-                {expiresAt && `, expires on ${expiresAt.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`}
+                {expiresAt && `, expires on ${packageEndLabel(expiresAt)}`}
               </div>
               <div className="text-xs text-slate-400">
                 All features included · 50 matches/season
@@ -224,6 +228,7 @@ export function PricingTab() {
           {hasPackage ? 'Change Plan' : 'Subscribe'}
         </button>
       )}
+      </>)}
 
       {profile?.stripe_customer_id && (
         <button

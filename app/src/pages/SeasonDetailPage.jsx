@@ -361,7 +361,7 @@ export function SeasonDetailPage() {
       }
     } catch (e) {
       if (e.code === 'MATCH_LIMIT') {
-        setSchedError(e.message === 'limit' ? 'Match limit reached for this season. Upgrade your plan to add more.' : e.message);
+        setSchedError(e.message === 'limit' ? `This season has reached its ${access.matchLimit}-match limit.` : e.message);
       } else {
         throw e;
       }

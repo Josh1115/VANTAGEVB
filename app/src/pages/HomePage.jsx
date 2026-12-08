@@ -2089,7 +2089,7 @@ export function HomePage() {
               {' '}After that, you won&apos;t be able to add or start matches.
             </p>
             <button onClick={() => navigate('/upgrade')} className="text-sm font-bold text-primary hover:text-orange-300 mt-1">
-              See plans →
+              {PASSES_ENABLED ? 'See Season Passes →' : 'See plans →'}
             </button>
           </div>
         )}

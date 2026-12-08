@@ -27,6 +27,10 @@ import { SeasonFormModal } from '../components/team/SeasonFormModal';
 import { Spinner } from '../components/ui/Spinner';
 
 
+const TEAM_LIMIT_MESSAGE = PASSES_ENABLED
+  ? 'Team limit reached — end a previous season or get a Season Pass'
+  : 'Team limit reached — end a previous season or contact us';
+
 const ORG_COLORS = [
   { id: 'red',    label: 'Red',    bg: '#dc2626', border: '#ef4444' },
   { id: 'orange', label: 'Orange', bg: '#ea580c', border: '#e8530b' },
@@ -400,7 +404,7 @@ function TeamFormModal({ onClose, orgId, team, orgType }) {
       if (!team && !isMaster) {
         const currentCount = await countActiveSeasonTeams();
         if (currentCount >= teamLimit) {
-          showToast('Team limit reached — end a previous season or upgrade your plan', 'error');
+          showToast(TEAM_LIMIT_MESSAGE, 'error');
           setSaving(false);
           return;
         }
@@ -958,7 +962,7 @@ function OrgSection({ org, onEditOrg, onDeleteOrg, onAddTeam, onEditTeam, onDele
             <IconTrash />
           </button>
         </div>
-        <Button size="sm" onClick={onAddTeam ?? undefined} disabled={!onAddTeam} title={!onAddTeam ? 'Team limit reached — end a previous season or upgrade your plan' : undefined}>+ Team</Button>
+        <Button size="sm" onClick={onAddTeam ?? undefined} disabled={!onAddTeam} title={!onAddTeam ? TEAM_LIMIT_MESSAGE : undefined}>+ Team</Button>
       </div>
 
       {(teams ?? []).length === 0 ? (
@@ -970,7 +974,7 @@ function OrgSection({ org, onEditOrg, onDeleteOrg, onAddTeam, onEditTeam, onDele
             action={
               onAddTeam
                 ? <Button onClick={onAddTeam}>+ Add Team</Button>
-                : <p className="text-xs text-slate-500">End a previous season or upgrade your plan to add more teams</p>
+                : <p className="text-xs text-slate-500">{TEAM_LIMIT_MESSAGE}</p>
             }
           />
         </div>

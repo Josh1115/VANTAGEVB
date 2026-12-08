@@ -23,6 +23,15 @@ export function passEndLabel(pass) {
   return new Date(new Date(pass.ends_at).getTime() - 1)
     .toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Pacific/Honolulu' });
 }
+// Last day of a pass bought right now: 9 months after today's Chicago date, the same
+// sum the server does (Nov 30 + 9 months = Aug 30; May 31 + 9 months = Feb 28).
+export function passEndIfBoughtNow(now = new Date()) {
+  const [y, m, d] = now.toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }).split('-').map(Number);
+  const daysInMonth = new Date(Date.UTC(y, m - 1 + 10, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + 9, Math.min(d, daysInMonth)))
+    .toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+}
+
 // Whole calendar days from today (on this device) to the pass's last day: 0 = today.
 export function passDaysLeft(pass, now = new Date()) {
   const [y, m, d] = new Date(new Date(pass.ends_at).getTime() - 1)

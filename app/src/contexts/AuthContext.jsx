@@ -233,7 +233,7 @@ export function AuthProvider({ children }) {
     try {
       // A coach who already has a plan can't move up to a bigger one here.
       const { data: prof } = await supabase.from('profiles').select('plan, plan_expires_at').eq('id', session.user.id).single();
-      if (isBiggerPlan(resolvePlanFromProfile(prof).plan, planKey)) { router.navigate('/upgrade'); return; }
+      if (!PASSES_ENABLED && isBiggerPlan(resolvePlanFromProfile(prof).plan, planKey)) { router.navigate('/upgrade'); return; }
       await startPlanCheckout(session, planKey);
     } catch {
       // Surface the failure instead of dropping it silently — the visitor picked
