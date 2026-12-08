@@ -39,7 +39,6 @@ export function LoginPage({ onSignup }) {
   const [error,      setError]      = useState('');
   const [loading,    setLoading]    = useState(false);
   const [forgotSent,   setForgotSent]   = useState(false);
-  const [pricingOpen,  setPricingOpen]  = useState(true);
   const [captchaToken, setCaptchaToken] = useState(null);
   const [programCount, setProgramCount] = useState(null);
   const [testimonialIdx,     setTestimonialIdx]     = useState(() => Math.floor(Math.random() * TESTIMONIALS.length));
@@ -238,6 +237,13 @@ export function LoginPage({ onSignup }) {
                 <span className="block text-sm leading-none font-semibold mt-2">{TRIAL_MATCH_LIMIT} matches free · No credit card</span>
               </button>
               <button
+                type="button"
+                onClick={() => scrollToSection('pricing-section')}
+                className="-my-2 py-2 text-center text-base font-semibold text-slate-300 hover:text-white transition-colors"
+              >
+                Plans from <span className="font-black text-white">$79.99/season</span> <span aria-hidden="true">↓</span>
+              </button>
+              <button
                 onClick={() => setShowForm(true)}
                 className="w-full rounded-2xl border-2 border-slate-600 bg-slate-800/40 py-3 text-[18.4px] leading-none font-black text-white tracking-wide active:scale-[0.97] transition-transform"
               >
@@ -252,16 +258,56 @@ export function LoginPage({ onSignup }) {
                 style={{ aspectRatio: '3448 / 1804' }}
               />
 
-              <div className="grid grid-cols-2 gap-3">
-                {[['View Pricing', 'pricing-section'], ['View FAQs', 'faq-section']].map(([label, id]) => (
-                  <button
-                    key={id}
-                    onClick={() => scrollToSection(id)}
-                    className="rounded-2xl border border-slate-700 bg-slate-800/60 py-3 text-sm font-bold text-white tracking-wide hover:bg-slate-800 active:scale-[0.98] transition-transform"
-                  >
-                    {label}
-                  </button>
-                ))}
+              <button
+                type="button"
+                onClick={() => scrollToSection('faq-section')}
+                className="self-center w-1/2 rounded-2xl border border-slate-700 bg-slate-800/60 py-3 text-sm font-bold text-white tracking-wide hover:bg-slate-800 active:scale-[0.98] transition-transform"
+              >
+                View FAQs
+              </button>
+
+              {/* ── Pricing ── */}
+              <div id="pricing-section" className="w-full rounded-2xl border border-slate-700 overflow-hidden">
+                <p className="px-4 py-3 bg-slate-800/60 text-center text-sm font-bold text-white tracking-wide">PRICING PLANS</p>
+                <div className="px-4 pb-4 pt-3 bg-slate-900/60 space-y-2">
+                  {/* Trial */}
+                  <div className="rounded-xl border border-slate-700 px-3 py-2.5 flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-bold text-white">Trial</p>
+                      <p className="text-xs text-slate-400">1 team · 5 matches</p>
+                    </div>
+                    <span className="text-sm font-black" style={{ color: '#e8530b' }}>FREE</span>
+                  </div>
+                  {[
+                    { key: '1_team',      label: '1 Team',   price: '$79.99',  desc: '1 team · 50 matches/season' },
+                    { key: '2_teams',     label: '2 Teams',  price: '$139.99', desc: '2 teams · 50 matches/season each' },
+                    { key: '3_teams',     label: '3 Teams',  price: '$189.99', desc: '3 teams · 50 matches/season each' },
+                    { key: '4_teams',     label: '4 Teams',  price: '$229.99', desc: '4 teams · 50 matches/season each' },
+                    { key: '5plus_teams', label: '5 Teams',  price: '$259.99', desc: '5 teams · 50 matches/season each' },
+                  ].map(({ key, label, price, desc }) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => {
+                        localStorage.setItem(PENDING_PLAN_KEY, key);
+                        onSignup();
+                      }}
+                      className="w-full rounded-xl border border-slate-700 hover:border-primary/60 bg-transparent hover:bg-primary/5 px-3 py-2.5 flex items-center justify-between transition-colors active:scale-[0.98]"
+                    >
+                      <div className="text-left">
+                        <p className="text-sm font-bold text-white">{label}</p>
+                        <p className="text-xs text-slate-400">{desc}</p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0 ml-3">
+                        <div className="text-right">
+                          <p className="text-sm font-black" style={{ color: '#e8530b' }}>{price}</p>
+                          <p className="text-[10px] text-slate-500">/season</p>
+                        </div>
+                        <span className="text-slate-500">›</span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <a
@@ -289,14 +335,6 @@ export function LoginPage({ onSignup }) {
               <div className="w-full">
                 <NetDivider className="mt-2" />
               </div>
-              <h2
-                className="text-[36.8px] font-black uppercase leading-none tracking-[0.15em] text-center"
-                style={{ color: '#ffffff' }}
-              >
-                ELEVATE TO YOUR VANTAGE
-              </h2>
-              <img src="/icons/logo_vec2.png" alt="Vantage logo" className="mx-auto mt-4" style={{ width: '40%' }} />
-
               {/* ── Feature Card: Live Stat View ── */}
               <div className="w-full mt-6">
                 <p
@@ -702,65 +740,6 @@ export function LoginPage({ onSignup }) {
                 </p>
               </div>
 
-              {/* ── Pricing ── */}
-              <div id="pricing-section" className="w-full mt-8 rounded-2xl border border-slate-700 overflow-hidden">
-                <button
-                  onClick={() => setPricingOpen(o => !o)}
-                  className="w-full relative overflow-hidden flex items-center justify-center px-4 py-3 bg-slate-800/60 hover:bg-slate-800 transition-colors btn-shimmer"
-                >
-                  <span className="text-sm font-bold text-white tracking-wide">VIEW PRICING PLANS</span>
-                  <svg
-                    className="w-4 h-4 text-slate-400 transition-transform duration-300 absolute right-4"
-                    style={{ transform: pricingOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}
-                    viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
-                  >
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </button>
-
-                {pricingOpen && (
-                  <div className="px-4 pb-4 pt-3 bg-slate-900/60 space-y-2">
-                    {/* Trial */}
-                    <div className="rounded-xl border border-slate-700 px-3 py-2.5 flex items-center justify-between">
-                      <div>
-                        <p className="text-sm font-bold text-white">Trial</p>
-                        <p className="text-xs text-slate-400">1 team · 5 matches</p>
-                      </div>
-                      <span className="text-sm font-black" style={{ color: '#e8530b' }}>FREE</span>
-                    </div>
-                    {[
-                      { key: '1_team',      label: '1 Team',   price: '$79.99',  desc: '1 team · 50 matches/season' },
-                      { key: '2_teams',     label: '2 Teams',  price: '$139.99', desc: '2 teams · 50 matches/season each' },
-                      { key: '3_teams',     label: '3 Teams',  price: '$189.99', desc: '3 teams · 50 matches/season each' },
-                      { key: '4_teams',     label: '4 Teams',  price: '$229.99', desc: '4 teams · 50 matches/season each' },
-                      { key: '5plus_teams', label: '5 Teams',  price: '$259.99', desc: '5 teams · 50 matches/season each' },
-                    ].map(({ key, label, price, desc }) => (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => {
-                          localStorage.setItem(PENDING_PLAN_KEY, key);
-                          onSignup();
-                        }}
-                        className="w-full rounded-xl border border-slate-700 hover:border-primary/60 bg-transparent hover:bg-primary/5 px-3 py-2.5 flex items-center justify-between transition-colors active:scale-[0.98]"
-                      >
-                        <div className="text-left">
-                          <p className="text-sm font-bold text-white">{label}</p>
-                          <p className="text-xs text-slate-400">{desc}</p>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0 ml-3">
-                          <div className="text-right">
-                            <p className="text-sm font-black" style={{ color: '#e8530b' }}>{price}</p>
-                            <p className="text-[10px] text-slate-500">/year</p>
-                          </div>
-                          <span className="text-slate-500">›</span>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
               {/* ── FAQ ── */}
               <div className="w-full mt-8" id="faq-section">
                 <p className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
@@ -769,11 +748,15 @@ export function LoginPage({ onSignup }) {
                 <div className="space-y-2.5">
                   {[
                     { q: 'Does it work at an away gym with no WiFi or cell signal?', a: 'Yes — Vantage is fully offline-first. Every stat is saved directly on your device, no internet needed to record a match.' },
-                    { q: 'Can a JV coach and Varsity coach share one account?', a: 'Yes — with a 2-Team plan, one login can hold both teams. Each coach records their own team, and data merges automatically each time they log in with internet on (or anytime either one taps "Save to Cloud"). A 2-Team plan ($139.99 / season) also runs cheaper than buying two separate 1-Team plans ($79.99 each).' },
+                    { q: 'Can a JV coach and Varsity coach share one account?', a: 'Yes — with a 2-Team plan, one login can hold both teams. Each coach records their own team, then taps "Sync Now" in Settings with internet on to combine the data. A 2-Team plan ($139.99 / season) also runs cheaper than buying two separate 1-Team plans ($79.99 each).' },
                     { q: 'Does it work for middle school teams?', a: 'Yes — pick Middle School when you add your school. Teams use 8th Grade, 7th Grade, 6th Grade, A Team or B Team levels, players use 6th–8th grades, and 8th graders move up to high school at season end. One login can hold your high school and middle school teams on a multi-team plan.' },
-                    { q: 'What happens if I lose my phone or switch devices?', a: 'Your data isn\'t lost as long as you\'ve backed up — either a manual export file or "Save to Cloud," both available in Settings.' },
+                    { q: 'What happens if I lose my phone or switch devices?', a: 'Your data isn\'t lost as long as you\'ve backed up — either a manual export file or "Sync Now," both available in Settings. Tap Sync Now after each match to keep your cloud copy current.' },
                     { q: 'Is there a trial?', a: 'Yes — a trial account can start 1 team and utilize five matches (whether exhibition or regular season), with all Vantage features accessible. No credit card required for sign up.' },
-                    { q: 'Can I export my stats to MaxPreps or a spreadsheet?', a: 'Yes — one-tap MaxPreps CSV upload, plus PDF and CSV export after every match.' },
+                    { q: 'How long does a plan last?', a: 'One season. Plans bought June through November run through January 31. Plans bought December through May run through July 31.' },
+                    { q: 'Does my plan renew automatically?', a: 'No — you are never charged automatically. When your plan ends, you choose whether to buy the next season.' },
+                    { q: 'Can I add more teams later?', a: 'Yes — upgrade anytime during your plan and pay only the difference. For example, going from 2 Teams to 3 Teams is $50.' },
+                    { q: 'What devices does it work on?', a: 'iPads and other tablets, computers, and phones. It runs in your web browser, and you can add it to your home screen like an app. We recommend a tablet for tracking live matches.' },
+                    { q: 'Can I export my stats to MaxPreps or a spreadsheet?', a: 'Yes — download a MaxPreps-ready file and upload it to MaxPreps, plus PDF and CSV export after every match.' },
                   ].map(({ q, a }) => (
                     <div key={q} className="rounded-xl border border-slate-700 bg-slate-800/40 px-4 py-3">
                       <p className="text-sm font-bold text-white">{q}</p>
