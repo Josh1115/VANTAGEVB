@@ -32,6 +32,10 @@ CREATE POLICY "season_passes_select_own" ON season_passes
 -- All three return how many passes that payment has, so 0 means "unknown payment".
 
 -- Safe to repeat: a second call for the same payment adds nothing.
+-- A pass works through the END of its last day (9 months after the Chicago date
+-- it was paid), so it can't run out mid-match. "End of day" is midnight in Hawaii,
+-- the last US state to get there. To show the date, format (ends_at - 1 ms) in
+-- the Pacific/Honolulu time zone, or it can read as the next day.
 CREATE OR REPLACE FUNCTION grant_season_passes(
   p_user_id uuid, p_payment_id text, p_quantity integer, p_paid_at timestamptz
 ) RETURNS integer LANGUAGE plpgsql SECURITY INVOKER SET search_path = public AS $f$
@@ -40,7 +44,9 @@ BEGIN
     RAISE EXCEPTION 'bad pass quantity: %', p_quantity;
   END IF;
   INSERT INTO season_passes (user_id, payment_id, slot, starts_at, ends_at)
-  SELECT p_user_id, p_payment_id, s, p_paid_at, p_paid_at + interval '9 months'
+  SELECT p_user_id, p_payment_id, s, p_paid_at,
+    (date_trunc('day', p_paid_at AT TIME ZONE 'America/Chicago')
+      + interval '9 months' + interval '1 day') AT TIME ZONE 'Pacific/Honolulu'
   FROM generate_series(1, p_quantity) AS s
   ON CONFLICT (payment_id, slot) DO NOTHING;
   RETURN (SELECT count(*)::integer FROM season_passes WHERE payment_id = p_payment_id);
