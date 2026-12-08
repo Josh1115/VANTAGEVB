@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
 import OpponentSuggestions, { OPPONENT_LIST_ID } from '../shared/OpponentSuggestions';
-import { MATCH_STATUS } from '../../constants';
+import { MATCH_STATUS, PASSES_ENABLED } from '../../constants';
 import { fmtDate, fmtHitting, fmtPct } from '../../stats/formatters';
 import { computeMatchStats, computeTeamStats, computePlayerStats } from '../../stats/engine';
 import { STORAGE_KEYS, getPlayoffLabel } from '../../utils/storage';
@@ -29,7 +29,7 @@ import { useOurSeed } from '../../hooks/useOurSeed';
 import { PlayoffRoundPicker } from '../shared/PlayoffRoundPicker';
 import { ScheduleImportModal } from '../match/ScheduleImportModal';
 import { usePlan } from '../../hooks/usePlan';
-import { MATCHES_LOCKED_MESSAGE } from '../../utils/planLimits';
+import { useMatchAccess } from '../../hooks/usePasses';
 import { consumeMatchSlotStrict } from '../../utils/supabase';
 import { readTrialCreated, noteTrialMatchCreated, raiseTrialCreatedFloor } from '../../utils/trialMatchCount';
 import { useUiStore, selectShowToast, selectShowUpgradeNudge } from '../../store/uiStore';
@@ -37,7 +37,7 @@ import { useUiStore, selectShowToast, selectShowUpgradeNudge } from '../../store
 export function SeasonScheduleTab({ seasonId }) {
   const navigate = useNavigate();
   const playoffLabel = getPlayoffLabel();
-  const { isMaster, plan, matchLimit, matchesLocked } = usePlan();
+  const { isMaster } = usePlan();
   const [confirmEndedGame, setConfirmEndedGame] = useState(false);
   const showToast = useUiStore(selectShowToast);
   const oppInputRef = useRef(null);
@@ -79,6 +79,7 @@ export function SeasonScheduleTab({ seasonId }) {
 
     return { season, team, matches, playerNames, playerJerseys };
   }, [seasonId]);
+  const access = useMatchAccess(data?.season?.team_id);
 
 
   const historyEntry = useLiveQuery(
@@ -235,11 +236,14 @@ export function SeasonScheduleTab({ seasonId }) {
   async function handleScheduleGame(endedConfirmed = false, addAnother = false) {
     if (!schedOpp.trim()) return;
     if (!editMatchId) {
-      if (matchesLocked) { setSchedError(MATCHES_LOCKED_MESSAGE); return; }
+      if (!PASSES_ENABLED && access.locked) { setSchedError(access.message); return; }
       if (season?.status === 'ended' && !endedConfirmed) { setConfirmEndedGame({ addAnother }); return; }
     }
     setSchedSaving(true);
     try {
+      const gate = editMatchId ? null : await access.check();
+      if (gate && !gate.ok) { setSchedError(gate.message); return; }
+      const { plan, matchLimit } = gate ?? access;
       const oppRecord = await findOrCreateOpponent(schedOpp);
       if (schedSharedLogo && schedSharedLogo.key === normOppName(schedOpp) && !oppRecord.logo_data_url) {
         await db.opponents.update(oppRecord.id, { logo_data_url: schedSharedLogo.logo });
@@ -273,7 +277,7 @@ export function SeasonScheduleTab({ seasonId }) {
           try {
             const slot = await consumeMatchSlotStrict();
             trialServerConfirmed = true;
-            if (slot) {
+            if (slot?.used != null) {
               raiseTrialCreatedFloor(slot.used);
               if (slot.used === 4 || slot.used >= slot.limit) showUpgradeNudge(slot.used, slot.limit);
               else showToast(`Trial match ${slot.used} of ${slot.limit} used`, 'info');

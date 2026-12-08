@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { PASSES_ENABLED } from '../constants';
 
 export const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL,
@@ -23,10 +24,18 @@ export async function fetchProgramCount(state = 'IL') {
 // user can reasonably be asked to have a connection once. Without this, a
 // trial account could dodge the limit forever by staying offline (or
 // clearing local data) without ever creating a new account.
+// Ask the server for a match slot. With passes on it's the version that knows about
+// them: passId is the team's pass, or null when there isn't one or we aren't sure.
+export function requestMatchSlot(passId = null) {
+  return PASSES_ENABLED
+    ? supabase.rpc('consume_pass_match_slot', { p_pass_id: passId })
+    : supabase.rpc('consume_match_slot');
+}
+
 export async function consumeMatchSlotStrict() {
   let data, error;
   try {
-    ({ data, error } = await supabase.rpc('consume_match_slot'));
+    ({ data, error } = await requestMatchSlot());
   } catch (err) {
     error = err;
   }

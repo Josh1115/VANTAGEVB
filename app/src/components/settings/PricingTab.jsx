@@ -12,7 +12,7 @@ export function PricingTab() {
   const navigate = useNavigate();
   const showToast = useUiStore((s) => s.showToast);
   const { session, profile, refreshProfile } = useAuth();
-  const { plan, isActive, isMaster, expiresAt, daysUntilExpiry, teamsAllowed, tier } = usePlan();
+  const { plan, isActive, hasPackage, isMaster, expiresAt, daysUntilExpiry, teamsAllowed, tier } = usePlan();
   // End date a purchase today would get (season passes: Fall → Jan 31, Spring → Jul 31).
   const coversThrough = new Date(nextPlanExpiry(profile?.plan_expires_at, new Date(), tier === 2).getTime() - 1)
     .toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Chicago' });
@@ -92,7 +92,7 @@ export function PricingTab() {
         Fall pass (bought Jun–Nov) runs through Jan 31 · Spring pass (bought Dec–May) runs through Jul 31.
         {!isMaster && <> A purchase today covers through <span className="text-slate-300 font-semibold">{coversThrough}</span>.</>}
       </p>
-      {isMaster ? null : isActive ? (
+      {isMaster ? null : hasPackage ? (
         <div className="space-y-2">
           <div className="flex items-center gap-3">
             <span className="text-emerald-400 text-lg font-black">✓</span>
@@ -125,7 +125,7 @@ export function PricingTab() {
         </div>
       ) : (
         <>
-          {!!profile?.plan_expires_at && (
+          {!isActive && !!profile?.plan_expires_at && (
             <div className="flex items-center justify-between gap-3 bg-amber-900/30 border border-amber-600/40 rounded-xl px-3 py-2.5 mt-3">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="text-amber-400 shrink-0">⚠</span>
@@ -219,7 +219,7 @@ export function PricingTab() {
           onClick={() => navigate('/upgrade')}
           className="mt-3 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary/90 active:scale-95 text-white font-black text-sm transition-all duration-150"
         >
-          {isActive ? 'Change Plan' : 'Subscribe'}
+          {hasPackage ? 'Change Plan' : 'Subscribe'}
         </button>
       )}
 

@@ -1,6 +1,6 @@
 -- Season Passes: 1 pass = 1 team for 9 months from payment.
--- Sits beside today's packages (profiles.plan / plan_expires_at), which this
--- file does not touch. Nothing writes here until create-checkout's PASSES_ON
+-- Sits beside today's packages (profiles.plan / plan_expires_at), which are never
+-- changed here; the one thing a purchase does to profiles is end a free trial. Nothing writes here until create-checkout's PASSES_ON
 -- switch is turned on. Safe to run more than once.
 
 -- ===== PART 1: one row per pass =====
@@ -39,6 +39,8 @@ CREATE POLICY "season_passes_select_own" ON season_passes
 CREATE OR REPLACE FUNCTION grant_season_passes(
   p_user_id uuid, p_payment_id text, p_quantity integer, p_paid_at timestamptz
 ) RETURNS integer LANGUAGE plpgsql SECURITY INVOKER SET search_path = public AS $f$
+DECLARE
+  v_added integer;
 BEGIN
   IF p_quantity IS NULL OR p_quantity NOT BETWEEN 1 AND 5 THEN
     RAISE EXCEPTION 'bad pass quantity: %', p_quantity;
@@ -49,6 +51,12 @@ BEGIN
       + interval '9 months' + interval '1 day') AT TIME ZONE 'Pacific/Honolulu'
   FROM generate_series(1, p_quantity) AS s
   ON CONFLICT (payment_id, slot) DO NOTHING;
+  GET DIAGNOSTICS v_added = ROW_COUNT;
+  -- Buying a pass ends the trial (matches are kept). First delivery only.
+  IF v_added > 0 THEN
+    UPDATE profiles SET plan = 'inactive', plan_expires_at = NULL, updated_at = now()
+    WHERE id = p_user_id AND plan = 'trial';
+  END IF;
   RETURN (SELECT count(*)::integer FROM season_passes WHERE payment_id = p_payment_id);
 END;
 $f$;

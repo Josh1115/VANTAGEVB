@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
+import { passIdsForTeams } from '../../hooks/usePasses';
+import { useUiStore } from '../../store/uiStore';
 import {
   findDuplicateOrgGroups, pickDefaultOrgWinner, mergeOrgGroup,
   findDuplicateTeamGroups, pickDefaultTeamWinner, mergeTeamGroup,
@@ -231,9 +234,20 @@ export function DedupeModal({ onClose }) {
     })();
   }, []);
 
+  const { passes, releasePasses } = useAuth();
+  const openPassAttach = useUiStore((st) => st.openPassAttach);
+
   async function handleMergeAll() {
     setPhase('merging');
     try {
+      // A Season Pass on a copy that's about to go: free it, then offer it to the copy that stays.
+      const freedPassIds = [];
+      let keptTeamId = null;
+      for (let i = 0; i < teamEntries.length; i++) {
+        if (!teamEntries[i].safeToMerge) continue;
+        const ids = await passIdsForTeams(passes, teamEntries[i].teams.map((t) => t.id).filter((id) => id !== teamWinners[i]));
+        if (ids.length) { freedPassIds.push(...ids); keptTeamId = teamWinners[i]; }
+      }
       let orgsMerged = 0, teamsMerged = 0, playersMerged = 0, oppsMerged = 0;
       for (let i = 0; i < orgGroups.length; i++) {
         await mergeOrgGroup(orgGroups[i], orgWinners[i]);
@@ -254,6 +268,10 @@ export function DedupeModal({ onClose }) {
       }
       setSummary({ orgsMerged, teamsMerged, playersMerged, oppsMerged });
       setPhase('done');
+      if (freedPassIds.length) {
+        await releasePasses(freedPassIds);
+        openPassAttach(keptTeamId);
+      }
     } catch (err) {
       setError(err.message ?? 'Merge failed.');
       setPhase('review');

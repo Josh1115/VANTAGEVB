@@ -7,7 +7,7 @@ import { STORAGE_KEYS, getStorageItem, setStorageItem, getIntStorage, getPlayoff
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
-import { MATCH_STATUS } from '../constants';
+import { MATCH_STATUS, PASSES_ENABLED } from '../constants';
 import { fmtDate, fmtHitting, fmtPct } from '../stats/formatters';
 import { currentStreak, seasonOpener, sortByDateTime, postseasonSide } from '../utils/seasonSummary';
 import { PostseasonDivider } from '../components/shared/PostseasonDivider';
@@ -15,6 +15,7 @@ import { allTimeRank, resolveSeasonFinish, seasonTitles } from '../utils/seasonU
 import { computePlayerStats, computeTeamStats } from '../stats/engine';
 import { deleteMatch, getContactsForMatches } from '../stats/queries';
 import { useUiStore, selectShowToast } from '../store/uiStore';
+import { PassReminderCard } from '../components/passes/PassInfo';
 import { useAuth } from '../contexts/AuthContext';
 import { usePlan } from '../hooks/usePlan';
 import { renewalReminderDays } from '../utils/planLimits';
@@ -565,7 +566,7 @@ export function HomePage() {
   const defaultTeamId   = getIntStorage(STORAGE_KEYS.DEFAULT_TEAM_ID);
   const defaultSeasonId = getIntStorage(STORAGE_KEYS.DEFAULT_SEASON_ID);
   function handleStartNewSeason() {
-    if (!isActive && !isMaster) { showToast('Your plan has expired. Renew your plan to start a new season.', 'error'); return; }
+    if (!PASSES_ENABLED && !isActive && !isMaster) { showToast('Your plan has expired. Renew your plan to start a new season.', 'error'); return; }
     setShowNewSeason(true);
   }
 
@@ -2076,6 +2077,7 @@ export function HomePage() {
           </button>
         </div>
 
+        {PASSES_ENABLED && <PassReminderCard />}
         {renewalDays != null && (
           <div className="mx-4 mb-6 rounded-xl border border-amber-700/50 bg-amber-900/20 px-4 py-3 text-center">
             <p className="text-sm text-amber-300">

@@ -201,6 +201,11 @@ export const MATCH_DUPE_REVIEW_WINDOW_HOURS = 48;
 // "Restore from Cloud" tap.
 export const AUTO_SYNC_ENABLED = false;
 
+// Season Passes (1 pass = 1 team for 9 months). Off unless the site is built with
+// VITE_PASSES_ON=true; while off, plans work exactly as before. The server has its
+// own switch for selling them (PASSES_ON in create-checkout).
+export const PASSES_ENABLED = import.meta.env.VITE_PASSES_ON === 'true';
+
 // NFHS rules
 // MAX_SUBS_PER_SET: intentionally 18 (club/college rules) rather than NFHS's 12.
 // Overridable via localStorage key 'vbstat_max_subs'. Change to 12 for strict NFHS play.

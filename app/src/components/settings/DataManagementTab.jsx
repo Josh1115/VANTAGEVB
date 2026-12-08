@@ -25,8 +25,8 @@ import { shouldShowSyncSteps, SYNC_DONE_TOAST } from '../../utils/syncSteps';
 export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
   const navigate = useNavigate();
   const showToast = useUiStore((s) => s.showToast);
-  const { session } = useAuth();
-  const { isActive, isMaster, teamsAllowed, matchLimit } = usePlan();
+  const { session, passes, releasePasses } = useAuth();
+  const { isActive, isMaster, teamsAllowed, teamLimit, matchLimit } = usePlan();
   const fileInputRef = useRef(null);
 
   // MaxPreps Team ID per team (Varsity and JV have different IDs); saved on the
@@ -185,7 +185,7 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
 
     setImporting(true);
     try {
-      await importBackup(pendingFile, { teamsAllowed, matchLimit });
+      await importBackup(pendingFile, { teamsAllowed: teamLimit, matchLimit });
       showToast('Backup imported successfully', 'success');
       window.location.reload();
     } catch (e) {
@@ -202,6 +202,8 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
       });
       setStorageItem(STORAGE_KEYS.DEFAULT_TEAM_ID, null);
       setStorageItem(STORAGE_KEYS.DEFAULT_SEASON_ID, null);
+      // Every team is gone, so every Season Pass is free for a new one.
+      await releasePasses((passes ?? []).filter((p) => p.team_uid).map((p) => p.id));
       // The server-side trial counter is reset to 0 below — keep the local
       // "matches ever created" tally in step with it.
       resetTrialCreated();

@@ -18,6 +18,11 @@ export const useUiStore = create((set) => ({
   // second-to-last (4 of 5) or last (5 of 5) match slot.
   showUpgradeNudge: (used, limit) => set({ upgradeNudge: { used, limit } }),
   closeUpgradeNudge: () => set({ upgradeNudge: null }),
+
+  // "Which team is this pass for?" — { teamId } suggests a team (isNewTeam: just made), null = closed
+  passAttach: null,
+  openPassAttach: (teamId = null, isNewTeam = false) => set({ passAttach: { teamId, isNewTeam } }),
+  closePassAttach: () => set({ passAttach: null }),
 }));
 
 export const selectToast             = (s) => s.toast;

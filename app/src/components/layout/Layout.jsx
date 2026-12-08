@@ -13,6 +13,9 @@ import { autoSaveBackup } from '../../stats/backup';
 import { useInstallPrompt } from '../../hooks/useInstallPrompt';
 import { usePlan } from '../../hooks/usePlan';
 import { useAuth } from '../../contexts/AuthContext';
+import { PASSES_ENABLED } from '../../constants';
+import { PassAttachHost } from '../passes/PassAttachModal';
+import { PassExpiryBanner } from '../passes/PassInfo';
 
 const IOS_BANNER_KEY     = 'vbstat_ios_install_dismissed';
 const ANDROID_BANNER_KEY = 'vbstat_android_install_dismissed';
@@ -258,6 +261,7 @@ export function Layout() {
       <UpdatePrompt />
       <TipsPopup hideNav={hideNav} />
       {!hideNav && <ExpiryBanner />}
+      {PASSES_ENABLED && !hideNav && <PassExpiryBanner />}
       <main className={hideNav ? '' : 'pb-20'}>
         <div className={hideNav ? '' : 'max-w-2xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto'}>
           <ErrorBoundary key={pathname}>
@@ -301,6 +305,7 @@ export function Layout() {
       )}
 
       <UpgradeNudgeModal />
+      {PASSES_ENABLED && !hideNav && <PassAttachHost />}
       <WhatsNewModal hideNav={hideNav} />
     </div>
   );

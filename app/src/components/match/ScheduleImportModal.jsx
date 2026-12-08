@@ -1,12 +1,13 @@
 import { useState, useRef } from 'react';
 import Papa from 'papaparse';
 import { db } from '../../db/schema';
-import { MATCH_STATUS } from '../../constants';
+import { MATCH_STATUS, PASSES_ENABLED } from '../../constants';
 import { matchDateISO } from '../../utils/matchDate';
 import { clearMatchTombstone } from '../../stats/merge';
 import { useUiStore, selectShowToast } from '../../store/uiStore';
 import { usePlan } from '../../hooks/usePlan';
-import { MATCHES_LOCKED_MESSAGE } from '../../utils/planLimits';
+import { useMatchAccess } from '../../hooks/usePasses';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
@@ -59,7 +60,9 @@ export function ScheduleImportModal({ seasonId, onClose }) {
   const [saving, setSaving] = useState(false);
   const fileRef = useRef(null);
   const showToast = useUiStore(selectShowToast);
-  const { isMaster, matchLimit, matchesLocked } = usePlan();
+  const { isMaster } = usePlan();
+  const teamId = useLiveQuery(async () => (await db.seasons.get(seasonId))?.team_id, [seasonId]);
+  const access = useMatchAccess(teamId);
   const [confirmEnded, setConfirmEnded] = useState(false);
 
   function handleFile(file) {
@@ -112,13 +115,16 @@ export function ScheduleImportModal({ seasonId, onClose }) {
 
   async function handleImport(endedConfirmed = false) {
     if (!rows?.length) return;
-    if (matchesLocked) { setParseError(MATCHES_LOCKED_MESSAGE); return; }
+    if (!PASSES_ENABLED && access.locked) { setParseError(access.message); return; }
     if (!endedConfirmed && (await db.seasons.get(seasonId))?.status === 'ended') {
       setConfirmEnded(true);
       return;
     }
     setSaving(true);
     try {
+      const gate = await access.check();
+      if (!gate.ok) { setParseError(gate.message); return; }
+      const { matchLimit } = gate;
       const [liveCount, season] = await Promise.all([
         db.matches.where('season_id').equals(seasonId).count(),
         db.seasons.get(seasonId),
