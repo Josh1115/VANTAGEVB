@@ -1,5 +1,5 @@
 import { db } from '../db/schema';
-import { addTombstone, tombstoneKeyForMatch, tombstoneKeyForSeason } from './merge';
+import { addTombstone, otherMatchSharesKey, tombstoneKeyForMatch, tombstoneKeyForMatchUid, tombstoneKeyForSeason } from './merge';
 import { STORAGE_KEYS, getIntStorage, setStorageItem } from '../utils/storage';
 
 // Looks up an opponent by exact name, creating it if it doesn't exist yet.
@@ -198,7 +198,12 @@ export async function deleteMatch(matchId) {
   await cascadeDeleteMatchRow(matchId);
 
   if (match && season && team && org) {
-    await addTombstone('match', tombstoneKeyForMatch(org.name, team, season.year, match));
+    const key = tombstoneKeyForMatch(org.name, team, season.year, match);
+    // Another match looks the same (same opponent, same day): mark only this exact
+    // match, or other devices would delete both. No uid → no marker: a match coming
+    // back is better than losing the wrong one.
+    if (!(await otherMatchSharesKey(match, key))) await addTombstone('match', key);
+    else if (match.uid) await addTombstone('match-uid', tombstoneKeyForMatchUid(match.uid));
   }
 
   // Clean up orphaned opponent created solely for this match

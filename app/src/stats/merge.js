@@ -237,6 +237,20 @@ export function tombstoneKeyForMatchUid(uid) {
   return uid;
 }
 
+// True when a different local match has the same natural key as `match`: the same
+// opponent twice in one day (tournaments), or same-named club teams that both
+// played them. A natural-key tombstone would then delete that other match too.
+export async function otherMatchSharesKey(match, key) {
+  const others = await db.matches.filter((m) => m.id !== match.id && nkMatch(m) === nkMatch(match)).toArray();
+  for (const m of others) {
+    const season = await db.seasons.get(m.season_id);
+    const team   = season ? await db.teams.get(season.team_id) : null;
+    const org    = team ? await db.organizations.get(team.org_id) : null;
+    if (org && tombstoneKeyForMatch(org.name, team, season.year, m) === key) return true;
+  }
+  return false;
+}
+
 // Records a delete. De-duped on (type, key) so re-deleting something that's
 // already gone (e.g. via a stale UI state) doesn't pile up duplicate rows.
 export async function addTombstone(type, key) {
