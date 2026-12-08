@@ -10,6 +10,11 @@ const PRICE_TO_PLAN: Record<string, string> = {
   'price_1TovaWR160jcuzTwxMfFpdKd': '5plus_teams',
 };
 
+// Season Passes are sold on the same prices: how many passes each one buys.
+const PLAN_TO_PASSES: Record<string, number> = {
+  '1_team': 1, '2_teams': 2, '3_teams': 3, '4_teams': 4, '5plus_teams': 5,
+};
+
 Deno.serve(async (req) => {
   const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, {
     apiVersion: '2024-04-10',
@@ -63,6 +68,12 @@ Deno.serve(async (req) => {
 
         const userId = session.metadata?.supabase_user_id;
         if (!userId) break;
+
+        // Season Passes: separate from packages, never touches plan or plan_expires_at.
+        if (session.metadata?.kind === 'pass') {
+          await grantPasses(stripe, supabase, session, userId, event.created);
+          break;
+        }
 
         // Fix 1: Derive plan from the actual purchased price ID, not metadata
         // (upgrades: from a checked amount — see planForCheckout).
@@ -126,6 +137,13 @@ Deno.serve(async (req) => {
           charge = await stripe.charges.retrieve(chargeId);
         }
 
+        if (charge.metadata?.kind === 'pass') {
+          await changePasses(supabase, event, charge, 'remove_season_passes', {
+            p_reason: event.type === 'charge.refunded' ? 'refund' : 'dispute',
+          });
+          break;
+        }
+
         const customerId = charge.customer as string | null;
         if (!customerId) break;
 
@@ -145,6 +163,10 @@ Deno.serve(async (req) => {
         }
         const chargeId = typeof dispute.charge === 'string' ? dispute.charge : dispute.charge.id;
         const charge = await stripe.charges.retrieve(chargeId);
+        if (charge.metadata?.kind === 'pass') {
+          await changePasses(supabase, event, charge, 'restore_season_passes');
+          break;
+        }
         const customerId = charge.customer as string | null;
         if (!customerId) break;
 
@@ -218,6 +240,52 @@ async function planForCheckout(
     return null;
   }
   return md.plan!;
+}
+
+const idOf = (x: string | { id: string } | null | undefined): string | null =>
+  typeof x === 'string' ? x : x?.id ?? null;
+
+// Creates the passes a paid checkout bought. The count comes from the price that
+// was paid, not from metadata. Safe to repeat: the database allows each payment's
+// passes only once. Errors are thrown so Stripe tries again.
+async function grantPasses(
+  stripe: Stripe,
+  supabase: Supabase,
+  session: Stripe.Checkout.Session,
+  userId: string,
+  paidAt: number,
+) {
+  const paymentId = idOf(session.payment_intent);
+  if (!paymentId) throw new Error(`pass checkout ${session.id} has no payment`);
+  const lineItems = await stripe.checkout.sessions.listLineItems(session.id, { limit: 1 });
+  const passes = PLAN_TO_PASSES[PRICE_TO_PLAN[lineItems.data[0]?.price?.id ?? ''] ?? ''];
+  if (!passes) throw new Error(`unknown price on pass checkout ${session.id}`);
+  const { error } = await supabase.rpc('grant_season_passes', {
+    p_user_id: userId,
+    p_payment_id: paymentId,
+    p_quantity: passes,
+    p_paid_at: new Date(paidAt * 1000).toISOString(),
+  });
+  if (error) throw error;
+  console.log(`Granted ${passes} season pass(es) to ${userId} for ${paymentId}`);
+}
+
+// Refund, chargeback or won chargeback on a pass payment. Also safe to repeat.
+// 0 passes means the purchase hasn't been handled yet (Stripe can send events out
+// of order), so throw and let Stripe send this one again later.
+async function changePasses(
+  supabase: Supabase,
+  event: Stripe.Event,
+  charge: Stripe.Charge,
+  fn: 'remove_season_passes' | 'restore_season_passes',
+  args: Record<string, string> = {},
+) {
+  const paymentId = idOf(charge.payment_intent);
+  if (!paymentId) throw new Error(`pass charge ${charge.id} has no payment`);
+  const { data, error } = await supabase.rpc(fn, { p_payment_id: paymentId, ...args });
+  if (error) throw error;
+  if (!data) throw new Error(`${event.type}: no passes found yet for ${paymentId}`);
+  console.log(`${event.type}: ${fn} on ${data} pass(es) for ${paymentId}`);
 }
 
 // Changing plan time isn't safe to repeat, so claim the event first. Returns

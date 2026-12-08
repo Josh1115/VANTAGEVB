@@ -49,9 +49,16 @@ Deno.serve(async (req) => {
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError || !user) throw new Error('Unauthorized');
 
-    const { plan } = await req.json();
+    const { plan, kind } = await req.json();
     const priceId = PRICE_IDS[plan];
     if (!priceId) throw new Error(`Unknown plan: ${plan}`);
+
+    // Season Passes use the same 5 prices ('3_teams' = 3 passes). Off until the
+    // PASSES_ON secret is 'true'; without kind 'pass' this sells packages as before.
+    const isPass = kind === 'pass';
+    if (isPass && Deno.env.get('PASSES_ON') !== 'true') {
+      throw new Error('Season Passes are not available yet.');
+    }
 
     const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, {
       apiVersion: '2024-04-10',
@@ -71,7 +78,7 @@ Deno.serve(async (req) => {
     const currentIsActivePaid = !!profile?.plan
       && PLAN_RANK[profile.plan] !== undefined
       && (!currentExpires || currentExpires > new Date());
-    if (currentIsActivePaid && PLAN_RANK[plan] < PLAN_RANK[profile!.plan]) {
+    if (!isPass && currentIsActivePaid && PLAN_RANK[plan] < PLAN_RANK[profile!.plan]) {
       throw new Error(
         `You already have an active ${profile!.plan.replace('_', ' ')} plan through ${currentExpires ? currentExpires.toDateString() : 'a later date'}. ` +
         `You can renew the same tier or upgrade to a bigger one, but not switch down while it's still active.`
@@ -83,7 +90,7 @@ Deno.serve(async (req) => {
     // the amount again before granting the plan (+6 months, like any purchase).
     let lineItem: Stripe.Checkout.SessionCreateParams.LineItem = { price: priceId, quantity: 1 };
     let upgradeFrom: string | null = null;
-    if (currentIsActivePaid && PLAN_RANK[plan] > PLAN_RANK[profile!.plan]) {
+    if (!isPass && currentIsActivePaid && PLAN_RANK[plan] > PLAN_RANK[profile!.plan]) {
       const [toPrice, fromPrice] = await Promise.all([
         stripe.prices.retrieve(priceId),
         stripe.prices.retrieve(PRICE_IDS[profile!.plan]),
@@ -130,11 +137,18 @@ Deno.serve(async (req) => {
       payment_method_types: ['card'],
       line_items: [lineItem],
       mode: 'payment',
-      success_url: `${safeOrigin}/upgrade?success=1&plan=${plan}`,
+      success_url: isPass
+        ? `${safeOrigin}/upgrade?success=1&passes=${PLAN_RANK[plan]}`
+        : `${safeOrigin}/upgrade?success=1&plan=${plan}`,
       cancel_url:  `${safeOrigin}/upgrade?canceled=1`,
-      metadata: upgradeFrom
+      metadata: isPass
+        ? { supabase_user_id: user.id, plan, kind: 'pass' }
+        : upgradeFrom
         ? { supabase_user_id: user.id, plan, kind: 'upgrade', from_plan: upgradeFrom }
         : { supabase_user_id: user.id, plan },
+      // Stripe copies this onto the charge, which is how the webhook knows a
+      // refund or chargeback is for passes and not a package.
+      ...(isPass ? { payment_intent_data: { metadata: { kind: 'pass' } } } : {}),
       // Upgrade prices depend on the plan at checkout time, so don't let an
       // unpaid upgrade link sit around (Stripe's minimum is 30 minutes).
       ...(upgradeFrom ? { expires_at: Math.floor(Date.now() / 1000) + 31 * 60 } : {}),
