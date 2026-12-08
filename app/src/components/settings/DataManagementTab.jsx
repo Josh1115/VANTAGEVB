@@ -147,7 +147,7 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
     setCloudRestoring(true);
     setConfirmCloudRestore(false);
     try {
-      await restoreFromCloud(supabase, { matchLimit, teamsAllowed, session });
+      await restoreFromCloud(supabase, { session });
       showToast('Restored from cloud', 'success');
       window.location.reload();
     } catch (e) {
@@ -169,7 +169,7 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
     setRestoringId(backup.id);
     setConfirmRestoreBackup(null);
     try {
-      await restoreAutoBackup(backup.id, { matchLimit, teamsAllowed });
+      await restoreAutoBackup(backup.id);
       showToast('Backup restored', 'success');
       window.location.reload();
     } catch (e) {

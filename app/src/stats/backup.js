@@ -260,7 +260,7 @@ export async function autoSaveBackup(label = 'auto', { session, teamsAllowed, ma
   }
 }
 
-export async function restoreAutoBackup(backupId, { teamsAllowed = Infinity, matchLimit = Infinity } = {}) {
+export async function restoreAutoBackup(backupId) {
   const backup = await db.auto_backups.get(backupId);
   if (!backup) throw new Error('Auto-backup not found.');
   let data = migrateBackup({ ...backup.data });
@@ -270,12 +270,8 @@ export async function restoreAutoBackup(backupId, { teamsAllowed = Infinity, mat
     throw new Error(`Backup is missing required tables: ${missingTables.join(', ')}`);
   }
 
-  const backupTeamCount = activeSeasonTeamCount(data);
-  if (teamsAllowed < 99 && backupTeamCount > teamsAllowed) {
-    throw new Error(`Backup has ${backupTeamCount} active teams but your plan allows ${teamsAllowed}. Upgrade before restoring.`);
-  }
-  const over = matchLimitOverage(data, matchLimit);
-  if (over) throw matchLimitError(over, matchLimit, 'restoring');
+  // No plan limits here: a coach can always load their own saved data, even on
+  // an expired plan. Adding and starting matches is limited separately.
 
   const tablesForTx = db.tables.filter((t) => t.name !== 'auto_backups');
   await db.transaction('rw', tablesForTx, async () => {
@@ -471,7 +467,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export const SYNC_RACE_MESSAGE = 'Another device was syncing at the same time. Nothing was lost — tap Sync again.';
 const SYNC_ATTEMPTS = 3;
 
-export async function restoreFromCloud(supabase, { teamsAllowed = Infinity, matchLimit = Infinity, session, onProgress } = {}) {
+export async function restoreFromCloud(supabase, { session, onProgress } = {}) {
   await assertLatestApp();
   const user = session?.user;
   if (!user) throw new Error('Not signed in');
@@ -488,12 +484,8 @@ export async function restoreFromCloud(supabase, { teamsAllowed = Infinity, matc
     throw new Error(`Cloud backup is missing required tables: ${missingTables.join(', ')}`);
   }
 
-  const backupTeamCount = activeSeasonTeamCount(payload);
-  if (teamsAllowed < 99 && backupTeamCount > teamsAllowed) {
-    throw new Error(`Cloud backup has ${backupTeamCount} active teams but your plan allows ${teamsAllowed}. Upgrade before restoring.`);
-  }
-  const over = matchLimitOverage(payload, matchLimit);
-  if (over) throw matchLimitError(over, matchLimit, 'restoring');
+  // No plan limits here: a coach can always load their own saved data, even on
+  // an expired plan. Adding and starting matches is limited separately.
 
   onProgress?.('merging');
   // Undo point: a local copy of this device's data before the cloud copy replaces it.
@@ -536,15 +528,15 @@ export function syncWithCloud(supabase, session, opts = {}) {
   return syncInFlight;
 }
 
-async function runSync(supabase, session, { teamsAllowed = Infinity, matchLimit = Infinity, isMaster = false, onProgress } = {}) {
+async function runSync(supabase, session, { matchLimit = Infinity, isMaster = false, onProgress } = {}) {
   const user = session?.user;
   if (!user) throw new Error('Not signed in');
   await assertLatestApp();
 
   const localTeamCount = await db.teams.count();
   if (localTeamCount === 0) {
-    // Nothing local to merge with — behave like a plain restore (respects plan limits).
-    await restoreFromCloud(supabase, { session, teamsAllowed, matchLimit, onProgress });
+    // Nothing local to merge with — behave like a plain restore.
+    await restoreFromCloud(supabase, { session, onProgress });
     return 'synced';
   }
 
