@@ -2055,11 +2055,8 @@ export function HomePage() {
             >
               {cloudSaving ? (SYNC_STEP_LABELS[syncStep] ?? 'Syncing…') : 'Sync Now'}
             </Button>
-            <p className="text-[11px] text-slate-500 text-center mt-1">
+            <p className="text-[11px] text-slate-500 text-center mt-5">
               {lastSyncedAt ? `Last synced ${fmtRelativeTime(lastSyncedAt)}` : 'Not yet synced to the cloud'}
-            </p>
-            <p className="text-[11px] text-amber-500 text-center mt-1">
-              Close Vantage on other device before syncing!
             </p>
             <TeamEndLine teamId={defaultTeamId} />
           </div>
