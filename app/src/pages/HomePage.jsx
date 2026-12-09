@@ -1538,7 +1538,7 @@ export function HomePage() {
             >
               <div className="min-w-0">
                 <div className="flex items-center justify-center gap-1.5 min-w-0 -mt-1 mb-1.5">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-orange-100/80 leading-none shrink-0">Next Match</span>
+                  <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-orange-100/80 leading-none shrink-0 underline underline-offset-4">Next Match</span>
                   {nextMatch.match_type === 'tourney' && nextMatch.tournament_name && (
                     <span className="text-[10px] md:text-[12px] font-bold px-1.5 py-0.5 rounded bg-black/25 text-violet-200 uppercase tracking-wide leading-none truncate">{nextMatch.tournament_name}</span>
                   )}
@@ -1550,7 +1550,7 @@ export function HomePage() {
                 <div className="flex items-center justify-center gap-2 min-w-0">
                 <TeamLogo src={nextMatch.opp_logo || seasonRecord?.logoUrl} className="h-11 w-auto max-w-[3rem] shrink-0" />
                 <div className="min-w-0">
-                <div className="font-bold text-base text-white truncate leading-tight">
+                <div className="font-bold text-base text-white truncate leading-tight text-left">
                   <PlayoffSeed match={nextMatch} />
                   {nextMatch.opponent_name ?? 'TBD'}
                   {nextMatch.opponent_maxpreps_rank != null && (
@@ -1560,7 +1560,7 @@ export function HomePage() {
                     <span className="text-orange-100/80 font-normal"> ({nextMatch.opponent_record})</span>
                   )}
                 </div>
-                <div className="flex items-center justify-center gap-1 flex-wrap">
+                <div className="flex items-center justify-start gap-1 flex-wrap">
                   {nextMatch.location && (
                     <span className={`text-[10px] md:text-[12px] font-bold px-1 py-0.5 rounded uppercase ${
                       nextMatch.location === 'home' ? 'bg-black/25 text-emerald-300' :
