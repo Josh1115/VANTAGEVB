@@ -165,6 +165,7 @@ export function TeamDetailPage() {
   );
   // Lineups from past seasons are filed away (archived) when a new season starts.
   const [showArchivedLineups, setShowArchivedLineups] = useState(false);
+  const [archiveAll, setArchiveAll] = useState(null); // 'lineups' | 'practice': waiting on the confirm
   const activeLineups   = useMemo(() => (allLineups ?? []).filter((l) => !l.archived), [allLineups]);
   const archivedLineups = useMemo(() => (allLineups ?? []).filter((l) => l.archived), [allLineups]);
   const savedLineups = allLineups && (showArchivedLineups ? [...activeLineups, ...archivedLineups] : activeLineups);
@@ -673,6 +674,14 @@ export function TeamDetailPage() {
             </div>
           </div>
 
+          {(seasons?.length ?? 0) > 1 && activeLineups.length > 0 && (
+            <button
+              onClick={() => setArchiveAll('lineups')}
+              className="w-full text-sm font-semibold text-slate-300 bg-surface hover:bg-slate-700 border border-slate-600 rounded-xl py-2 mb-3 transition-colors"
+            >
+              📦 Archive last season's lineups
+            </button>
+          )}
           {(savedLineups ?? []).length === 0 ? (
             <EmptyState
               icon="📋"
@@ -900,6 +909,14 @@ export function TeamDetailPage() {
 
       {tab === 'practice' && (
         <div className="p-4 md:p-6 space-y-6">
+          {(seasons?.length ?? 0) > 1 && activePracticeSessions.length > 0 && (
+            <button
+              onClick={() => setArchiveAll('practice')}
+              className="w-full text-sm font-semibold text-slate-300 bg-surface hover:bg-slate-700 border border-slate-600 rounded-xl py-2 transition-colors"
+            >
+              📦 Archive last season's practice
+            </button>
+          )}
           {activePracticeSessions.length === 0 && archivedPracticeSessions.length === 0 ? (
             <EmptyState
               icon="🏟️"
@@ -1088,6 +1105,22 @@ export function TeamDetailPage() {
           savedLineup={editLineup}
           activePlayers={activePlayers}
           onClose={() => { setShowLineupModal(false); setEditLineup(null); }}
+        />
+      )}
+
+      {archiveAll && (
+        <ConfirmDialog
+          title={archiveAll === 'lineups' ? 'Archive lineups' : 'Archive practice'}
+          message={archiveAll === 'lineups'
+            ? `File away all ${activeLineups.length} saved lineups showing now? They aren't deleted: tap "Show archived" to see them.`
+            : `File away all ${activePracticeSessions.length} practice sessions showing now? They aren't deleted: they move to the archived section.`}
+          confirmLabel="Archive"
+          onConfirm={async () => {
+            if (archiveAll === 'lineups') for (const l of activeLineups) await db.saved_lineups.update(l.id, { archived: true });
+            else for (const p of activePracticeSessions) await db.practice_sessions.update(p.id, { archived: true });
+            setArchiveAll(null);
+          }}
+          onCancel={() => setArchiveAll(null)}
         />
       )}
 
