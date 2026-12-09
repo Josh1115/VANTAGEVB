@@ -1988,25 +1988,25 @@ export function HomePage() {
         <div className="flex gap-2 animate-slide-up-fade" style={{ animationDelay: '200ms' }}>
           <button
             onClick={() => setShowWhiteboard(true)}
-            className="group flex-1 card-top-glow bg-primary/90 hover:bg-primary rounded-xl p-3 text-center flex items-center justify-center gap-2.5 active:scale-[0.97] transition-[transform,background-color] duration-75"
+            className="group flex-1 card-top-glow bg-surface hover:bg-slate-700 rounded-xl p-3 text-center flex items-center justify-center gap-2.5 active:scale-[0.97] transition-[transform,background-color] duration-75"
           >
             <span className="text-2xl inline-block transition-transform duration-75 group-active:-translate-y-1 group-active:scale-125">📋</span>
             <div className="min-w-0">
               <div className="font-bold text-base text-white leading-tight">Whiteboard</div>
-              <div className="text-xs text-orange-100/80 truncate">Timeout draw & diagram</div>
+              <div className="text-xs text-slate-400 truncate">Timeout draw & diagram</div>
             </div>
-            <span className="text-lg text-orange-100/70">›</span>
+            <span className="text-lg text-slate-500">›</span>
           </button>
           <button
             onClick={() => navigate('/tools')}
-            className="group flex-1 card-top-glow bg-primary/90 hover:bg-primary rounded-xl p-3 text-center flex items-center justify-center gap-2.5 active:scale-[0.97] transition-[transform,background-color] duration-75"
+            className="group flex-1 card-top-glow bg-surface hover:bg-slate-700 rounded-xl p-3 text-center flex items-center justify-center gap-2.5 active:scale-[0.97] transition-[transform,background-color] duration-75"
           >
             <span className="text-2xl inline-block transition-transform duration-75 group-active:-translate-y-1 group-active:scale-125">🛠️</span>
             <div className="min-w-0">
               <div className="font-bold text-base text-white leading-tight">Practice Tools</div>
-              <div className="text-xs text-orange-100/80 truncate">Features for Practice!</div>
+              <div className="text-xs text-slate-400 truncate">Features for Practice!</div>
             </div>
-            <span className="text-lg text-orange-100/70">›</span>
+            <span className="text-lg text-slate-500">›</span>
           </button>
         </div>
 
@@ -2050,7 +2050,6 @@ export function HomePage() {
             <Button
               data-tip="dash-sync"
               className="w-full fab-glow"
-              variant="secondary"
               disabled={cloudSaving}
               onClick={handleSaveToCloud}
             >
