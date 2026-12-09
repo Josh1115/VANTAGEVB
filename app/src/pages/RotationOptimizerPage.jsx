@@ -61,7 +61,7 @@ export function RotationOptimizerPage() {
   );
 
   const savedLineups = useLiveQuery(
-    () => db.saved_lineups.where('team_id').equals(tid).toArray(),
+    () => db.saved_lineups.where('team_id').equals(tid).filter((l) => !l.archived).toArray(),
     [tid]
   );
 

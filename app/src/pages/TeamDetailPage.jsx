@@ -159,10 +159,15 @@ export function TeamDetailPage() {
     [players]
   );
 
-  const savedLineups = useLiveQuery(
+  const allLineups = useLiveQuery(
     () => db.saved_lineups.where('team_id').equals(id).toArray(),
     [id]
   );
+  // Lineups from past seasons are filed away (archived) when a new season starts.
+  const [showArchivedLineups, setShowArchivedLineups] = useState(false);
+  const activeLineups   = useMemo(() => (allLineups ?? []).filter((l) => !l.archived), [allLineups]);
+  const archivedLineups = useMemo(() => (allLineups ?? []).filter((l) => l.archived), [allLineups]);
+  const savedLineups = allLineups && (showArchivedLineups ? [...activeLineups, ...archivedLineups] : activeLineups);
 
   const practiceSessions = useLiveQuery(
     () => db.practice_sessions.where('team_id').equals(id).reverse().toArray(),
@@ -654,7 +659,7 @@ export function TeamDetailPage() {
         <div className="p-4 md:p-6">
           <div className="flex justify-between items-center mb-3">
             <div className="flex items-center gap-2">
-              <span className="text-sm text-slate-400">{savedLineups?.length ?? 0} saved</span>
+              <span className="text-sm text-slate-400">{activeLineups.length} saved</span>
               <button
                 onClick={() => navigate('/help/serve-receive')}
                 className="text-[10px] text-slate-500 hover:text-slate-300 underline"
@@ -728,7 +733,7 @@ export function TeamDetailPage() {
                 };
 
                 return (
-                  <div key={sl.id} className="bg-surface rounded-xl px-4 py-3">
+                  <div key={sl.id} className={`bg-surface rounded-xl px-4 py-3${sl.archived ? ' opacity-60' : ''}`}>
                     {/* Card header */}
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2 min-w-0">
@@ -868,6 +873,14 @@ export function TeamDetailPage() {
                 );
               })}
             </div>
+          )}
+          {archivedLineups.length > 0 && (
+            <button
+              onClick={() => setShowArchivedLineups((v) => !v)}
+              className="text-xs text-slate-500 hover:text-slate-300 transition-colors py-1 mt-2"
+            >
+              {showArchivedLineups ? '▾ Hide' : '▸ Show'} {archivedLineups.length} archived (past seasons)
+            </button>
           )}
         </div>
       )}

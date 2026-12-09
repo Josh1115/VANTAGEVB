@@ -36,7 +36,7 @@ export function DeleteSeasonDialog({ season, teamName, onConfirm, onCancel }) {
         </div>
         <p className="text-sm text-slate-300">
           This season and all of its matches and stats are permanently erased. The team and its other seasons stay.
-          {season.new_season_changes && ' Grade changes and roster moves from Start New Season will be undone.'}
+          {season.new_season_changes?.players && ' Grade changes and roster moves from Start New Season will be undone.'}
         </p>
         <label className="block text-xs text-slate-400">
           Type <span className="font-bold text-white">{year}</span> to confirm

@@ -120,7 +120,7 @@ export function MatchSetupPage() {
 
   const savedLineups = useLiveQuery(
     () => selectedSeason
-      ? db.saved_lineups.where('team_id').equals(selectedSeason.team_id).toArray()
+      ? db.saved_lineups.where('team_id').equals(selectedSeason.team_id).filter((l) => !l.archived).toArray()
       : [],
     [selectedSeason?.team_id]
   );

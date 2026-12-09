@@ -134,8 +134,8 @@ function SetupView({ onStart, onResume, onDiscardDraft }) {
   );
   const recentSessions = useLiveQuery(
     () => db.practice_sessions.where('tool_type').equals('serve_tracker').reverse().toArray()
-      .then(arr => arr.filter(s => !s.archived).slice(0, 10)),
-    []
+      .then(arr => arr.filter(s => !s.archived && (teamId == null || s.team_id === teamId)).slice(0, 10)),
+    [teamId]
   );
 
   const sorted = [...(players ?? [])].sort((a, b) => (a.jersey_number ?? 0) - (b.jersey_number ?? 0));

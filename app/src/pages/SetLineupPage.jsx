@@ -120,7 +120,7 @@ export function SetLineupPage() {
   );
 
   const savedLineups = useLiveQuery(
-    () => teamId ? db.saved_lineups.where('team_id').equals(teamId).toArray() : [],
+    () => teamId ? db.saved_lineups.where('team_id').equals(teamId).filter((l) => !l.archived).toArray() : [],
     [teamId]
   );
 

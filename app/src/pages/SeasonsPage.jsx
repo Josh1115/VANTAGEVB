@@ -7,7 +7,7 @@ import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
-import { deleteSeason } from '../stats/queries';
+import { deleteSeason, archiveForNewSeason } from '../stats/queries';
 import { DeleteSeasonDialog } from '../components/shared/DeleteSeasonDialog';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useUiStore, selectShowToast } from '../store/uiStore';
@@ -57,6 +57,7 @@ function NewSeasonModal({ onClose }) {
     try {
       const tid = Number(teamId);
       const id = await db.seasons.add({ team_id: tid, name: name.trim(), year: Number(year) });
+      await archiveForNewSeason(tid, id);
       // Keep Default Season pointed at the default team's most recent season by year.
       if (getIntStorage(STORAGE_KEYS.DEFAULT_TEAM_ID) === tid) {
         const teamSeasons = await db.seasons.where('team_id').equals(tid).toArray();

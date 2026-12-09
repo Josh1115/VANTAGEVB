@@ -216,10 +216,42 @@ export async function deleteMatch(matchId) {
   }
 }
 
+// A new season that is the team's newest by year files away the team's practice
+// sessions and saved lineups, so it starts clean. Nothing is deleted: they show
+// under "archived". The ones filed away are noted on the season, so deleting
+// the season puts them back. Returns what was filed away (or null).
+export async function archiveForNewSeason(teamId, seasonId) {
+  const seasons = await db.seasons.where('team_id').equals(teamId).toArray();
+  const season = seasons.find((s) => s.id === seasonId);
+  const others = seasons.filter((s) => s.id !== seasonId);
+  if (!season || !others.length || others.some((s) => Number(s.year) >= Number(season.year))) return null;
+  const practice = await db.practice_sessions.where('team_id').equals(teamId).filter((s) => !s.archived).toArray();
+  const lineups  = await db.saved_lineups.where('team_id').equals(teamId).filter((l) => !l.archived).toArray();
+  if (!practice.length && !lineups.length) return null;
+  await db.transaction('rw', db.practice_sessions, db.saved_lineups, db.seasons, async () => {
+    for (const s of practice) await db.practice_sessions.update(s.id, { archived: true });
+    for (const l of lineups) await db.saved_lineups.update(l.id, { archived: true });
+    const archived = { practice: practice.map((s) => s.uid ?? s.id), lineups: lineups.map((l) => l.uid ?? l.id) };
+    await db.seasons.update(seasonId, { new_season_changes: { ...(season.new_season_changes ?? {}), archived } });
+  });
+  return { practice: practice.length, lineups: lineups.length };
+}
+
+async function unarchiveForNewSeason(season) {
+  const arch = season?.new_season_changes?.archived;
+  if (!arch) return;
+  const hit = (list) => (r) => list.includes(r.uid) || list.includes(r.id);
+  const practice = await db.practice_sessions.where('team_id').equals(season.team_id).filter(hit(arch.practice ?? [])).toArray();
+  const lineups  = await db.saved_lineups.where('team_id').equals(season.team_id).filter(hit(arch.lineups ?? [])).toArray();
+  for (const s of practice) await db.practice_sessions.update(s.id, { archived: false });
+  for (const l of lineups) await db.saved_lineups.update(l.id, { archived: false });
+}
+
 // Undo what Start New Season changed for this season (grade + varsity year bumps, roster
 // moves), using the before-values it saved on the season. A player's grade is
 // only put back if it still carries this season's bump (grade_year).
 export async function undoNewSeasonChanges(season) {
+  await unarchiveForNewSeason(season);
   const changes = season?.new_season_changes?.players ?? [];
   if (!changes.length) return 0;
   const teamPlayers = await db.players.where('team_id').equals(season.team_id).toArray();

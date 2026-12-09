@@ -1,3 +1,4 @@
+import { archiveForNewSeason } from '../../stats/queries';
 import { useState } from 'react';
 import { db } from '../../db/schema';
 import { useUiStore, selectShowToast } from '../../store/uiStore';
@@ -20,7 +21,8 @@ export function SeasonFormModal({ onClose, teamId, season, required = false }) {
         await db.seasons.update(season.id, data);
         showToast('Season updated', 'success');
       } else {
-        await db.seasons.add({ team_id: teamId, ...data });
+        const newId = await db.seasons.add({ team_id: teamId, ...data });
+        await archiveForNewSeason(teamId, newId);
         // Keep Default Season pointed at the default team's most recent season by year.
         if (getIntStorage(STORAGE_KEYS.DEFAULT_TEAM_ID) === teamId) {
           const teamSeasons = await db.seasons.where('team_id').equals(teamId).toArray();

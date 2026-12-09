@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
-import { getContactsForMatches } from '../../stats/queries';
+import { getContactsForMatches, archiveForNewSeason } from '../../stats/queries';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { STORAGE_KEYS, setStorageItem, getIntStorage } from '../../utils/storage';
@@ -153,6 +153,7 @@ export function StartSeasonWizard({ onClose, onDone }) {
         });
         for (const [p, upd] of updates) await db.players.update(p.id, upd);
       });
+      await archiveForNewSeason(team.id, seasonId);
       setStorageItem(STORAGE_KEYS.DEFAULT_TEAM_ID, team.id);
       setStorageItem(STORAGE_KEYS.DEFAULT_SEASON_ID, seasonId);
       showToast(`${newYear} season started`, 'success');
