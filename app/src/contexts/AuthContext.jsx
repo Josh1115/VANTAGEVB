@@ -386,12 +386,14 @@ export function AuthProvider({ children }) {
     });
   }, []);
 
-  // The coach deleted these passes' team: free them, now or when back online.
-  const releasePasses = useCallback(async (ids) => {
+  // The coach deleted these passes' team: ask the server to free them, now or when
+  // back online. It may keep a pass on its team (used, or attached 24+ hours ago).
+  const releasePasses = useCallback(async (ids, merge = false) => {
     if (!PASSES_ENABLED || !ids.length) return;
-    queueRelease(ids);
-    setPasses((prev) => prev?.map((p) => (ids.includes(p.id) ? { ...p, team_uid: null, team_key: null } : p)) ?? prev);
-    if (userId) await loadPasses(userId);
+    queueRelease(ids, merge);
+    if (!userId) return;
+    const list = await loadPasses(userId);
+    if (list) setPasses(list);
   }, [userId]);
 
   return (

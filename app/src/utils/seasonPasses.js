@@ -71,6 +71,14 @@ export function teamForPass(pass, teams) {
   return byKey.length === 1 ? byKey[0] : null;
 }
 
+// Can deleting this pass's team free it for another team? Only within 24 hours of
+// attaching it and before the server has seen a match on it (the server has the last word).
+export const PASS_FREE_HOURS = 24;
+export function canFreePass(pass, now = Date.now()) {
+  if (!pass?.team_uid || pass.used_at || !pass.attached_at) return false;
+  return now - new Date(pass.attached_at).getTime() < PASS_FREE_HOURS * 3600 * 1000;
+}
+
 // The team's pass with the latest end date, expired ones included (for "Pass ended…").
 export function passForTeam(team, passes, teams) {
   return (passes ?? [])

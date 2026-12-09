@@ -269,7 +269,7 @@ export function DedupeModal({ onClose }) {
       setSummary({ orgsMerged, teamsMerged, playersMerged, oppsMerged });
       setPhase('done');
       if (freedPassIds.length) {
-        await releasePasses(freedPassIds);
+        await releasePasses(freedPassIds, true); // same team merged, so the pass is freed whatever its age
         openPassAttach(keptTeamId);
       }
     } catch (err) {

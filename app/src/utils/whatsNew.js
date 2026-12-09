@@ -21,6 +21,13 @@ import { getIntStorage, STORAGE_KEYS } from './storage';
 // 1.0 = Aug 2026 season launch, +1 per month of new features).
 export const RELEASES = [
   {
+    id: '2026-12-09',
+    version: '2.0.1',
+    improvements: [
+      'Season Pass update: If you delete a team within 24 hours of choosing it for a pass (and before playing a match), the pass is free for another team. After that, it stays with that team.',
+    ],
+  },
+  {
     id: '2026-12-08-4',
     version: '2.0.0',
     date: 'Dec 8, 2026',

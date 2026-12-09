@@ -39,34 +39,40 @@ export function setPassForNewTeam(passId, on) {
   setStorageItem(STORAGE_KEYS.PASS_FOR_NEW_TEAM, next.length ? JSON.stringify(next) : null);
 }
 
-const readReleases = () => readList(STORAGE_KEYS.PASS_RELEASES) ?? [];
+const readReleases = (key = STORAGE_KEYS.PASS_RELEASES) => readList(key) ?? [];
 const freed = (passes, ids) => passes.map((p) => (ids.includes(p.id) ? { ...p, team_uid: null, team_key: null } : p));
 
-// The coach deleted these passes' team. Remembered on this device until the server
-// has been told, so deleting a team offline never costs a pass.
-export function queueRelease(ids) {
+// The coach deleted these passes' team (merge = it was a duplicate copy being merged
+// away). Remembered on this device until the server has been told, so deleting a team
+// offline never costs a pass. The server decides: a pass used for a match, or attached
+// more than 24 hours ago, stays with its team unless it's a merge.
+export function queueRelease(ids, merge = false) {
   if (!ids.length) return;
-  setStorageItem(STORAGE_KEYS.PASS_RELEASES, JSON.stringify([...new Set([...readReleases(), ...ids])]));
-  const cached = readCachedPasses();
-  if (cached) cachePasses(freed(cached, ids));
+  const key = merge ? STORAGE_KEYS.PASS_RELEASES_MERGE : STORAGE_KEYS.PASS_RELEASES;
+  setStorageItem(key, JSON.stringify([...new Set([...readReleases(key), ...ids])]));
+}
+
+// Tell the server about queued releases. Returns the ids it still hasn't heard about.
+async function sendReleases(key, merge) {
+  const ids = readReleases(key);
+  if (!ids.length) return [];
+  const { error } = await withTimeout(supabase.rpc('release_season_passes', { p_pass_ids: ids, p_merge: merge }));
+  if (error) return ids;
+  const left = readReleases(key).filter((id) => !ids.includes(id));
+  setStorageItem(key, left.length ? JSON.stringify(left) : null);
+  return [];
 }
 
 // This coach's passes, or null when the server couldn't be asked.
 export async function loadPasses(userId) {
   if (knownOffline()) return null;
   try {
-    const ids = readReleases();
-    let pending = [];
-    if (ids.length) {
-      const { error } = await withTimeout(supabase.rpc('release_season_passes', { p_pass_ids: ids }));
-      if (error) pending = ids;
-      else {
-        const left = readReleases().filter((id) => !ids.includes(id));
-        setStorageItem(STORAGE_KEYS.PASS_RELEASES, left.length ? JSON.stringify(left) : null);
-      }
-    }
+    const pending = [
+      ...(await sendReleases(STORAGE_KEYS.PASS_RELEASES, false)),
+      ...(await sendReleases(STORAGE_KEYS.PASS_RELEASES_MERGE, true)),
+    ];
     const { data, error } = await withTimeout(
-      supabase.from('season_passes').select('id, team_uid, team_key, starts_at, ends_at, removed_at').eq('user_id', userId),
+      supabase.from('season_passes').select('id, team_uid, team_key, starts_at, ends_at, removed_at, attached_at, used_at').eq('user_id', userId),
     );
     if (error || !data) return null;
     const passes = freed(data, pending);

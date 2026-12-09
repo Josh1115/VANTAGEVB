@@ -18,6 +18,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { passIdsForTeams } from '../hooks/usePasses';
 import { waitingPasses } from '../utils/seasonPasses';
 import { TeamPassLine } from '../components/passes/PassInfo';
+import { canFreePass } from '../utils/seasonPasses';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Badge } from '../components/ui/Badge';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -582,6 +583,24 @@ export function TeamsPage() {
   const [pendingSeasonTeamId, setPendingSeasonTeamId] = useState(null); // new team id awaiting first season
   const showToast = useUiStore(selectShowToast);
   const { passes, releasePasses } = useAuth();
+  // Season Pass line for the delete warnings: '' (no pass), 'free' or 'kept'.
+  const [deletePassNote, setDeletePassNote] = useState('');
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const teamIds = deleteTeam ? [deleteTeam.id]
+        : deleteOrg ? (await db.teams.where('org_id').equals(deleteOrg.id).toArray()).map((t) => t.id) : [];
+      const ids = await passIdsForTeams(passes, teamIds);
+      const hits = (passes ?? []).filter((p) => ids.includes(p.id) && !p.removed_at);
+      if (live) setDeletePassNote(!hits.length ? '' : hits.every((p) => canFreePass(p)) ? 'free' : 'kept');
+    })();
+    return () => { live = false; };
+  }, [deleteTeam, deleteOrg, passes]);
+  const passNoteText = deletePassNote === 'free'
+    ? ' Its Season Pass will be free to use on another team.'
+    : deletePassNote === 'kept'
+      ? ' Its Season Pass stays with this team and can\'t be moved to another one (it was used for a match or chosen more than 24 hours ago).'
+      : '';
   const openPassAttach = useUiStore((s) => s.openPassAttach);
 
   // Team limit is per season — only teams with a non-ended season count
@@ -813,7 +832,7 @@ export function TeamsPage() {
       {deleteOrg && (
         <ConfirmDialog
           title="Delete Organization"
-          message={`Delete "${deleteOrg.name}" and all its teams, players, seasons, matches, and stats? This cannot be undone.`}
+          message={`Delete "${deleteOrg.name}" and all its teams, players, seasons, matches, and stats? This cannot be undone.${passNoteText}`}
           confirmLabel="Delete"
           danger
           onConfirm={handleDeleteOrg}
@@ -824,7 +843,7 @@ export function TeamsPage() {
       {deleteTeam && (
         <ConfirmDialog
           title="Delete Team"
-          message={`Delete "${deleteTeam.name}"? All seasons, matches, players, and stats will be permanently erased. This cannot be undone.`}
+          message={`Delete "${deleteTeam.name}"? All seasons, matches, players, and stats will be permanently erased. This cannot be undone.${passNoteText}`}
           confirmLabel="Delete"
           danger
           onConfirm={handleDeleteTeam}

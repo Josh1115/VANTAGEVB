@@ -45,6 +45,7 @@ export const STORAGE_KEYS = {
   SYNC_STEPS_SEEN:      'vbstat_sync_steps_seen',
   PASSES_CACHE:         'vbstat_passes_cache',
   PASS_RELEASES:        'vbstat_pass_releases',
+  PASS_RELEASES_MERGE:  'vbstat_pass_releases_merge',
   PASS_FOR_NEW_TEAM:    'vbstat_pass_for_new_team',
 };
 

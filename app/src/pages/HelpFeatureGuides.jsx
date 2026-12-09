@@ -158,7 +158,7 @@ export function HelpSeasonPassesPage() {
       tips={[
         ['Passes stay with their team', 'You can\'t move a pass to another team yourself. Picked the wrong one? Email vantagevb@gmail.com.'],
         ['Buying early', 'A new pass starts right away and doesn\'t add on to the old one, so wait until the old one is about to end.'],
-        ['Deleting a team', 'Its pass is freed for another team, with the same end date.'],
+        ['Deleting a team', 'Its pass can go to another team only within 24 hours of choosing that team, and before any match on it. After that it stays with the deleted team.'],
         ['No internet?', 'Keep taking stats. Vantage checks your pass when you\'re back online.'],
         ['Already have a package?', 'It works until the end date it already has. After that, you\'ll use Season Passes.'],
       ]}

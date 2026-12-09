@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { teamAccess, teamLimit, suggestedTeam, passReminders, passDaysLeft, passEndIfBoughtNow, passEndLabel, passForTeam, pickWaitingPass, passTeamKey, passTeamLabel, teamEndLine } from '../seasonPasses';
+import { teamAccess, teamLimit, suggestedTeam, passReminders, passDaysLeft, passEndIfBoughtNow, passEndLabel, passForTeam, pickWaitingPass, passTeamKey, passTeamLabel, teamEndLine, canFreePass } from '../seasonPasses';
 
 const now = new Date('2026-12-08T18:00:00Z');
 const later = '2027-09-09T10:00:00Z'; // last day Sep 8 in Hawaii
@@ -144,4 +144,21 @@ it('the date shown before paying matches what the server gives', () => {
   expect(on('2026-11-30T18:00:00Z')).toBe('Aug 30, 2027');
   expect(on('2027-05-31T18:00:00Z')).toBe('Feb 29, 2028'); // leap year
   expect(on('2026-05-31T18:00:00Z')).toBe('Feb 28, 2027');
+});
+
+describe('canFreePass (24-hour lock)', () => {
+  const now = Date.parse('2026-12-09T12:00:00Z');
+  const hoursAgo = (h) => new Date(now - h * 3600 * 1000).toISOString();
+  it('frees a pass chosen less than 24 hours ago and never used', () => {
+    expect(canFreePass({ team_uid: 't', attached_at: hoursAgo(23), used_at: null }, now)).toBe(true);
+  });
+  it('keeps a pass chosen 24+ hours ago', () => {
+    expect(canFreePass({ team_uid: 't', attached_at: hoursAgo(24), used_at: null }, now)).toBe(false);
+  });
+  it('keeps a pass used for a match, even inside 24 hours', () => {
+    expect(canFreePass({ team_uid: 't', attached_at: hoursAgo(1), used_at: hoursAgo(0.5) }, now)).toBe(false);
+  });
+  it('keeps a pass with no attach time (old copy on the device)', () => {
+    expect(canFreePass({ team_uid: 't', attached_at: undefined }, now)).toBe(false);
+  });
 });

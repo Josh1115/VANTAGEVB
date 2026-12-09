@@ -203,7 +203,8 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
       });
       setStorageItem(STORAGE_KEYS.DEFAULT_TEAM_ID, null);
       setStorageItem(STORAGE_KEYS.DEFAULT_SEASON_ID, null);
-      // Every team is gone, so every Season Pass is free for a new one.
+      // Every team is gone: the server frees the passes it still can (within 24 hours of
+      // choosing the team, before any match). The rest stay with their old team.
       await releasePasses((passes ?? []).filter((p) => p.team_uid).map((p) => p.id));
       // The server-side trial counter is reset to 0 below — keep the local
       // "matches ever created" tally in step with it.
