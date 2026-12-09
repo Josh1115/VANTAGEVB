@@ -509,11 +509,12 @@ export function HomePage() {
   });
 
   // ── One-time "2026 season kickoff" popup ──────────────────────────────────
-  // Shows once per account, on the first dashboard visit on/after Aug 13 2026.
+  // Shows once per account, on the first dashboard visit Aug 13 – Nov 30, 2026 (2026 season only).
   const [showKickoffPopup, setShowKickoffPopup] = useState(false);
   useEffect(() => {
     if (!profile || !session || profile.seen_2026_kickoff_message) return;
     if (new Date() < new Date(2026, 7, 13)) return; // month is 0-indexed: 7 = August
+    if (new Date() >= new Date(2026, 11, 1)) return; // 2026 season only: never shown from Dec 1, 2026 on
     setShowKickoffPopup(true);
     supabase
       .from('profiles')
