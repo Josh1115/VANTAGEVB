@@ -264,7 +264,7 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
           {selectedMatches.map(match => (
             <SwipeableMatchCard key={match.id} onDeleteConfirm={() => onDeleteConfirm(match)}>
               {match.status === MATCH_STATUS.SCHEDULED ? (
-                <div className="w-full bg-surface rounded-xl px-4 py-3 flex items-center justify-between border-l-4 border-transparent">
+                <div onClick={() => navigate(`/matches/${match.id}/preview`)} className="w-full bg-surface rounded-xl px-4 py-3 flex items-center justify-between border-l-4 border-transparent cursor-pointer hover:bg-slate-700 transition-colors">
                   <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
                     {/* Logo spans both rows; details line sits right under the name */}
                     <TeamLogo src={match.opp_logo} className="h-9 w-9 sm:h-11 sm:w-12 !object-center shrink-0" keepSpace />
@@ -304,19 +304,19 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
                   </div>
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={() => openEditMatch(match)}
+                      onClick={(e) => { e.stopPropagation(); openEditMatch(match); }}
                       className="text-xs font-semibold px-2.5 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors"
                     >
                       Edit
                     </button>
                     <button
-                      onClick={() => navigate(`/matches/new?season=${match.season_id}&match=${match.id}`)}
+                      onClick={(e) => { e.stopPropagation(); navigate(`/matches/new?season=${match.season_id}&match=${match.id}`); }}
                       className="text-xs font-semibold px-2.5 py-1 rounded bg-amber-900/40 text-amber-400 hover:bg-amber-900/60 transition-colors"
                     >
                       ▶ Start
                     </button>
                     <button
-                      onClick={() => onDeleteConfirm(match)}
+                      onClick={(e) => { e.stopPropagation(); onDeleteConfirm(match); }}
                       className="p-1.5 text-slate-500 hover:text-red-400 transition-colors"
                       title="Delete match"
                       aria-label="Delete match"
@@ -1768,7 +1768,7 @@ export function HomePage() {
               animDelay={`${idx * 40}ms`}
             >
               {match.status === MATCH_STATUS.SCHEDULED ? (
-                <div className="w-full bg-surface rounded-xl px-4 py-3 flex items-center justify-between border-l-4 border-transparent">
+                <div onClick={() => navigate(`/matches/${match.id}/preview`)} className="w-full bg-surface rounded-xl px-4 py-3 flex items-center justify-between border-l-4 border-transparent cursor-pointer hover:bg-slate-700 transition-colors">
                   <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
                     {/* Logo spans both rows; details line sits right under the name */}
                     <TeamLogo src={match.opp_logo} className="h-9 w-9 sm:h-11 sm:w-12 !object-center shrink-0" keepSpace />
@@ -1818,19 +1818,19 @@ export function HomePage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={() => openEditMatch(match)}
+                      onClick={(e) => { e.stopPropagation(); openEditMatch(match); }}
                       className="text-xs font-semibold px-2.5 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors"
                     >
                       Edit
                     </button>
                     <button
-                      onClick={() => navigate(`/matches/new?season=${match.season_id}&match=${match.id}`)}
+                      onClick={(e) => { e.stopPropagation(); navigate(`/matches/new?season=${match.season_id}&match=${match.id}`); }}
                       className="text-xs font-semibold px-2.5 py-1 rounded bg-amber-900/40 text-amber-400 hover:bg-amber-900/60 transition-colors"
                     >
                       ▶ Start
                     </button>
                     <button
-                      onClick={() => setConfirmDelete(match)}
+                      onClick={(e) => { e.stopPropagation(); setConfirmDelete(match); }}
                       className="p-1.5 text-slate-500 hover:text-red-400 transition-colors"
                       title="Delete match"
                       aria-label="Delete match"

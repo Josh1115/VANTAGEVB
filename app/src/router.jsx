@@ -19,6 +19,7 @@ const OpponentDetailPage    = lazy(() => import('./pages/OpponentDetailPage').th
 const MatchSetupPage   = lazy(() => import('./pages/MatchSetupPage').then(m => ({ default: m.MatchSetupPage })));
 const LiveMatchPage    = lazy(() => import('./pages/LiveMatchPage').then(m => ({ default: m.LiveMatchPage })));
 const SetLineupPage    = lazy(() => import('./pages/SetLineupPage').then(m => ({ default: m.SetLineupPage })));
+const MatchPreviewPage = lazy(() => import('./pages/MatchPreviewPage').then(m => ({ default: m.MatchPreviewPage })));
 const MatchSummaryPage = lazy(() => import('./pages/MatchSummaryPage').then(m => ({ default: m.MatchSummaryPage })));
 const SeasonsPage      = lazy(() => import('./pages/SeasonsPage').then(m => ({ default: m.SeasonsPage })));
 const SeasonDetailPage  = lazy(() => import('./pages/SeasonDetailPage').then(m => ({ default: m.SeasonDetailPage })));
@@ -89,6 +90,7 @@ export const router = createBrowserRouter([
       { path: 'matches/new',                 element: <S><MatchSetupPage /></S> },
       { path: 'matches/:matchId/live',        element: <S><LiveMatchPage /></S> },
       { path: 'matches/:matchId/set-lineup', element: <S><SetLineupPage /></S> },
+      { path: 'matches/:matchId/preview',    element: <S><MatchPreviewPage /></S> },
       { path: 'matches/:matchId/summary',    element: <S><MatchSummaryPage /></S> },
       { path: 'records',                     element: <S><RecordsPage /></S> },
       { path: 'history',                     element: <S><HistoryPage /></S> },

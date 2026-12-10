@@ -477,9 +477,8 @@ export function SeasonScheduleTab({ seasonId }) {
                               ? navigate(`/matches/${m.id}/summary`)
                               : m.status === MATCH_STATUS.IN_PROGRESS
                               ? navigate(`/matches/${m.id}/live`)
-                              : null
+                              : navigate(`/matches/${m.id}/preview`)
                             }
-                            disabled={m.status === MATCH_STATUS.SCHEDULED}
                             className="w-full flex items-center justify-between text-sm px-2 py-1.5 rounded-lg bg-slate-800/50 hover:bg-slate-700/50 transition-colors disabled:cursor-default disabled:hover:bg-slate-800/50"
                           >
                             <div className="flex items-center gap-2 min-w-0">
