@@ -160,31 +160,71 @@ const TEAM_CHILD_TABLES = [
   'accolade_types', 'accolade_winners', 'practice_sessions',
 ];
 
-export async function findDuplicateTeamGroups() {
-  const [teams, seasons] = await Promise.all([db.teams.toArray(), db.seasons.toArray()]);
-  const groups = new Map();
+// Same school + name + level + girls/boys + age group, and then the rosters and
+// schedules must not say otherwise: two teams that both have players (or both
+// have opponents) but share none of them are different teams, not copies.
+export function teamsLookSame(a, b) {
+  const shares = (x, y) => [...x].some((v) => y.has(v));
+  if (a.players.size && b.players.size && !shares(a.players, b.players)) return false;
+  if (a.opponents.size && b.opponents.size && !shares(a.opponents, b.opponents)) return false;
+  return true;
+}
+
+export function groupDuplicateTeams({ teams, seasons, players = [], matches = [], opponents = [] }) {
+  const oppName = new Map(opponents.map((o) => [o.id, norm(o.name)]));
+  const seasonTeam = new Map(seasons.map((s) => [s.id, s.team_id]));
+  const info = new Map(teams.map((t) => [t.id, { players: new Set(), opponents: new Set() }]));
+  for (const p of players) if (p.name && info.has(p.team_id)) info.get(p.team_id).players.add(norm(p.name));
+  for (const m of matches) {
+    const tid = seasonTeam.get(m.season_id);
+    const name = oppName.get(m.opponent_id);
+    if (name && info.has(tid)) info.get(tid).opponents.add(name);
+  }
+
+  const byKey = new Map();
   for (const t of teams) {
-    const key = `${t.org_id}|${norm(t.name)}`;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(t);
+    const key = [t.org_id, norm(t.name), norm(t.gender), norm(t.level), norm(t.age_group)].join('|');
+    if (!byKey.has(key)) byKey.set(key, []);
+    byKey.get(key).push(t);
   }
 
   const out = [];
-  for (const group of groups.values()) {
-    if (group.length < 2) continue;
-    const yearSets = group.map(t => new Set(seasons.filter(s => s.team_id === t.id).map(s => s.year)));
-    let overlap = false;
-    outer:
-    for (let i = 0; i < yearSets.length; i++) {
-      for (let j = i + 1; j < yearSets.length; j++) {
-        for (const y of yearSets[i]) {
-          if (yearSets[j].has(y)) { overlap = true; break outer; }
-        }
+  for (const sameKey of byKey.values()) {
+    if (sameKey.length < 2) continue;
+    // Join teams that look like copies of each other (A~B and B~C → one group).
+    const parent = sameKey.map((_, i) => i);
+    const root = (i) => (parent[i] === i ? i : (parent[i] = root(parent[i])));
+    for (let i = 0; i < sameKey.length; i++) {
+      for (let j = i + 1; j < sameKey.length; j++) {
+        if (teamsLookSame(info.get(sameKey[i].id), info.get(sameKey[j].id))) parent[root(j)] = root(i);
       }
     }
-    out.push({ teams: group, safeToMerge: !overlap });
+    const split = new Map();
+    sameKey.forEach((t, i) => { const r = root(i); if (!split.has(r)) split.set(r, []); split.get(r).push(t); });
+
+    for (const group of split.values()) {
+      if (group.length < 2) continue;
+      const yearSets = group.map(t => new Set(seasons.filter(s => s.team_id === t.id).map(s => s.year)));
+      let overlap = false;
+      outer:
+      for (let i = 0; i < yearSets.length; i++) {
+        for (let j = i + 1; j < yearSets.length; j++) {
+          for (const y of yearSets[i]) {
+            if (yearSets[j].has(y)) { overlap = true; break outer; }
+          }
+        }
+      }
+      out.push({ teams: group, safeToMerge: !overlap });
+    }
   }
   return out;
+}
+
+export async function findDuplicateTeamGroups() {
+  const [teams, seasons, players, matches, opponents] = await Promise.all([
+    db.teams.toArray(), db.seasons.toArray(), db.players.toArray(), db.matches.toArray(), db.opponents.toArray(),
+  ]);
+  return groupDuplicateTeams({ teams, seasons, players, matches, opponents });
 }
 
 export function pickDefaultTeamWinner(group) {

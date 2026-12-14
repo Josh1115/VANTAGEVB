@@ -451,7 +451,18 @@ export async function parseMergePreviewFromData(data) {
 // placeholder (nothing recorded, nothing to lose): take the incoming copy if it
 // has real progress, or if it's also scheduled but was edited more recently
 // (e.g. opponent record / rank / time filled in on another device).
+// One more exception: this device's copy is a half-done match and the incoming
+// copy of the same game was saved later AND is further along (finished, or more
+// taps). That happens when this device synced mid-match and the game was finished
+// on another device; keeping the half-done copy would also upload it over the
+// finished one. A match being scored here right now is newer here, so it's kept.
 export function autoSyncDecision(c) {
+  if (c.current.status === MATCH_STATUS.IN_PROGRESS) {
+    const cur = c.current.contactCount ?? 0, imp = c.imported.contactCount ?? 0;
+    const ahead = imp > cur || (c.imported.status === MATCH_STATUS.COMPLETE && imp >= cur);
+    const newer = (c.imported.updatedAt ?? '') > (c.current.updatedAt ?? '');
+    return ahead && newer ? 'replace' : 'keep';
+  }
   if (c.current.status !== MATCH_STATUS.SCHEDULED) return 'keep';
   if (c.imported.status !== MATCH_STATUS.SCHEDULED) return 'replace';
   return (c.imported.updatedAt ?? '') > (c.current.updatedAt ?? '') ? 'replace' : 'keep';

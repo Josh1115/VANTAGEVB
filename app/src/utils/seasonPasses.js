@@ -71,6 +71,18 @@ export function teamForPass(pass, teams) {
   return byKey.length === 1 ? byKey[0] : null;
 }
 
+// Was this pass's team (or its whole school/club) deleted? `deleted` = { team, organization }:
+// Sets of lowercased deletion keys (see deletedTeamKeys in hooks/usePasses.js). Only
+// used when the team isn't on this device: deleted means the pass is spent on it,
+// not "maybe it just hasn't synced here yet".
+export function passTeamDeleted(pass, deleted) {
+  if (!pass?.team_key || !deleted) return false;
+  const [org, name, gender, level, age] = pass.team_key.split('|');
+  if (deleted.organization?.has(org)) return true;
+  const base = [org, name, gender, level].join('|');
+  return !!deleted.team && (deleted.team.has(age ? `${base}|${age}` : base) || deleted.team.has(base));
+}
+
 // Can deleting this pass's team free it for another team? Only within 24 hours of
 // attaching it and before the server has seen a match on it (the server has the last word).
 export const PASS_FREE_HOURS = 24;
@@ -90,7 +102,7 @@ export function passForTeam(team, passes, teams) {
 //   status: 'ok' | 'attach' (a paid pass is waiting for a team) | 'locked'
 //   source: what allowed it. plan/matchLimit are what the match screens should enforce.
 // Master is checked first. Anything we can't be sure about is allowed.
-export function teamAccess({ profile, passes, teams, team, now = new Date() }) {
+export function teamAccess({ profile, passes, teams, team, deleted = null, now = new Date() }) {
   const base = resolvePlanFromProfile(profile);
   const { plan, matchLimit } = base;
   if (base.isMaster) return { status: 'ok', source: 'master', plan, matchLimit, pass: null };
@@ -103,7 +115,7 @@ export function teamAccess({ profile, passes, teams, team, now = new Date() }) {
   if (plan === 'trial' && active.length === 0) return { status: 'ok', source: 'trial', plan, matchLimit, pass: null };
   if (!profile || passes == null || !team) return allow('unknown');
   if (active.some((p) => !p.team_uid)) return { ...allow('waiting'), status: 'attach' };
-  if (active.some((p) => !teamForPass(p, teams))) return allow('unclear');
+  if (active.some((p) => !teamForPass(p, teams) && !passTeamDeleted(p, deleted))) return allow('unclear');
   return { status: 'locked', source: null, plan: 'inactive', matchLimit: PASS_MATCH_LIMIT, pass };
 }
 
