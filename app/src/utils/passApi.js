@@ -67,6 +67,9 @@ async function sendReleases(key, merge) {
 export async function loadPasses(userId) {
   if (knownOffline()) return null;
   try {
+    // A dead login would be sent as a logged-out visitor, which the server refuses.
+    const { data: auth } = await withTimeout(supabase.auth.getSession());
+    if (!auth?.session) return null;
     const pending = [
       ...(await sendReleases(STORAGE_KEYS.PASS_RELEASES, false)),
       ...(await sendReleases(STORAGE_KEYS.PASS_RELEASES_MERGE, true)),

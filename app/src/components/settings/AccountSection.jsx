@@ -139,7 +139,7 @@ export function AccountSection({ bare = false }) {
           danger
           onConfirm={async () => {
             try {
-              const { error } = await supabase.auth.signOut();
+              const { error } = await supabase.auth.signOut({ scope: 'local' });
               if (error) showToast('Sign out failed. Try again.', 'error');
             } catch {
               showToast('Sign out failed. Try again.', 'error');

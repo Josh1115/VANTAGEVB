@@ -350,7 +350,7 @@ export function AuthProvider({ children }) {
   }, [session]);
 
   async function signOut() {
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: 'local' });
   }
 
   function refreshProfile() {
