@@ -396,7 +396,7 @@ export function LoginPage({ onSignup }) {
                 <p className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   RUN BAR INDICATOR
                 </p>
-                <img loading="lazy" width="844" height="240" src="/screenshots/RunBar.png" alt="Run Bar Indicator" className="w-full rounded-xl" />
+                <img loading="lazy" width="1130" height="244" src="/screenshots/RunBar.png" alt="Run Bar Indicator" className="w-full rounded-xl" />
 
                 <p className="text-sm text-slate-400 mt-3">
                   See momentum shift in real time. The Run Bar Indicator tracks every point of the set visually — color-coded by team — so you can instantly spot scoring runs, identify which rotations are leaking points, and know when to call a timeout before a run gets out of hand.
