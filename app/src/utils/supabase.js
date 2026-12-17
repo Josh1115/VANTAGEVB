@@ -8,6 +8,13 @@ export const supabase = createClient(
 
 // ── Marketing program counter ─────────────────────────────────────────────────
 
+// Total programs (all states) and how many joined in the last 30 days.
+export async function fetchProgramStats() {
+  const { data, error } = await supabase.rpc('get_program_stats');
+  if (error || !data || typeof data.total !== 'number') return null;
+  return { total: data.total, added: typeof data.added_30d === 'number' ? data.added_30d : 0 };
+}
+
 export async function fetchProgramCount(state = 'IL') {
   const { data, error } = await supabase.rpc('get_program_count', { p_state: state });
   if (error) return null;

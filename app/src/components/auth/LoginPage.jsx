@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NetDivider } from '../ui/NetDivider';
-import { supabase, trackPageView, fetchProgramCount } from '../../utils/supabase';
+import { supabase, trackPageView, fetchProgramStats } from '../../utils/supabase';
 import { router } from '../../router';
 import { TurnstileWidget, CAPTCHA_REQUIRED } from './TurnstileWidget';
 import { PENDING_PLAN_KEY } from '../../utils/checkout';
@@ -8,7 +8,7 @@ import { TRIAL_MATCH_LIMIT } from '../../constants';
 import { PasswordInput } from './PasswordInput';
 import { PASSES_ENABLED } from '../../constants';
 
-const PROGRAM_COUNT_CACHE_KEY = 'vantage_program_count_il';
+const PROGRAM_COUNT_CACHE_KEY = 'vantage_program_stats_all';
 const PROGRAM_COUNT_CACHE_MS = 24 * 60 * 60 * 1000;
 
 const TESTIMONIALS = [
@@ -57,6 +57,7 @@ export function LoginPage({ onSignup }) {
   const [forgotSent,   setForgotSent]   = useState(false);
   const [captchaToken, setCaptchaToken] = useState(null);
   const [programCount, setProgramCount] = useState(null);
+  const [programAdded, setProgramAdded] = useState(0);
   const [testimonialIdx,     setTestimonialIdx]     = useState(() => Math.floor(Math.random() * TESTIMONIALS.length));
   const [testimonialVisible, setTestimonialVisible] = useState(true);
   const passRef = useRef(null);
@@ -70,14 +71,16 @@ export function LoginPage({ onSignup }) {
 
   useEffect(() => {
     const cached = JSON.parse(localStorage.getItem(PROGRAM_COUNT_CACHE_KEY) || 'null');
-    if (cached && Date.now() - cached.ts < PROGRAM_COUNT_CACHE_MS) {
+    if (cached && Date.now() - cached.ts < PROGRAM_COUNT_CACHE_MS && typeof cached.count === 'number') {
       setProgramCount(cached.count);
+      setProgramAdded(cached.added ?? 0);
       return;
     }
-    fetchProgramCount('IL').then(count => {
-      if (count == null) return;
-      setProgramCount(count);
-      localStorage.setItem(PROGRAM_COUNT_CACHE_KEY, JSON.stringify({ count, ts: Date.now() }));
+    fetchProgramStats().then(stats => {
+      if (stats == null) return;
+      setProgramCount(stats.total);
+      setProgramAdded(stats.added);
+      localStorage.setItem(PROGRAM_COUNT_CACHE_KEY, JSON.stringify({ count: stats.total, added: stats.added, ts: Date.now() }));
     });
   }, []);
 
@@ -241,8 +244,13 @@ export function LoginPage({ onSignup }) {
                   Currently tracking stats for
                   <br />
                   <span className="brand-glow-pulse">{programCount}</span>
+                  {programAdded > 0 && (
+                    <span className="ml-2 text-base font-bold normal-case tracking-normal text-green-400">
+                      +{programAdded} <span className="text-xs font-semibold text-green-400/70">last 30 days</span>
+                    </span>
+                  )}
                   <br />
-                  program{programCount === 1 ? '' : 's'} in Illinois
+                  program{programCount === 1 ? '' : 's'}
                 </p>
               )}
               <button
