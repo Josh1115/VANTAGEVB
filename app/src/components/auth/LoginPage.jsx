@@ -777,9 +777,9 @@ export function LoginPage({ onSignup }) {
                     { q: 'What if I lose or replace my iPad, tablet or phone?', a: 'Your data isn\'t lost as long as you\'ve backed up — either a manual export file or "Sync Now," both available in Settings. Tap Sync Now after each match to keep your cloud copy current.' },
                     { q: 'Is there a trial?', a: 'Yes — a trial account can start 1 team and utilize five matches (whether exhibition or regular season), with all Vantage features accessible. No credit card required for sign up.' },
                     { q: 'Is it hard to learn?', a: 'Most coaches are tracking comfortably within a match or two. Vantage has built-in help guides, tips, and pop-ups that walk you through each screen, and your 5 free trial matches are a great way to practice. We\'re also actively developing online walkthrough tutorials that go over specific parts of the platform. Need help? Customer support is available at vantagevb@gmail.com.' },
-                    { q: 'How long does a plan last?', a: 'One season. Plans bought June through November run through January 31. Plans bought December through May run through July 31.' },
+                    { q: 'How long does a plan last?', a: '9 months from the day you buy it.' },
                     { q: 'Does my plan renew automatically?', a: 'No — you are never charged automatically. When your plan ends, you choose whether to buy the next season.' },
-                    { q: 'Can I add more teams later?', a: 'Yes — email us at vantagevb@gmail.com and we\'ll help you add more teams.' },
+                    { q: 'Can I add more teams later?', a: 'Yes — buy another pass anytime for $79.99. Passes cost less when you buy several together.' },
                     { q: 'What devices does it work on?', a: 'iPads and other tablets, computers, and phones. It runs in your web browser, and you can add it to your home screen like an app. We recommend a tablet for tracking live matches.' },
                     { q: 'Can I export my stats to MaxPreps or a spreadsheet?', a: 'Yes — download a MaxPreps-ready file and upload it to MaxPreps, plus PDF and CSV export after every match.' },
                   ].flatMap((item) => (PASSES_ENABLED ? PASS_FAQ[item.q] ?? [item] : [item])).map(({ q, a }) => (
