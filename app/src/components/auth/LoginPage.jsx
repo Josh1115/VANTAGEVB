@@ -244,13 +244,16 @@ export function LoginPage({ onSignup }) {
                   Currently tracking stats for
                   <br />
                   <span className="brand-glow-pulse">{programCount}</span>
-                  {programAdded > 0 && (
-                    <span className="ml-2 text-base font-bold normal-case tracking-normal text-green-400">
-                      +{programAdded} <span className="text-xs font-semibold text-green-400/70">last 30 days</span>
-                    </span>
-                  )}
                   <br />
                   program{programCount === 1 ? '' : 's'}
+                  {programAdded > 0 && (
+                    <>
+                      <br />
+                      <span className="text-base font-bold tracking-normal text-green-400" aria-label={`${programAdded} added in the last 30 days`}>
+                        (▲ {programAdded} program{programAdded === 1 ? '' : 's'} added)
+                      </span>
+                    </>
+                  )}
                 </p>
               )}
               <button
