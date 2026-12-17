@@ -209,6 +209,12 @@ export function LoginPage({ onSignup }) {
           >
             Live volleyball stats for coaches, right from your iPad — online or offline.
           </p>
+          <p
+            className="text-sm text-slate-400 text-center -mt-3"
+            style={{ opacity: phase >= 2 ? 1 : 0, transition: 'opacity 0.8s ease' }}
+          >
+            Developed and created by a lifelong player and coach.
+          </p>
           {/* Buttons */}
           <div
             className="w-full flex flex-col gap-4 mt-[0.421875rem]"
@@ -237,10 +243,10 @@ export function LoginPage({ onSignup }) {
                 LOG IN
               </button>
 
-              {/* App screenshot — wider than the column so it's readable on tablets */}
+              {/* Looping clip of live stat tracking — wider than the column so it's readable on tablets */}
               <img
-                src="/screenshots/vantagepoint.png"
-                alt="Vantage Point live stat tracking"
+                src="/screenshots/live-demo.webp"
+                alt="Clip of a coach logging an ace, kills and a pass in Vantage Point live stat tracking"
                 className="relative left-1/2 -translate-x-1/2 max-w-none w-[min(88vw,640px)] rounded-xl border border-slate-700 my-2"
                 style={{ aspectRatio: '3448 / 1804' }}
               />
