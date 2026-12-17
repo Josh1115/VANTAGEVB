@@ -494,7 +494,7 @@ export function LoginPage({ onSignup }) {
                 </div>
 
                 <p className="text-sm text-slate-400 mt-3">
-                  Every kill and every error gets tagged. When a player puts the ball away, Vantage lets you log exactly how — a pure swing, a tool off the block, a tip or roll shot, a back row attack, or a touch kill. On the error side, tag whether it went out of bounds, hit the net, got blocked, or was a blocked and recovered attempt. Over a season, this reveals each hitter's tendencies and shows coaches exactly where efficiency is being left on the court.
+                  Every kill and every error gets tagged. When a player puts the ball away, Vantage lets you log exactly how — a pure swing, a tool off the block, a tip or roll shot, a back row attack, a touch kill, or putting away an overpass. On the error side, tag whether it went out of bounds, hit the net, got blocked, or was a back-row attack violation. Over a season, this reveals each hitter's tendencies and shows coaches exactly where efficiency is being left on the court.
                 </p>
               </div>
               {/* ── Feature Card: VER ── */}
@@ -555,7 +555,7 @@ export function LoginPage({ onSignup }) {
                 <img loading="lazy" width="2280" height="762" src="/screenshots/Teams Page.png" alt="Teams page" className="w-full rounded-xl" />
 
                 <p className="text-sm text-slate-400 mt-3">
-                  Your Teams page is your program's home base. Set up any school, club, or organization with colors and logo, then build out your roster with full player profile cards — position, jersey number, season stats, and VER rating all in one view. The Rotations tab lets you define custom serve receive formations for each of your six rotations. The Practice tab logs serve tracker sessions, serve receive ratings, and practice game scores. And the History tab preserves your all-time roster across every season you've tracked.
+                  Your Teams page is your program's home base. Set up any school, club, or organization with colors and logo, then build out your roster with full player profile cards — position, jersey number, season stats, and VER rating all in one view. The Lineups tab lets you save lineups and set custom serve receive formations for each of your six rotations. The Schedule tab keeps your season's matches in one place. The Practice tab logs serve tracker sessions, serve receive ratings, and practice game scores. And the All-Time Roster preserves every player across every season you've tracked.
                 </p>
               </div>
 
