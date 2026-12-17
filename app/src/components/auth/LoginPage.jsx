@@ -37,10 +37,13 @@ const PASS_FAQ = {
   'Can a JV coach and Varsity coach share one account?': [{ q: 'Can a JV coach and Varsity coach share one account?', a: 'Yes — with 2 Season Passes ($139.99 together), one for each team. Each coach records their own team, then taps "Sync Now" with internet on to combine the data.' }],
   'Does it work for middle school teams?': [{ q: 'Does it work for middle school teams?', a: 'Yes — pick Middle School when you add your school. Teams use 8th Grade, 7th Grade, 6th Grade, A Team or B Team levels, players use 6th–8th grades, and 8th graders move up to high school at season end. One login can hold your high school and middle school teams, with a pass for each team.' }],
   'How long does a plan last?': [{ q: 'How long does a Season Pass last?', a: '9 months from the day you buy it. Each team shows its own end date.' }],
-  'Does my plan renew automatically?': [{ q: 'Does it renew automatically?', a: 'No — you are never charged automatically. When a pass ends, you choose whether to buy another.' }],
+  'Does my plan renew automatically?': [
+    { q: 'Does it renew automatically?', a: 'No — you are never charged automatically. When a pass ends, you choose whether to buy another.' },
+    { q: 'Can I get a refund?', a: 'Season Passes start as soon as you buy them, so all sales are final, except billing mistakes or where the law requires a refund.' },
+  ],
   'Can I add more teams later?': [
     { q: 'Can I add more teams later?', a: 'Yes — buy another pass anytime for $79.99. Passes cost less when you buy several together.' },
-    { q: 'Can I move a pass to another team?', a: 'No — a pass stays with the team you choose. If you picked the wrong one, email us at vantagevb@gmail.com.' },
+    { q: 'Can I move a pass to another team?', a: 'Within 24 hours of choosing a team (and before playing a match), you can delete that team and use the pass on another one. After that, the pass stays with that team. Questions? Email vantagevb@gmail.com.' },
   ],
 };
 
@@ -771,8 +774,9 @@ export function LoginPage({ onSignup }) {
                     { q: 'Does it work at an away gym with no WiFi or cell signal?', a: 'Yes — Vantage is fully offline-first. Every stat is saved directly on your device, no internet needed to record a match.' },
                     { q: 'Can a JV coach and Varsity coach share one account?', a: 'Yes — with a 2-Team plan, one login can hold both teams. Each coach records their own team, then taps "Sync Now" in Settings with internet on to combine the data. A 2-Team plan ($139.99 / season) also runs cheaper than buying two separate 1-Team plans ($79.99 each).' },
                     { q: 'Does it work for middle school teams?', a: 'Yes — pick Middle School when you add your school. Teams use 8th Grade, 7th Grade, 6th Grade, A Team or B Team levels, players use 6th–8th grades, and 8th graders move up to high school at season end. One login can hold your high school and middle school teams on a multi-team plan.' },
-                    { q: 'What happens if I lose my phone or switch devices?', a: 'Your data isn\'t lost as long as you\'ve backed up — either a manual export file or "Sync Now," both available in Settings. Tap Sync Now after each match to keep your cloud copy current.' },
+                    { q: 'What if I lose or replace my iPad, tablet or phone?', a: 'Your data isn\'t lost as long as you\'ve backed up — either a manual export file or "Sync Now," both available in Settings. Tap Sync Now after each match to keep your cloud copy current.' },
                     { q: 'Is there a trial?', a: 'Yes — a trial account can start 1 team and utilize five matches (whether exhibition or regular season), with all Vantage features accessible. No credit card required for sign up.' },
+                    { q: 'Is it hard to learn?', a: 'Most coaches are tracking comfortably within a match or two. Vantage has built-in help guides, tips, and pop-ups that walk you through each screen, and your 5 free trial matches are a great way to practice.' },
                     { q: 'How long does a plan last?', a: 'One season. Plans bought June through November run through January 31. Plans bought December through May run through July 31.' },
                     { q: 'Does my plan renew automatically?', a: 'No — you are never charged automatically. When your plan ends, you choose whether to buy the next season.' },
                     { q: 'Can I add more teams later?', a: 'Yes — email us at vantagevb@gmail.com and we\'ll help you add more teams.' },
