@@ -396,7 +396,7 @@ export function LoginPage({ onSignup }) {
                 <p className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   EARNED vs FREE vs GIVEN
                 </p>
-                <img loading="lazy" width="2208" height="1028" src="/screenshots/Earned vs Free vs Given.png" alt="Earned vs Free vs Given" className="w-full rounded-xl" />
+                <img loading="lazy" width="2208" height="1028" src="/screenshots/Earned vs Free vs Given.png" alt="Earned vs Free vs Given" className="relative left-1/2 -translate-x-1/2 max-w-none w-[min(88vw,640px)] rounded-xl" />
 
                 <p className="text-sm text-slate-400 mt-3">
                   Every point your team scores falls into one of three categories. Points your team Earns through kills and aces. Points Given away through your own errors. And Free points — gifts from opponent mistakes. Vantage breaks down every point so you know exactly how your team is winning and where they're leaving points on the court.
@@ -513,7 +513,7 @@ export function LoginPage({ onSignup }) {
                 <p className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   DETAILED TIMEOUT SCREEN
                 </p>
-                <img loading="lazy" width="3448" height="1804" src="/screenshots/Timeout Screen.png" alt="Live timeout screen with set and match stats, last 10 points, win probability and a 60-second countdown" className="w-full rounded-xl" />
+                <img loading="lazy" width="3448" height="1804" src="/screenshots/Timeout Screen.png" alt="Live timeout screen with set and match stats, last 10 points, win probability and a 60-second countdown" className="relative left-1/2 -translate-x-1/2 max-w-none w-[min(88vw,640px)] rounded-xl" />
 
                 <p className="text-sm text-slate-400 mt-3">
                   The moment you call a timeout, Vantage pulls up a full analytics overlay. The left panel gives you instant access to eleven stat tabs — Scoring, Insights, Trends, Serving, Passing, Attacking, Blocking, Defense, VER, Compare, and Opponent — with a SET/MATCH scope toggle and a live score timeline at the bottom. The right panel surfaces what matters most: current score, set win probability, last ten points broken down by type, a win probability trend, rotation SO%/SP%, and an error leader flag. A 60-second countdown ring keeps you on pace, and a built-in court whiteboard lets you draw up a play before you hit Resume.
