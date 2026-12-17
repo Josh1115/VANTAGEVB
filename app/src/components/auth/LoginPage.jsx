@@ -311,7 +311,7 @@ export function LoginPage({ onSignup }) {
                     { key: '4_teams',     label: '4 Teams',  price: '$229.99', desc: '4 teams · 50 matches/season each' },
                     { key: '5plus_teams', label: '5 Teams',  price: '$259.99', desc: '5 teams · 50 matches/season each' },
                   ].map((p, i) => (PASSES_ENABLED
-                    ? { ...p, label: `${i + 1} Pass${i ? 'es' : ''}`, desc: `${i ? `${i + 1} teams, one pass each` : '1 team'} · 9 months` }
+                    ? { ...p, label: `${i + 1} Season Pass${i ? 'es' : ''}`, desc: i ? `${i + 1} teams · 50 matches each` : '1 team · 50 matches' }
                     : p)).map(({ key, label, price, desc }) => (
                     <button
                       key={key}
@@ -396,7 +396,7 @@ export function LoginPage({ onSignup }) {
                 <p className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   EARNED vs FREE vs GIVEN
                 </p>
-                <img loading="lazy" width="2226" height="1422" src="/screenshots/Earned vs Free vs Given.png" alt="Earned vs Free vs Given" className="w-full rounded-xl" />
+                <img loading="lazy" width="2208" height="1028" src="/screenshots/Earned vs Free vs Given.png" alt="Earned vs Free vs Given" className="w-full rounded-xl" />
 
                 <p className="text-sm text-slate-400 mt-3">
                   Every point your team scores falls into one of three categories. Points your team Earns through kills and aces. Points Given away through your own errors. And Free points — gifts from opponent mistakes. Vantage breaks down every point so you know exactly how your team is winning and where they're leaving points on the court.
@@ -427,7 +427,7 @@ export function LoginPage({ onSignup }) {
                 <p className="text-sm text-slate-400 mt-3 mb-3">
                   The live team stats are neatly kept on the Run Bar so the user can always have a sense of how the entire line is performing.
                 </p>
-                <img loading="lazy" width="1112" height="118" src="/screenshots/Live Player Stats.png" alt="Live player stats HUD" className="w-full rounded-xl" />
+                <img loading="lazy" width="1104" height="208" src="/screenshots/Live Player Stats.png" alt="Live player stats HUD" className="w-full rounded-xl" />
                 <p className="text-sm text-slate-400 mt-3">
                   Additionally, Vantage Point provides all players' stats on the court so you can make substitutions and in-game adjustments backed by real numbers, not gut feel.
                 </p>
@@ -464,7 +464,7 @@ export function LoginPage({ onSignup }) {
                 <p className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   SERVE PLACEMENT MAP
                 </p>
-                <img loading="lazy" width="1798" height="1330" src="/screenshots/Service Grid.png" alt="Serve Placement Map" className="w-full rounded-xl" />
+                <img loading="lazy" width="1952" height="1554" src="/screenshots/Service Grid.png" alt="Serve Placement Map" className="w-full rounded-xl" />
 
                 <p className="text-sm text-slate-400 mt-3">
                   After tagging a serve, tap anywhere on the court grid to mark exactly where it landed. Over time, the placement map reveals which zones a player targets most, where they're finding aces, and — critically — which zones of the opponent's court are receiving the ball poorly. Use it to expose weaknesses and put your best servers in position to attack them.
@@ -502,7 +502,7 @@ export function LoginPage({ onSignup }) {
                 <p className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   VANTAGE EFFICIENCY RATING (VER)
                 </p>
-                <img loading="lazy" width="2244" height="888" src="/screenshots/VER.png" alt="Vantage Efficiency Rating" className="w-full rounded-xl" />
+                <img loading="lazy" width="1952" height="832" src="/screenshots/VER.png" alt="Vantage Efficiency Rating" className="w-full rounded-xl" />
 
                 <p className="text-sm text-slate-400 mt-3">
                   VER is Vantage's composite efficiency metric — a single number that captures how much a player contributes per set played. Kills, aces, blocks, digs, assists, and passing all earn points. Errors cost them. The result is position-adjusted so liberos and defensive specialists can be evaluated fairly alongside attackers. Track VER across a season to identify your most valuable contributors and spot efficiency trends before they show up in the box score.
@@ -513,224 +513,10 @@ export function LoginPage({ onSignup }) {
                 <p className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   DETAILED TIMEOUT SCREEN
                 </p>
-                <svg viewBox="0 0 440 254" className="w-full rounded-xl" style={{ background: '#0f172a' }}>
-
-                  {/* Label strip */}
-                  <rect x="0" y="0" width="440" height="12" fill="#1e293b" />
-                  <rect x="0" y="0" width="3" height="12" fill="#e8530b" />
-                  <text x="10" y="9" fill="#64748b" fontSize="6" fontWeight="700" letterSpacing="0.8">VANTAGE POINT · LIVE TIMEOUT SCREEN</text>
-                  <rect x="378" y="2" width="54" height="8" rx="2" fill="#e8530b20" />
-                  <text x="405" y="8.5" fill="#e8530b" fontSize="5.5" fontWeight="800" textAnchor="middle">LANDSCAPE</text>
-
-                  {/* Panel divider */}
-                  <rect x="286" y="12" width="1.5" height="242" fill="#334155" />
-
-                  {/* ── LEFT PANEL ── */}
-
-                  {/* Header */}
-                  <rect x="0" y="12" width="286" height="20" fill="#1e293b" />
-                  <text x="8" y="25" fill="#f1f5f9" fontSize="8.5" fontWeight="900">TIMEOUT · SET 2</text>
-                  <rect x="148" y="15" width="42" height="14" rx="3" fill="#334155" />
-                  <text x="169" y="25" fill="#cbd5e1" fontSize="5.5" fontWeight="700" textAnchor="middle">✏ Whiteboard</text>
-                  <rect x="194" y="15" width="34" height="14" rx="3" fill="#e8530b" />
-                  <text x="211" y="25" fill="#fff" fontSize="6" fontWeight="800" textAnchor="middle">SET 2</text>
-                  <rect x="231" y="15" width="34" height="14" rx="3" fill="#1e293b" stroke="#475569" strokeWidth="0.5" />
-                  <text x="248" y="25" fill="#64748b" fontSize="6" fontWeight="700" textAnchor="middle">MATCH</text>
-
-                  {/* Team stats strip */}
-                  <rect x="0" y="32" width="286" height="24" fill="#0b1120" />
-                  <text x="8" y="41" fill="#334155" fontSize="5" fontWeight="700" letterSpacing="0.3">SERVING</text>
-                  <text x="8" y="51" fill="#94a3b8" fontSize="5.5" fontWeight="600">14 SA · 2 ACE · 1 SE · 92% SI</text>
-                  <text x="114" y="41" fill="#334155" fontSize="5" fontWeight="700" letterSpacing="0.3">ATTACKING</text>
-                  <text x="114" y="51" fill="#94a3b8" fontSize="5.5" fontWeight="600">36 TA · 16 K · 4 AE · .333</text>
-                  <text x="220" y="41" fill="#334155" fontSize="5" fontWeight="700" letterSpacing="0.3">PASSING</text>
-                  <text x="220" y="51" fill="#94a3b8" fontSize="5.5" fontWeight="600">22 PA · 2.4 APR</text>
-
-                  {/* Tab bar */}
-                  <rect x="0" y="56" width="286" height="13" fill="#060c14" />
-                  {[
-                    { label: 'Scoring',   active: true  },
-                    { label: 'Insights',  active: false },
-                    { label: 'Trends',    active: false },
-                    { label: 'Serving',   active: false },
-                    { label: 'Passing',   active: false },
-                    { label: 'Attacking', active: false },
-                    { label: 'VER',       active: false },
-                  ].reduce((acc, t, i) => {
-                    const x = i === 0 ? 8 : acc[i-1].rx + 8;
-                    const w = t.label.length * 4 + 4;
-                    return [...acc, { ...t, x, rx: x + w, w }];
-                  }, []).map(t => (
-                    <g key={t.label}>
-                      <text x={t.x} y="66" fill={t.active ? '#e8530b' : '#334155'} fontSize="6" fontWeight={t.active ? '800' : '600'}>{t.label}</text>
-                      {t.active && <rect x={t.x} y="68" width={t.w} height="1.5" fill="#e8530b" rx="0.5" />}
-                    </g>
-                  ))}
-
-                  {/* Content area */}
-                  <rect x="0" y="69" width="286" height="130" fill="#060c14" />
-
-                  {/* EARNED / FREE / GIVEN tiles */}
-                  {[
-                    { label: 'EARNED', val: 18, sub: 'Kills + Aces', color: '#22c55e', x: 6  },
-                    { label: 'FREE',   val: 7,  sub: 'Opp Errors',   color: '#38bdf8', x: 98  },
-                    { label: 'GIVEN',  val: 5,  sub: 'Your Errors',   color: '#ef4444', x: 190 },
-                  ].map(t => (
-                    <g key={t.label}>
-                      <rect x={t.x} y="72" width="86" height="36" rx="4" fill="#1e293b" stroke={t.color + '40'} strokeWidth="0.75" />
-                      <text x={t.x + 43} y="84" fill={t.color} fontSize="5.5" fontWeight="800" textAnchor="middle" letterSpacing="0.5">{t.label}</text>
-                      <text x={t.x + 43} y="100" fill={t.color} fontSize="20" fontWeight="900" textAnchor="middle">{t.val}</text>
-                      <text x={t.x + 43} y="107" fill="#475569" fontSize="5" textAnchor="middle">{t.sub}</text>
-                    </g>
-                  ))}
-
-                  {/* Composition bar */}
-                  <text x="6" y="119" fill="#334155" fontSize="5" fontWeight="700" letterSpacing="0.3">POINT COMPOSITION</text>
-                  <rect x="6" y="122" width="274" height="7" rx="2" fill="#1e293b" />
-                  <rect x="6"   y="122" width="165" height="7" rx="2" fill="#22c55e" opacity="0.7" />
-                  <rect x="171" y="122" width="64"  height="7" fill="#38bdf8" opacity="0.7" />
-                  <rect x="235" y="122" width="45"  height="7" rx="2" fill="#ef4444" opacity="0.7" />
-
-                  {/* Breakdown rows */}
-                  <text x="6" y="140" fill="#334155" fontSize="5" fontWeight="700">EARNED</text>
-                  <text x="6" y="151" fill="#64748b" fontSize="5.5">Kills</text>
-                  <rect x="30" y="145" width="77" height="6" rx="1.5" fill="#22c55e20" stroke="#22c55e" strokeWidth="0.5" />
-                  <text x="111" y="151" fill="#22c55e" fontSize="5.5" fontWeight="800">14</text>
-                  <text x="6" y="162" fill="#64748b" fontSize="5.5">Aces</text>
-                  <rect x="30" y="156" width="22" height="6" rx="1.5" fill="#22c55e20" stroke="#22c55e" strokeWidth="0.5" />
-                  <text x="56" y="162" fill="#22c55e" fontSize="5.5" fontWeight="800">4</text>
-
-                  <text x="148" y="140" fill="#334155" fontSize="5" fontWeight="700">GIVEN</text>
-                  <text x="148" y="151" fill="#64748b" fontSize="5.5">Atk Err</text>
-                  <rect x="180" y="145" width="27" height="6" rx="1.5" fill="#ef444420" stroke="#ef4444" strokeWidth="0.5" />
-                  <text x="211" y="151" fill="#ef4444" fontSize="5.5" fontWeight="800">3</text>
-                  <text x="148" y="162" fill="#64748b" fontSize="5.5">Srv Err</text>
-                  <rect x="180" y="156" width="18" height="6" rx="1.5" fill="#ef444420" stroke="#ef4444" strokeWidth="0.5" />
-                  <text x="202" y="162" fill="#ef4444" fontSize="5.5" fontWeight="800">2</text>
-
-                  {/* Opp breakdown */}
-                  <text x="6" y="174" fill="#334155" fontSize="5" fontWeight="700">OPP SCORED AGAINST US</text>
-                  <rect x="6" y="177" width="274" height="7" rx="2" fill="#1e293b" />
-                  <rect x="6"   y="177" width="82" height="7" rx="2" fill="#ef4444" opacity="0.5" />
-                  <rect x="88"  y="177" width="46" height="7" fill="#e8530b" opacity="0.5" />
-                  <rect x="134" y="177" width="28" height="7" rx="2" fill="#64748b" opacity="0.4" />
-                  <text x="47"  y="184" fill="#fca5a5" fontSize="5" textAnchor="middle">OPP K 7</text>
-                  <text x="111" y="184" fill="#fb923c" fontSize="5" textAnchor="middle">OUR SE 4</text>
-                  <text x="148" y="184" fill="#94a3b8" fontSize="5" textAnchor="middle">ERR 3</text>
-
-                  {/* Timeline */}
-                  <rect x="0" y="199" width="286" height="55" fill="#040810" />
-                  <text x="8" y="208" fill="#1e293b" fontSize="5.5" fontWeight="700">SET 2 SCORE TIMELINE</text>
-                  {(() => {
-                    const usD  = [0,1,1,2,2,3,3,3,4,5,6,6,7,7,8,9,10,10,11,12,12,13,14];
-                    const oppD = [0,0,1,1,2,2,3,4,4,4,4,5,5,6,6,6,6,7,7,7,8,8,8];
-                    const N = usD.length, W = 272, H = 36, x0 = 7, y0 = 213;
-                    const sx = (i) => x0 + (i / (N-1)) * W;
-                    const sy = (v) => y0 + H - (v / 14) * H;
-                    const usC  = usD.map((v, i)  => `${sx(i)},${sy(v)}`).join(' ');
-                    const oppC = oppD.map((v, i) => `${sx(i)},${sy(v)}`).join(' ');
-                    return (
-                      <>
-                        <polyline points={usC}  fill="none" stroke="#e8530b" strokeWidth="1.5" strokeLinejoin="round" opacity="0.9" />
-                        <polyline points={oppC} fill="none" stroke="#475569" strokeWidth="1.2" strokeLinejoin="round" opacity="0.8" />
-                        <circle cx={sx(N-1)} cy={sy(14)} r="3"   fill="#e8530b" />
-                        <circle cx={sx(N-1)} cy={sy(11)} r="2.5" fill="#475569" />
-                        <text x={sx(N-1) + 4} cy={sy(14)} y={sy(14) + 2}  fill="#e8530b" fontSize="5.5" fontWeight="900">14</text>
-                        <text x={sx(N-1) + 4} cy={sy(11)} y={sy(11) + 2}  fill="#94a3b8" fontSize="5.5">11</text>
-                      </>
-                    );
-                  })()}
-
-                  {/* ── RIGHT PANEL ── */}
-
-                  {/* Score */}
-                  <text x="364" y="24" fill="#334155" fontSize="5.5" fontWeight="700" textAnchor="middle" letterSpacing="0.5">SET 2 SCORE</text>
-                  <text x="340" y="46" fill="#f1f5f9" fontSize="22" fontWeight="900" textAnchor="middle">14</text>
-                  <text x="364" y="44" fill="#334155" fontSize="16" textAnchor="middle">–</text>
-                  <text x="388" y="46" fill="#64748b" fontSize="22" fontWeight="700" textAnchor="middle">11</text>
-                  <text x="364" y="55" fill="#334155" fontSize="5" textAnchor="middle">since last TO: +3 – 0</text>
-
-                  {/* Win probability */}
-                  <text x="364" y="65" fill="#334155" fontSize="5.5" fontWeight="700" textAnchor="middle" letterSpacing="0.3">SET WIN PROBABILITY</text>
-                  <text x="364" y="83" fill="#22c55e" fontSize="20" fontWeight="900" textAnchor="middle">72%</text>
-                  <text x="338" y="92" fill="#475569" fontSize="5.5" textAnchor="middle">SO% 61%</text>
-                  <text x="390" y="92" fill="#475569" fontSize="5.5" textAnchor="middle">SP% 54%</text>
-
-                  {/* Last 8 points chips */}
-                  <text x="364" y="102" fill="#334155" fontSize="5.5" fontWeight="700" textAnchor="middle">LAST 8 POINTS</text>
-                  {[
-                    { label: 'K',     ours: true  },
-                    { label: 'ACE',   ours: true  },
-                    { label: 'K',     ours: true  },
-                    { label: 'OPP K', ours: false },
-                    { label: 'SE',    ours: false },
-                    { label: 'K',     ours: true  },
-                    { label: 'BLK',   ours: true  },
-                    { label: 'ACE',   ours: true  },
-                  ].map((pt, i) => {
-                    const col = i % 4;
-                    const row = Math.floor(i / 4);
-                    const px = 293 + col * 37;
-                    const py = 106 + row * 14;
-                    return (
-                      <g key={i}>
-                        <rect x={px} y={py} width="34" height="11" rx="2"
-                          fill={pt.ours ? '#05260f' : '#3b0808'}
-                          stroke={pt.ours ? '#22c55e40' : '#ef444440'}
-                          strokeWidth="0.5" />
-                        <text x={px + 17} y={py + 8} fill={pt.ours ? '#4ade80' : '#f87171'} fontSize="5.5" fontWeight="800" textAnchor="middle">{pt.label}</text>
-                      </g>
-                    );
-                  })}
-
-                  {/* Win prob sparkline */}
-                  {(() => {
-                    const d = [50,52,55,51,54,58,55,52,57,61,64,62,66,68,70,68,72];
-                    const W = 140, H = 22, x0 = 293, y0 = 134;
-                    const coords = d.map((v, i) => {
-                      const cx = x0 + (i / (d.length-1)) * W;
-                      const cy = y0 + H - ((v - 50) / 24) * H;
-                      return `${cx},${cy}`;
-                    }).join(' ');
-                    return (
-                      <>
-                        <text x="293" y="132" fill="#1e293b" fontSize="5.5">Match Win %</text>
-                        <text x="433" y="132" fill="#22c55e" fontSize="5.5" fontWeight="800" textAnchor="end">72% ↑</text>
-                        <line x1="293" y1={y0 + H/2} x2="433" y2={y0 + H/2} stroke="#1e293b" strokeWidth="0.5" strokeDasharray="2 2" />
-                        <polyline points={coords} fill="none" stroke="#22c55e" strokeWidth="1.5" strokeLinejoin="round" opacity="0.9" />
-                      </>
-                    );
-                  })()}
-
-                  {/* Rotation */}
-                  <text x="364" y="168" fill="#334155" fontSize="5.5" fontWeight="700" textAnchor="middle">R5 · THIS SET</text>
-                  <text x="338" y="178" fill="#22c55e" fontSize="7.5" fontWeight="900" textAnchor="middle">SO% 60%</text>
-                  <line x1="364" y1="171" x2="364" y2="180" stroke="#1e293b" strokeWidth="0.75" />
-                  <text x="390" y="178" fill="#38bdf8" fontSize="7.5" fontWeight="900" textAnchor="middle">SP% 45%</text>
-
-                  {/* Error leader */}
-                  <text x="364" y="188" fill="#334155" fontSize="5" textAnchor="middle">ERR LEADER: SARA · 3 (2 AE · 1 SE)</text>
-
-                  {/* Countdown ring — 38 sec remaining */}
-                  <circle cx="364" cy="218" r="20" fill="none" stroke="#1e293b" strokeWidth="5" />
-                  <circle cx="364" cy="218" r="20"
-                    fill="none"
-                    stroke="#22c55e"
-                    strokeWidth="5"
-                    strokeLinecap="round"
-                    strokeDasharray="125.66"
-                    strokeDashoffset="46.07"
-                    transform="rotate(-90 364 218)"
-                  />
-                  <text x="364" y="223" fill="#f1f5f9" fontSize="14" fontWeight="900" textAnchor="middle">38</text>
-
-                  {/* Resume button */}
-                  <rect x="308" y="242" width="112" height="10" rx="2.5" fill="#e8530b" />
-                  <text x="364" y="250" fill="#fff" fontSize="6.5" fontWeight="900" textAnchor="middle" letterSpacing="1">RESUME</text>
-                </svg>
+                <img loading="lazy" width="3448" height="1804" src="/screenshots/Timeout Screen.png" alt="Live timeout screen with set and match stats, last 10 points, win probability and a 60-second countdown" className="w-full rounded-xl" />
 
                 <p className="text-sm text-slate-400 mt-3">
-                  The moment you call a timeout, Vantage pulls up a full analytics overlay. The left panel gives you instant access to eleven stat tabs — Scoring, Insights, Trends, Serving, Passing, Attacking, Blocking, Defense, VER, Compare, and Opponent — with a SET/MATCH scope toggle and a live score timeline at the bottom. The right panel surfaces what matters most: current score, set win probability, last eight points broken down by type, match win % trend, rotation SO%/SP%, and an error leader flag. A 60-second countdown ring keeps you on pace, and a built-in court whiteboard lets you draw up a play before you hit Resume.
+                  The moment you call a timeout, Vantage pulls up a full analytics overlay. The left panel gives you instant access to eleven stat tabs — Scoring, Insights, Trends, Serving, Passing, Attacking, Blocking, Defense, VER, Compare, and Opponent — with a SET/MATCH scope toggle and a live score timeline at the bottom. The right panel surfaces what matters most: current score, set win probability, last ten points broken down by type, a win probability trend, rotation SO%/SP%, and an error leader flag. A 60-second countdown ring keeps you on pace, and a built-in court whiteboard lets you draw up a play before you hit Resume.
                 </p>
               </div>
 

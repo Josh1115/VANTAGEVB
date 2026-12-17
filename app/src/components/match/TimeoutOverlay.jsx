@@ -65,12 +65,14 @@ function classifyPoint(lastContact, pointWinner) {
     else if (action === 'attack' && result === 'kill')   label = 'K';
     else if (action === 'attack' && result === 'error')  label = 'AE';
     else if (action === 'block'  && (result === 'solo' || result === 'assist')) label = 'BLK';
+    else if (action === 'set'    && result === 'ball_handling_error') label = 'BHE';
     else if (action === 'error')                         label = 'ERR';
   } else {
     if (action === 'serve'  && result === 'error')  label = 'OPP SE';
     else if (action === 'attack' && result === 'error')  label = 'OPP AE';
     else if (action === 'attack' && result === 'kill')   label = 'OPP K';
     else if (action === 'block'  && result === 'solo')   label = 'OPP BLK';
+    else if (action === 'set'    && result === 'ball_handling_error') label = 'OPP BHE';
     else if (action === 'error')                         label = 'OPP ERR';
   }
   return { label, ours };
@@ -322,14 +324,19 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
   // ── Feature 3: Point type breakdown of last 10 rallies ────────────────────
   const pointBreakdown = useMemo(() => {
     const last10 = setRallies.slice(-10);
+    // Label each point by the contact that ENDED it (kill, ace, error, block), not
+    // simply the last one saved: an assist or dig can be saved after the kill and
+    // would otherwise show as "?".
     const contactsByRally = {};
-    for (const c of setContacts) {
-      const key = c.rally_number;
-      if (!contactsByRally[key] || c.timestamp > contactsByRally[key].timestamp) {
-        contactsByRally[key] = c;
+    for (const c of setContacts) (contactsByRally[c.rally_number] ??= []).push(c);
+    return last10.map((r) => {
+      const cs = (contactsByRally[r.rally_number] ?? []).slice().sort((a, b) => b.timestamp - a.timestamp);
+      for (const c of cs) {
+        const p = classifyPoint(c, r.point_winner);
+        if (p.label !== '?') return p;
       }
-    }
-    return last10.map((r) => classifyPoint(contactsByRally[r.rally_number], r.point_winner));
+      return classifyPoint(cs[0], r.point_winner);
+    });
   }, [setRallies, setContacts]);
 
   // Decrement timer every second
@@ -465,7 +472,7 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
         <div className="flex-1 overflow-y-auto min-h-0 p-3 space-y-3">
 
           {activeTab === 'scoring' && (
-            <PointQualityPanel pq={pointQuality} oppScored={oppScore} />
+            <PointQualityPanel pq={pointQuality} oppScored={scope === 'set' ? oppScore : setRallies.filter((r) => r.point_winner === 'them').length} />
           )}
 
           {activeTab === 'insights' && (

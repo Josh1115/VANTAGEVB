@@ -268,7 +268,7 @@ function StepCoach({ value, onChange, onSubmit, submitting, error, captchaToken,
       {/* Trial callout */}
       <div className="rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-center space-y-0.5">
         <p className="text-sm font-black text-primary">Full access — {TRIAL_MATCH_LIMIT} matches free</p>
-        <p className="text-xs text-slate-400">Try everything. Upgrade anytime.</p>
+        <p className="text-xs text-slate-400">Try everything. Buy a Season Pass when you&apos;re ready.</p>
       </div>
 
       {/* Age & role acknowledgment */}
