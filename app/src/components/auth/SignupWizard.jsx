@@ -267,7 +267,7 @@ function StepCoach({ value, onChange, onSubmit, submitting, error, captchaToken,
 
       {/* Trial callout */}
       <div className="rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-center space-y-0.5">
-        <p className="text-sm font-black text-primary">Full access — {TRIAL_MATCH_LIMIT} matches free</p>
+        <p className="text-sm font-black text-primary">Full access — 1 team, {TRIAL_MATCH_LIMIT} matches free</p>
         <p className="text-xs text-slate-400">Try everything. Buy a Season Pass when you&apos;re ready.</p>
       </div>
 
@@ -351,6 +351,7 @@ function ConfirmEmailScreen({ email, onBack }) {
           <span className="text-white font-semibold">{email}</span>.
           Click it to activate your account, then come back to log in.
         </p>
+        <p className="text-slate-500 text-sm text-center mt-3">Don&apos;t see it? Check your spam or junk folder.</p>
         <button
           onClick={onBack}
           className="w-full rounded-2xl bg-primary py-4 text-base font-black text-white tracking-wide active:scale-[0.97] transition-transform"
