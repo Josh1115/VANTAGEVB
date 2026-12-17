@@ -36,7 +36,7 @@ function friendlyAuthError(msg) {
 const PASS_FAQ = {
   'Can a JV coach and Varsity coach share one account?': [{ q: 'Can a JV coach and Varsity coach share one account?', a: 'Yes — with 2 Season Passes ($139.99 together), one for each team. Each coach records their own team, then taps "Sync Now" with internet on to combine the data.' }],
   'Does it work for middle school teams?': [{ q: 'Does it work for middle school teams?', a: 'Yes — pick Middle School when you add your school. Teams use 8th Grade, 7th Grade, 6th Grade, A Team or B Team levels, players use 6th–8th grades, and 8th graders move up to high school at season end. One login can hold your high school and middle school teams, with a pass for each team.' }],
-  'How long does a plan last?': [{ q: 'How long does a Season Pass last?', a: '9 months from the day you buy it. Each team shows its own end date.' }],
+  'How long does a plan last?': [{ q: 'How long does a Season Pass last?', a: '9 months from the day you buy it — for example, a pass bought March 10 is good through the end of December 10. There\'s nothing to activate: just choose which team the pass is for. The 9 months start at purchase, even if you haven\'t picked a team yet. When a pass ends, you can\'t start new matches for that team until you buy another pass, but all your stats, records and reports stay saved and viewable.' }],
   'Does my plan renew automatically?': [
     { q: 'Does it renew automatically?', a: 'No — you are never charged automatically. When a pass ends, you choose whether to buy another.' },
     { q: 'Can I get a refund?', a: 'Season Passes start as soon as you buy them, so all sales are final, except billing mistakes or where the law requires a refund.' },
