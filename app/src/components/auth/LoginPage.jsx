@@ -207,31 +207,8 @@ export function LoginPage({ onSignup }) {
             className="text-lg font-semibold text-white text-center leading-snug"
             style={{ textWrap: 'balance', opacity: phase >= 2 ? 1 : 0, transition: 'opacity 0.8s ease' }}
           >
-            Live volleyball stats for coaches, right from your iPad.
+            Live volleyball stats for coaches, right from your iPad — online or offline.
           </p>
-          <p
-            className="italic text-sm text-slate-400 text-center"
-            style={{ opacity: phase >= 2 ? 1 : 0, transition: 'opacity 0.8s ease' }}
-          >
-            Vantage works both on and offline!
-          </p>
-          {/* Testimonials */}
-          <div
-            className="w-full text-center px-2 min-h-[2.5rem] flex items-center justify-center"
-            style={{ opacity: phase >= 2 ? 1 : 0, transition: 'opacity 0.8s ease' }}
-          >
-            <p
-              className="text-sm italic text-primary"
-              style={{ opacity: testimonialVisible ? 1 : 0, transition: 'opacity 0.5s ease' }}
-            >
-              &ldquo;{TESTIMONIALS[testimonialIdx].quote}&rdquo;
-              {TESTIMONIALS[testimonialIdx].author && (
-                <span className="block text-xs not-italic text-primary/70 mt-1">
-                  — {TESTIMONIALS[testimonialIdx].author}
-                </span>
-              )}
-            </p>
-          </div>
           {/* Buttons */}
           <div
             className="w-full flex flex-col gap-4 mt-[0.421875rem]"
@@ -239,23 +216,6 @@ export function LoginPage({ onSignup }) {
           >
           {!showForm ? (
             <>
-              {programCount != null && programCount > 0 && (
-                <p className="text-center text-lg font-bold uppercase tracking-wide text-slate-400">
-                  Currently tracking stats for
-                  <br />
-                  <span className="brand-glow-pulse">{programCount}</span>
-                  <br />
-                  program{programCount === 1 ? '' : 's'}
-                  {programAdded > 0 && (
-                    <>
-                      <br />
-                      <span className="text-base font-bold tracking-normal text-green-400" aria-label={`${programAdded} added in the last 30 days`}>
-                        (▲ {programAdded} program{programAdded === 1 ? '' : 's'} added)
-                      </span>
-                    </>
-                  )}
-                </p>
-              )}
               <button
                 onClick={startTrial}
                 className="relative overflow-hidden w-full rounded-2xl bg-primary py-3.5 text-white active:scale-[0.97] transition-transform btn-shimmer"
@@ -284,6 +244,44 @@ export function LoginPage({ onSignup }) {
                 className="relative left-1/2 -translate-x-1/2 max-w-none w-[min(88vw,640px)] rounded-xl border border-slate-700 my-2"
                 style={{ aspectRatio: '3448 / 1804' }}
               />
+
+              {/* Proof: program count + rotating testimonial, after the screenshot */}
+              {programCount != null && programCount > 0 && (
+                <p className="text-center text-base font-bold uppercase tracking-wide text-slate-400 -mt-1">
+                  Tracking stats for <span className="brand-glow-pulse">{programCount}</span> program{programCount === 1 ? '' : 's'}
+                  {programAdded > 0 && (
+                    <>
+                      <br />
+                      <span className="tracking-normal text-green-400" aria-label={`${programAdded} added in the last 30 days`}>
+                        (▲ {programAdded} Program{programAdded === 1 ? '' : 's'})
+                      </span>
+                    </>
+                  )}
+                </p>
+              )}
+              {/* Testimonials — every quote sits in the same grid cell (only the current one
+                  visible), so the box is always as tall as the longest quote and the page
+                  below never shifts when quotes rotate. */}
+              <div
+                className="w-full text-center px-2 grid items-center"
+                style={{ opacity: phase >= 2 ? 1 : 0, transition: 'opacity 0.8s ease' }}
+              >
+                {TESTIMONIALS.map((t, i) => (
+                  <p
+                    key={i}
+                    className="col-start-1 row-start-1 text-sm italic text-primary"
+                    aria-hidden={i !== testimonialIdx}
+                    style={{ opacity: i === testimonialIdx && testimonialVisible ? 1 : 0, transition: 'opacity 0.5s ease' }}
+                  >
+                    &ldquo;{t.quote}&rdquo;
+                    {t.author && (
+                      <span className="block text-xs not-italic text-primary/70 mt-1">
+                        — {t.author}
+                      </span>
+                    )}
+                  </p>
+                ))}
+              </div>
 
               <button
                 type="button"
