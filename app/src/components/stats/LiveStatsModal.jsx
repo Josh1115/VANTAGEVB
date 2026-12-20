@@ -369,7 +369,7 @@ export const LiveStatsModal = memo(function LiveStatsModal({ open, onClose, team
   const activeColumns = activeTab === 'SERVING' ? SERVING_COLS[serveView] : COLUMNS[activeTab] ?? [];
 
   // Scope toggle — shared between box and stats views
-  const ScopeToggle = () => (
+  const renderScopeToggle = () => (
     <div className="flex gap-2 px-3 py-2 border-b border-slate-800 bg-black/20 flex-shrink-0">
       {availableSets.map(s => (
         <button
@@ -522,7 +522,7 @@ export const LiveStatsModal = memo(function LiveStatsModal({ open, onClose, team
           </div>
         ) : activeView === 'box' ? (
           <>
-            <ScopeToggle />
+            {renderScopeToggle()}
 
             {/* Score header */}
             <div className="flex items-center justify-center gap-6 px-4 py-4">
@@ -611,7 +611,7 @@ export const LiveStatsModal = memo(function LiveStatsModal({ open, onClose, team
             </div>
 
             {/* Scope toggle */}
-            {activeTab !== 'RECORDS' && activeTab !== 'ROTATION' && <ScopeToggle />}
+            {activeTab !== 'RECORDS' && activeTab !== 'ROTATION' && renderScopeToggle()}
 
             {/* Serve sub-toggle */}
             {activeTab === 'SERVING' && (

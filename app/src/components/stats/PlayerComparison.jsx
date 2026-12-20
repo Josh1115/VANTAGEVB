@@ -27,7 +27,7 @@ export function PlayerComparison({ playerRows }) {
   const p1 = playerRows.find(r => String(r.id) === p1Id);
   const p2 = playerRows.find(r => String(r.id) === p2Id);
 
-  function PlayerSelect({ value, onChange }) {
+  function renderPlayerSelect(value, onChange) {
     return (
       <select
         value={value}
@@ -58,9 +58,9 @@ export function PlayerComparison({ playerRows }) {
   return (
     <div className="space-y-4">
       <div className="flex gap-2">
-        <PlayerSelect value={p1Id} onChange={setP1Id} />
+        {renderPlayerSelect(p1Id, setP1Id)}
         <span className="self-center text-slate-500 font-bold text-sm">vs</span>
-        <PlayerSelect value={p2Id} onChange={setP2Id} />
+        {renderPlayerSelect(p2Id, setP2Id)}
       </div>
 
       {p1 && p2 && (
