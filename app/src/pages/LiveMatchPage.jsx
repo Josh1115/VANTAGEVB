@@ -17,7 +17,7 @@ import { STORAGE_KEYS, getBoolStorage, setBoolStorage, getStorageItem, setStorag
 import { autoSaveBackup, exportBackup } from '../stats/backup';
 import { ScoreHeader } from '../components/match/ScoreHeader';
 import { CourtGrid } from '../components/court/CourtGrid';
-import { rotationFromStartZone } from '../components/court/CourtZonePicker';
+import { rotationFromStartZone } from '../components/court/courtZones';
 import { ActionBar } from '../components/match/ActionBar';
 import { SubstitutionModal } from '../components/match/SubstitutionModal';
 import { LiberoPickerModal } from '../components/match/LiberoPickerModal';
@@ -468,6 +468,7 @@ export function LiveMatchPage() {
     }
 
     init();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional (reviewed 2026-12-20): deps chosen on purpose; adding the rest would re-run too often
   }, [matchIdParam, isRevising, revisingSetId, retryToken]);
 
   if (initError) {

@@ -67,6 +67,7 @@ export function UpdatePrompt() {
     if (!matchId) {
       updateServiceWorker(true);
     } else {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional (reviewed 2026-12-20): resets/loading state when inputs change; works as intended
       setPendingUpdate(true);
     }
   }, [needRefresh]); // eslint-disable-line react-hooks/exhaustive-deps

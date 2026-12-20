@@ -1,7 +1,7 @@
-import { lazy, Suspense } from 'react';
+import { lazy } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 import { Layout } from './components/layout/Layout';
-import { Spinner } from './components/ui/Spinner';
+import { S } from './components/layout/PageSuspense';
 
 // Eagerly loaded — tiny pages or always needed on first paint
 import { HomePage } from './pages/HomePage';
@@ -58,18 +58,6 @@ const HelpEndSeasonPage           = lazy(() => import('./pages/HelpEndSeasonPage
 const HelpVantageWinFactorsPage   = lazy(() => import('./pages/HelpVantageWinFactorsPage').then(m => ({ default: m.HelpVantageWinFactorsPage })));
 const HelpVantageRotationsPage    = lazy(() => import('./pages/HelpVantageRotationsPage').then(m => ({ default: m.HelpVantageRotationsPage })));
 const HelpVantageAttackPage       = lazy(() => import('./pages/HelpVantageAttackPage').then(m => ({ default: m.HelpVantageAttackPage })));
-
-function PageFallback() {
-  return (
-    <div className="flex items-center justify-center h-48">
-      <Spinner />
-    </div>
-  );
-}
-
-function S({ children }) {
-  return <Suspense fallback={<PageFallback />}>{children}</Suspense>;
-}
 
 export const router = createBrowserRouter([
   {

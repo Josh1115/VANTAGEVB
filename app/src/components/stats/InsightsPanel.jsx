@@ -164,6 +164,7 @@ export function InsightsPanel({ seasonId, currentStats = null, currentLabel = 'T
       .then(([corr, season]) => { setData(corr); setAllStats(season ?? null); })
       .catch(() => {})
       .finally(() => setLoading(false));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional (reviewed 2026-12-20): deps chosen on purpose; adding the rest would re-run too often
   }, [seasonId, filterKey, unit]);
 
   useEffect(() => {

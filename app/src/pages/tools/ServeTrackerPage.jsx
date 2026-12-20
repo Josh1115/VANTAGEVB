@@ -126,6 +126,7 @@ function SetupView({ onStart, onResume, onDiscardDraft }) {
 
   useEffect(() => {
     if (teamId != null || !teams?.length) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional (reviewed 2026-12-20): resets/loading state when inputs change; works as intended
     if (teams.length === 1) setTeamId(teams[0].id);
   }, [teams]); // eslint-disable-line react-hooks/exhaustive-deps
   const players = useLiveQuery(

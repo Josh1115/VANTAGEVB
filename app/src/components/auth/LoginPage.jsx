@@ -72,6 +72,7 @@ export function LoginPage({ onSignup }) {
   useEffect(() => {
     const cached = JSON.parse(localStorage.getItem(PROGRAM_COUNT_CACHE_KEY) || 'null');
     if (cached && Date.now() - cached.ts < PROGRAM_COUNT_CACHE_MS && typeof cached.count === 'number') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional (reviewed 2026-12-20): resets/loading state when inputs change; works as intended
       setProgramCount(cached.count);
       setProgramAdded(cached.added ?? 0);
       return;

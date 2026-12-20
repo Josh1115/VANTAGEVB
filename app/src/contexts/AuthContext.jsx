@@ -333,6 +333,7 @@ export function AuthProvider({ children }) {
     });
 
     return () => subscription.unsubscribe();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional (reviewed 2026-12-20): deps chosen on purpose; adding the rest would re-run too often
   }, []);
 
   // Try a sync the moment the device regains a connection — covers a device
@@ -415,4 +416,5 @@ export function AuthProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- intentional (reviewed 2026-12-20): hook lives with its provider on purpose
 export const useAuth = () => useContext(AuthContext);

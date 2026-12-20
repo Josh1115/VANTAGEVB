@@ -7,7 +7,7 @@ import { useMatchStore } from '../store/matchStore';
 import { SET_STATUS, SIDE, FORMAT } from '../constants';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/ui/Button';
-import { serveOrderToZone, rotationFromStartZone } from '../components/court/CourtZonePicker';
+import { serveOrderToZone, rotationFromStartZone } from '../components/court/courtZones';
 import { LineupForm } from '../components/match/LineupForm';
 import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 import { LineupStatsBoard, LineupRotationBoard, LineupScoreLine, LineupSetRecap } from '../components/match/LineupStatsBoard';

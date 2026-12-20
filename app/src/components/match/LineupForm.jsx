@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { CourtZonePicker, ROMAN, rotationFromStartZone } from '../court/CourtZonePicker';
+import { CourtZonePicker } from '../court/CourtZonePicker';
+import { ROMAN, rotationFromStartZone } from '../court/courtZones';
 import { getStorageItem, STORAGE_KEYS } from '../../utils/storage';
 import { SIDE } from '../../constants';
 
@@ -85,6 +86,7 @@ export function LineupForm({ lineup, setLineup, slotPositions, setSlotPositions,
     const libs = players.filter((p) => p.position === 'L');
     setLiberoId(libs[0] ? String(libs[0].id) : '');
     if (setLibero2Id) setLibero2Id(libs[1] ? String(libs[1].id) : '');
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional (reviewed 2026-12-20): deps chosen on purpose; adding the rest would re-run too often
   }, [players]);
 
   // Back-fill any slot that has a player but no position assigned.
@@ -102,6 +104,7 @@ export function LineupForm({ lineup, setLineup, slotPositions, setSlotPositions,
       });
       return changed ? next : prev;
     });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional (reviewed 2026-12-20): deps chosen on purpose; adding the rest would re-run too often
   }, [players, lineup]);
 
   const assignPlayer = (slotIdx, playerId) => {

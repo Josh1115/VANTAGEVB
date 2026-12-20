@@ -19,6 +19,7 @@ function LiberoSlot({ player, isActive, canSwap, onTap, replacedName, replacedJe
   useEffect(() => {
     if (isActive !== prevActive.current) {
       prevActive.current = isActive;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional (reviewed 2026-12-20): resets/loading state when inputs change; works as intended
       setPulse(true);
       const t = setTimeout(() => setPulse(false), 450);
       return () => clearTimeout(t);

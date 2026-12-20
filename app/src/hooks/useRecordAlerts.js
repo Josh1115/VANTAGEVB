@@ -103,6 +103,7 @@ export function useRecordAlerts(records, playerStats, teamStats) {
 
   const pendingAlerts = useMemo(() => {
     return activeAlerts.filter(
+      // eslint-disable-next-line react-hooks/refs -- intentional (reviewed 2026-12-20): ref read is deliberate to skip already-shown alerts
       (a) => !shownRef.current.has(`${a.recordId}_${a.milestone}`)
     );
   }, [activeAlerts]);

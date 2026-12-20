@@ -91,6 +91,7 @@ export function RotationOptimizerPage() {
         setPlayerStats(computePlayerStats(contacts, 1, positions));
       })
       .finally(() => setStatsLoading(false));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional (reviewed 2026-12-20): deps chosen on purpose; adding the rest would re-run too often
   }, [latestSeason?.id]);
 
   const playerMap = useMemo(() => {

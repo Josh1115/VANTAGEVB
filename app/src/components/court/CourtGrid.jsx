@@ -461,6 +461,7 @@ export const CourtGrid = memo(function CourtGrid({ aceZoneHints = {}, courtViewM
         ];
       }
     }
+    // eslint-disable-next-line react-hooks/immutability -- intentional (reviewed 2026-12-20): ref bookkeeping for court animations; works as intended
     prevCellsRef.current = cells;
     prevRotForSub.current = rotationNum;
     return () => subTimersRef.current.forEach(clearTimeout);

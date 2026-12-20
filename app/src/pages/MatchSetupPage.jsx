@@ -10,7 +10,7 @@ import { Button } from '../components/ui/Button';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useMatchStore } from '../store/matchStore';
 import { MATCH_STATUS, SET_STATUS, FORMAT, SIDE, PASSES_ENABLED } from '../constants';
-import { serveOrderToZone, rotationFromStartZone } from '../components/court/CourtZonePicker';
+import { serveOrderToZone, rotationFromStartZone } from '../components/court/courtZones';
 import { matchDateISO, todayLocalDateStr, todayMatchDateISO, matchDay } from '../utils/matchDate';
 import { LineupForm } from '../components/match/LineupForm';
 import { usePlan } from '../hooks/usePlan';

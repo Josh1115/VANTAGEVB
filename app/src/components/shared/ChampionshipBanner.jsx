@@ -1,6 +1,6 @@
 import { wrapSvgText } from '../../utils/historyUtils';
 
-export const BANNER_COLORS = {
+const BANNER_COLORS = {
   black:  { bg: '#0f172a', trim: '#fbbf24', text: '#fbbf24', bright: '#94a3b8' },
   white:  { bg: '#e2e8f0', trim: '#334155', text: '#1e293b', bright: '#f8fafc' },
   gray:   { bg: '#374151', trim: '#fbbf24', text: '#fbbf24', bright: '#94a3b8' },
@@ -107,7 +107,7 @@ export function ChampionshipBannersSection({ titledSeasons, orgName, logoUrl = n
 
 // Tally banners by level for the summary bar. Super-Sectional is checked
 // before Sectional; every state finish (title, runner-up, placing) counts as State.
-export function countTitleTypes(titledSeasons) {
+function countTitleTypes(titledSeasons) {
   const c = { regional: 0, sectional: 0, superSectional: 0, state: 0 };
   for (const { title } of titledSeasons) {
     const t = String(title ?? '').toLowerCase();

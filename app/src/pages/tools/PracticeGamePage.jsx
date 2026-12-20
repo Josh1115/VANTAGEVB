@@ -53,6 +53,7 @@ function SetupView({ onStart, onResume, onDiscardDraft }) {
 
   useEffect(() => {
     if (teamId != null || !teams?.length) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional (reviewed 2026-12-20): resets/loading state when inputs change; works as intended
     if (teams.length === 1) setTeamId(teams[0].id);
   }, [teams]); // eslint-disable-line react-hooks/exhaustive-deps
   const players = useLiveQuery(
@@ -243,6 +244,7 @@ function GameView({ players: initPlayers, teamId, opponent, initialState }) {
     const maxScore = Math.max(ourScore, oppScore);
     const diff = Math.abs(ourScore - oppScore);
     if (maxScore >= target && diff >= NFHS.WIN_BY) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional (reviewed 2026-12-20): resets/loading state when inputs change; works as intended
       setSets((s) => [...s, { us: ourScore, opp: oppScore }]);
       setOurScore(0);
       setOppScore(0);

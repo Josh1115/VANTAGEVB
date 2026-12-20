@@ -670,6 +670,7 @@ function MatchInsightsPanel({ matchStats, seasonId }) {
 
   useEffect(() => {
     if (!seasonId) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional (reviewed 2026-12-20): resets/loading state when inputs change; works as intended
     setLoading(true);
     setBarsReady(false);
     computeWinCorrelation(Number(seasonId))

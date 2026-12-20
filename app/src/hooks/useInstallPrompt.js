@@ -2,7 +2,9 @@ import { useState, useEffect } from 'react';
 
 export function useInstallPrompt() {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
-  const [isInstalled, setIsInstalled] = useState(false);
+  const [isInstalled, setIsInstalled] = useState(
+    () => window.matchMedia('(display-mode: standalone)').matches
+  );
 
   useEffect(() => {
     const handler = (e) => {
@@ -10,10 +12,6 @@ export function useInstallPrompt() {
       setDeferredPrompt(e);
     };
     window.addEventListener('beforeinstallprompt', handler);
-
-    if (window.matchMedia('(display-mode: standalone)').matches) {
-      setIsInstalled(true);
-    }
 
     return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);

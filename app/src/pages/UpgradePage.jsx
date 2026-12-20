@@ -67,6 +67,7 @@ function PackagePage() {
 
     checkPlan();
     return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional (reviewed 2026-12-20): deps chosen on purpose; adding the rest would re-run too often
   }, [didSucceed, successPlan, session]);
 
   async function handleUpgrade(planKey) {

@@ -112,7 +112,8 @@ export function VBPlayerScene() {
   );
 
   // nextTick[i] = how many ticks until player i changes pose
-  const nextTickRef = useRef(BASE_POSITIONS.map(() => 1 + Math.floor(Math.random() * 2)));
+  const [initialTicks] = useState(() => BASE_POSITIONS.map(() => 1 + Math.floor(Math.random() * 2)));
+  const nextTickRef = useRef(initialTicks);
   const tickCountRef = useRef(0);
   const hiddenRef = useRef(false);
 

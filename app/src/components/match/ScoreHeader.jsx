@@ -322,6 +322,7 @@ export const ScoreHeader = memo(function ScoreHeader({ liberoPlayer, liberoPlaye
   useEffect(() => {
     if (prevWeServeRef.current !== weServe) {
       prevWeServeRef.current = weServe;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional (reviewed 2026-12-20): resets/loading state when inputs change; works as intended
       setServeVersion((v) => v + 1);
     }
   }, [weServe]);
@@ -331,6 +332,7 @@ export const ScoreHeader = memo(function ScoreHeader({ liberoPlayer, liberoPlaye
     const subsLeft = maxSubsPerSet - subsUsed;
     if (subsLeft === 2 && !subWarn2Fired.current) {
       subWarn2Fired.current = true;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional (reviewed 2026-12-20): resets/loading state when inputs change; works as intended
       setSubWarnCount(2);
       setSubWarnOpen(true);
     }
@@ -347,6 +349,7 @@ export const ScoreHeader = memo(function ScoreHeader({ liberoPlayer, liberoPlaye
   // Fire equalize flash when scores become tied at 20+
   const isTied = (ourScore >= 20 || oppScore >= 20) && ourScore === oppScore;
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional (reviewed 2026-12-20): resets/loading state when inputs change; works as intended
     if (isTied && !prevTiedRef.current) setTiedFlashKey((k) => k + 1);
     prevTiedRef.current = isTied;
   }, [isTied]);

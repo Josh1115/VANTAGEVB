@@ -15,7 +15,7 @@ import { DeleteSeasonDialog } from '../components/shared/DeleteSeasonDialog';
 import { TabBar } from '../components/ui/Tab';
 import { RotationFormationEditor } from '../components/match/RotationFormationEditor';
 import { PlannedSubsEditor } from '../components/match/PlannedSubsEditor';
-import { ROMAN } from '../components/court/CourtZonePicker';
+import { ROMAN } from '../components/court/courtZones';
 import { SwipeableMatchCard } from '../components/ui/SwipeableMatchCard';
 import { PracticeSessionDetailModal, SRRatingDistBar } from '../components/team/PracticeSessionDetailModal';
 import { PlayerFormModal } from '../components/team/PlayerFormModal';

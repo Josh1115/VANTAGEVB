@@ -50,7 +50,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { compareAwardPrestige, winnerAwardName } from '../utils/awardPresets';
 import { winnerIsPlayer } from '../utils/awardWinners';
 import { lastGames, seasonSnapshot, buildCareerTable, seasonHighs, computeSplits, achievementsFeed, gameHighTags } from '../utils/playerProfile';
-import { VER_TIERS } from '../components/stats/VERBadge';
+import { VER_TIERS } from '../components/stats/verTiers';
 
 
 // ── Per-game trend chart ──────────────────────────────────────────────────────

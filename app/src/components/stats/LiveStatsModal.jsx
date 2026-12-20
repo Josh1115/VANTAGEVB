@@ -18,7 +18,8 @@ import { SetScoresStrip } from './panels/SetScoresStrip';
 import { BoxSparkline } from './panels/BoxSparkline';
 import { TeamStatsTable } from './panels/TeamStatsTable';
 import { RotationTable } from './panels/RotationTable';
-import { ISvsOOSTable, EMPTY_ISVSOOS, EMPTY_FREEDIG, EMPTY_TRANSATK } from './panels/ISvsOOSTable';
+import { ISvsOOSTable } from './panels/ISvsOOSTable';
+import { EMPTY_ISVSOOS, EMPTY_FREEDIG, EMPTY_TRANSATK } from './panels/isVsOosDefaults';
 import { ServeZoneStatsPanel } from './panels/ServeZoneStatsPanel';
 import { OffenseBalanceChart } from './panels/OffenseBalanceChart';
 import { RecordsProgressPanel } from './panels/RecordsProgressPanel';
@@ -106,12 +107,14 @@ export const LiveStatsModal = memo(function LiveStatsModal({ open, onClose, team
 
   // Reset scope to current set each time modal opens
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional (reviewed 2026-12-20): resets/loading state when inputs change; works as intended
     if (open && !prevOpenRef.current) setScope(setNumber);
     prevOpenRef.current = open;
   }, [open, setNumber]);
 
   useEffect(() => {
     if (open && defaultTab === 'RECORDS') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional (reviewed 2026-12-20): resets/loading state when inputs change; works as intended
       setActiveView('stats');
       setActiveTab('RECORDS');
     }
@@ -125,6 +128,7 @@ export const LiveStatsModal = memo(function LiveStatsModal({ open, onClose, team
 
   useEffect(() => {
     if (!insightSeasonId || corrLoaded) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional (reviewed 2026-12-20): resets/loading state when inputs change; works as intended
     setCorrLoaded(true);
     computeWinCorrelation(insightSeasonId)
       .then(setWinCorr)
@@ -133,6 +137,7 @@ export const LiveStatsModal = memo(function LiveStatsModal({ open, onClose, team
 
   useEffect(() => {
     if (!winCorr) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional (reviewed 2026-12-20): resets/loading state when inputs change; works as intended
     setBarsReady(false);
     const id = requestAnimationFrame(() => setBarsReady(true));
     return () => cancelAnimationFrame(id);

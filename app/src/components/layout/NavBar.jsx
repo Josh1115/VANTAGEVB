@@ -48,13 +48,14 @@ function TeamsIcon({ active }) {
   const [idx, setIdx] = useState(0);
 
   useEffect(() => {
-    if (!active) { setIdx(0); return; }
+    if (!active) return;
     const id = setInterval(() => setIdx(i => (i + 1) % JERSEY_NUMBERS.length), 900);
     return () => clearInterval(id);
   }, [active]);
 
-  const leftNum  = JERSEY_NUMBERS[idx];
-  const rightNum = JERSEY_NUMBERS[(idx + 3) % JERSEY_NUMBERS.length];
+  const shownIdx = active ? idx : 0;
+  const leftNum  = JERSEY_NUMBERS[shownIdx];
+  const rightNum = JERSEY_NUMBERS[(shownIdx + 3) % JERSEY_NUMBERS.length];
 
   return (
     <svg width="32" height="32" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ color: '#e8530b' }}>
@@ -78,13 +79,13 @@ function TeamsIcon({ active }) {
         strokeLinecap="round" strokeLinejoin="round" />
       {active && (
         <>
-          <text key={`L${idx}`} x="7.5" y="17.5"
+          <text key={`L${shownIdx}`} x="7.5" y="17.5"
             className="jersey-num"
             fontSize="7" fontWeight="bold" textAnchor="middle" dominantBaseline="central"
             fill="#ffffff">
             {leftNum}
           </text>
-          <text key={`R${idx}`} x="16.5" y="17.5"
+          <text key={`R${shownIdx}`} x="16.5" y="17.5"
             className="jersey-num"
             fontSize="7" fontWeight="bold" textAnchor="middle" dominantBaseline="central"
             fill="#60a5fa">

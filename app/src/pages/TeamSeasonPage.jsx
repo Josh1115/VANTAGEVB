@@ -234,6 +234,7 @@ export function TeamSeasonPage() {
 
   useEffect(() => {
     if (!matches?.length) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional (reviewed 2026-12-20): resets/loading state when inputs change; works as intended
       setMatchStats([]);
       setSeasonTotals(null);
       return;

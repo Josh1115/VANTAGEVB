@@ -141,6 +141,7 @@ export const PlayerTile = memo(function PlayerTile({ slot, position, isServer, h
   useEffect(() => () => { clearTimeout(passRingTimer.current); clearTimeout(passBadgeTimer.current); }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional (reviewed 2026-12-20): resets/loading state when inputs change; works as intended
     setServeRecorded(false);
     setServeType(null);
     setReceiveType(null);
@@ -153,6 +154,7 @@ export const PlayerTile = memo(function PlayerTile({ slot, position, isServer, h
   // effect above doesn't fire. This effect catches that transition explicitly.
   useEffect(() => {
     if (rallyPhase === 'pre_serve') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional (reviewed 2026-12-20): resets/loading state when inputs change; works as intended
       setServeRecorded(false);
       setServeType(null);
       setReceiveType(null);

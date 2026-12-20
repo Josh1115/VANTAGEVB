@@ -46,7 +46,7 @@ export function CourtHeatMap({ contacts = [] }) {
 
   const counts = useMemo(
     () => zoneCounts(contacts, option.action, option.result),
-    [contacts, activeKey]
+    [contacts, option.action, option.result]
   );
 
   const max = Math.max(...Object.values(counts));
