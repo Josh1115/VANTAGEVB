@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { VBPlayerScene } from '../ui/VBPlayerScene';
+import { useAuth } from '../../contexts/AuthContext';
 
 const BALL_TYPES = [
   { type: 'spike',    cls: 'animate-spike-drop',   dur: 1700 },
@@ -15,6 +17,8 @@ const BALL_TYPES = [
 export function DashboardHeader() {
   const [balls,       setBalls]       = useState([]); // [{ id, type, left }]
   const [netRippling, setNetRippling] = useState(false);
+  const { session } = useAuth();
+  const email = session?.user?.email;
 
   function fireBall(typeStr, leftPct) {
     const pick = typeStr
@@ -126,6 +130,18 @@ export function DashboardHeader() {
           </span>
         </div>
       ))}
+
+      {/* Which account is signed in — so a coach on the wrong email sees it right away. */}
+      {email && (
+        <Link
+          to="/settings"
+          title={`Signed in as ${email}`}
+          className="absolute right-2 z-10 max-w-[45vw] md:max-w-xs truncate text-[11px] text-slate-500 hover:text-slate-300"
+          style={{ top: 'calc(env(safe-area-inset-top, 0px) + 6px)' }}
+        >
+          Signed in as {email}
+        </Link>
+      )}
 
       <h1 className="tracking-wide flex flex-col items-center gap-0.5" style={{ transform: 'translateY(25%)' }}>
         <div className="relative mx-auto" style={{ width: 'min(62vw, 482px)' }}>
