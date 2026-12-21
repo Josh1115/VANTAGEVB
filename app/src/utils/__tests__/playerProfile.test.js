@@ -273,3 +273,21 @@ describe('By Day of Week split', () => {
     expect(rows.filter((r) => r.group === 'Weekday').map((r) => [r.label, r.mp])).toEqual([['Tuesday', 2], ['Saturday', 2]]);
   });
 });
+
+describe('splitGroups by month', () => {
+  it('adds one split per month, oldest first, with the team record', () => {
+    const ms = [
+      { id: 3, date: '2026-10-02', our_sets_won: 1, opp_sets_won: 3 },
+      { id: 1, date: '2026-09-01', our_sets_won: 3, opp_sets_won: 0 },
+      { id: 2, date: '2026-09-20', our_sets_won: 3, opp_sets_won: 2 },
+      { id: 4, date: '2026-10-10' }, // in progress: in the month, not the record
+    ];
+    const months = splitGroups(ms).filter((g) => g.group === 'Month');
+    expect(months.map((g) => g.label)).toEqual(['September (2-0)', 'October (0-1)']);
+    expect(months.map((g) => g.ids)).toEqual([[1, 2], [3, 4]]);
+  });
+  it('skips By Month when all games are in one month', () => {
+    const ms = [{ id: 1, date: '2026-09-01' }, { id: 2, date: '2026-09-20' }];
+    expect(splitGroups(ms).some((g) => g.group === 'Month')).toBe(false);
+  });
+});

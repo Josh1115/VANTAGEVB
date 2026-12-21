@@ -21,6 +21,14 @@ import { getIntStorage, STORAGE_KEYS } from './storage';
 // 1.0 = Aug 2026 season launch, +1 per month of new features).
 export const RELEASES = [
   {
+    id: '2026-12-21',
+    version: '2.1.0',
+    date: 'Dec 21, 2026',
+    features: [
+      "New on every player's Splits tab: By Month. See each month's numbers side by side, with your team's record that month.",
+    ],
+  },
+  {
     id: '2026-12-09',
     version: '2.0.1',
     improvements: [

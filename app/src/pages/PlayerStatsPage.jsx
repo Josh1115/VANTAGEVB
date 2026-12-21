@@ -3,7 +3,7 @@ import { ourShortName } from '../utils/teamLabel';
 import { TeamLogo } from '../components/shared/TeamLogo';
 import { normOppName } from '../stats/queries';
 import { isFinalYear } from '../utils/seasonUtils';
-import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
+import { useParams, useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   RadarChart, Radar, PolarGrid, PolarAngleAxis,
@@ -42,6 +42,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { PlayerShotChartBox } from '../components/stats/AttackShotChart';
 import { ServeReticlePlot } from '../components/stats/ServeReticlePlot';
 import { PlayerHero } from '../components/player/PlayerHero';
+import { TeammateSwitcher } from '../components/player/TeammateSwitcher';
 import { PlayerOverview } from '../components/player/PlayerOverview';
 import { PlayerSplits } from '../components/player/PlayerSplits';
 import { PlayerPhotoEditor } from '../components/player/PlayerPhotoEditor';
@@ -530,9 +531,17 @@ const CAREER_TIER_STYLE = [
 // Levels past the last style (assists has 9) stay Legend.
 const careerTierStyle = (level) => CAREER_TIER_STYLE[Math.min(level, CAREER_TIER_STYLE.length) - 1];
 
+// Fresh page per player (teammate switcher): nothing cached for one player
+// (e.g. past-season game rows) can leak onto the next.
 export function PlayerStatsPage() {
+  const { playerId } = useParams();
+  return <PlayerStatsPageInner key={playerId} />;
+}
+
+function PlayerStatsPageInner() {
   const { teamId, playerId } = useParams();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const pid = Number(playerId);
   const tid = Number(teamId);
   const seasonParam   = searchParams.get('season');
@@ -540,7 +549,7 @@ export function PlayerStatsPage() {
 
   // Always opens on Overview. A ?stat= link still pre-picks that stat's
   // table, ready when the coach taps the Stats tab.
-  const [mainTab,   setMainTab]   = useState('overview');
+  const [mainTab,   setMainTab]   = useState(location.state?.tab ?? 'overview');
   const [statTab,   setStatTab]   = useState(statParamEntry?.statTab ?? 'serving');
   const [serveView, setServeView] = useState('all');
   const [loading,   setLoading]   = useState(false);
@@ -896,7 +905,21 @@ export function PlayerStatsPage() {
 
   return (
     <div>
-      <PageHeader title={headerTitle} backTo={`/teams/${teamId}`} />
+      <PageHeader
+        title={<span className="whitespace-nowrap">{headerTitle}</span>}
+        backTo={`/teams/${teamId}`}
+        action={
+          <TeammateSwitcher
+            teamId={tid}
+            playerId={pid}
+            onGo={(id) => {
+              // Same tab and year; replace so Back still returns to the roster.
+              const yr = pickedSeasonId ?? seasonParam;
+              navigate(`/teams/${teamId}/players/${id}${yr != null ? `?season=${yr}` : ''}`, { replace: true, state: { tab: mainTab } });
+            }}
+          />
+        }
+      />
       <PlayerHero
         player={player}
         teamName={team?.name}

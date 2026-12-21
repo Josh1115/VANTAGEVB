@@ -1697,6 +1697,23 @@ export function HomePage() {
                 <div data-tip="dash-getting-started" className="bg-surface rounded-xl p-4 space-y-1">
                   <p className="text-xs font-black uppercase tracking-widest text-slate-500 mb-3">Getting started</p>
 
+                  {/* Empty account: a returning coach may be on the wrong email (e.g. old trial vs paid). */}
+                  {setupState && !hasTeam && !returningSeason && session?.user?.email && (
+                    <div className="px-3 py-2.5 mb-3 rounded-xl bg-slate-800/60 border border-slate-700">
+                      <p className="text-xs text-slate-400 leading-relaxed">
+                        <span className="font-bold text-slate-300">Already use Vantage?</span> This account
+                        (<span className="text-slate-300 break-all">{session.user.email}</span>) has no teams yet. If you
+                        expected to see your data, you may be signed in with a different email.
+                      </p>
+                      <button
+                        onClick={() => setConfirmLogout(true)}
+                        className="mt-2 text-xs font-bold text-primary hover:underline"
+                      >
+                        Switch account
+                      </button>
+                    </div>
+                  )}
+
                   {guideVisible && (
                     <div className="flex items-start gap-3 px-3 py-3 mb-3 rounded-xl bg-blue-900/30 border border-blue-700/40">
                       <span className="text-xl shrink-0">📖</span>

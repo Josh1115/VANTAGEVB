@@ -155,6 +155,25 @@ export function weekdayOf(date) {
   const js = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay(); // 0 = Sunday
   return WEEKDAYS[(js + 6) % 7];
 }
+// By Month: one split per calendar month, oldest first, labeled with the
+// team's record that month ("October (6-2)"). Only when games span 2+ months.
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function monthGroups(sorted, won, lost) {
+  const byMonth = new Map();
+  for (const m of sorted) {
+    const key = /^\d{4}-\d{2}/.test(m.date ?? '') ? m.date.slice(0, 7) : null;
+    if (key) (byMonth.get(key) ?? byMonth.set(key, []).get(key)).push(m);
+  }
+  if (byMonth.size < 2) return [];
+  return [...byMonth.entries()].map(([key, ms]) => {
+    const done = ms.filter((m) => m.our_sets_won != null && m.opp_sets_won != null);
+    return {
+      group: 'Month',
+      label: `${MONTH_NAMES[Number(key.slice(5, 7)) - 1]} (${done.filter(won).length}-${done.filter(lost).length})`,
+      ids: ms.map((m) => m.id),
+    };
+  });
+}
 export function splitGroups(matches) {
   const done = (matches ?? []).filter((m) => m.our_sets_won != null && m.opp_sets_won != null);
   const won = (m) => m.our_sets_won > m.opp_sets_won;
@@ -170,6 +189,7 @@ export function splitGroups(matches) {
     { group: 'Location', label: 'Neutral', ids: (matches ?? []).filter((m) => m.location === 'neutral').map((m) => m.id) },
     { group: 'Result', label: 'Wins', ids: done.filter(won).map((m) => m.id) },
     { group: 'Result', label: 'Losses', ids: done.filter(lost).map((m) => m.id) },
+    ...monthGroups(sorted, won, lost),
     ...(playoffs.length ? [
       { group: 'Postseason', label: 'Regular Season', ids: (matches ?? []).filter((m) => !isPost(m)).map((m) => m.id) },
       { group: 'Postseason', label: 'Postseason', ids: playoffs.map((m) => m.id) },
