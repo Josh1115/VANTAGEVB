@@ -12,7 +12,7 @@ import { MATCH_STATUS, PASSES_ENABLED } from '../../constants';
 import { fmtDate, fmtHitting, fmtPct } from '../../stats/formatters';
 import { computeMatchStats, computeTeamStats, computePlayerStats } from '../../stats/engine';
 import { STORAGE_KEYS, getPlayoffLabel } from '../../utils/storage';
-import { matchDateISO } from '../../utils/matchDate';
+import { matchDateISO, todayLocalDateStr } from '../../utils/matchDate';
 import { deleteMatch, getContactsForMatches, findOrCreateOpponent, normOppName } from '../../stats/queries';
 import { SharedLogoSuggestion } from '../shared/SharedLogoSuggestion';
 import { clearMatchTombstone } from '../../stats/merge';
@@ -146,7 +146,7 @@ export function SeasonScheduleTab({ seasonId }) {
   // Shared-library logo the coach accepted for the typed opponent: { key, logo }.
   const [schedSharedLogo, setSchedSharedLogo] = useState(null);
   const [schedOppAbbr,     setSchedOppAbbr]     = useState('');
-  const [schedDate,        setSchedDate]        = useState(() => new Date().toISOString().slice(0, 10));
+  const [schedDate,        setSchedDate]        = useState(() => todayLocalDateStr());
   const [schedLoc,         setSchedLoc]         = useState('home');
   const [schedConf,        setSchedConf]        = useState('non-con');
   const [schedMatchType,   setSchedMatchType]   = useState('reg-season');
@@ -200,7 +200,7 @@ export function SeasonScheduleTab({ seasonId }) {
     setEditMatchId(null);
     setSchedOpp('');
     setSchedOppAbbr('');
-    setSchedDate(new Date().toISOString().slice(0, 10));
+    setSchedDate(todayLocalDateStr());
     setSchedLoc('home');
     setSchedConf('non-con');
     setSchedMatchType('reg-season');
@@ -219,7 +219,7 @@ export function SeasonScheduleTab({ seasonId }) {
     setEditMatchId(match.id);
     setSchedOpp(match.opponent_name ?? '');
     setSchedOppAbbr(match.opponent_abbr ?? '');
-    setSchedDate(match.date ? match.date.slice(0, 10) : new Date().toISOString().slice(0, 10));
+    setSchedDate(match.date ? match.date.slice(0, 10) : todayLocalDateStr());
     setSchedLoc(match.location ?? 'home');
     setSchedConf(match.conference ?? 'non-con');
     setSchedMatchType(match.match_type ?? 'reg-season');

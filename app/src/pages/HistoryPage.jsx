@@ -7,6 +7,7 @@ import { removeLogoBackground } from '../utils/removeBackground';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, ReferenceLine } from 'recharts';
 import { db } from '../db/schema';
+import { deleteRow } from '../stats/deleteMarkers';
 import { COLLEGE_DIVISIONS, MATCH_STATUS, SCHOOL_YEAR_CLS } from '../constants';
 import { STORAGE_KEYS, getIntStorage, getStorageItem } from '../utils/storage';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -16,7 +17,7 @@ import { getEligibleTeams } from '../utils/teams';
 import { ChampionshipBannersSection } from '../components/shared/ChampionshipBanner';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { PostSeasonModal } from '../components/shared/PostSeasonModal';
-import { applyInferredSeasonFinish, snapshotSeasonRoster, prunedPlayoffRounds, seasonTitles, withPlayoffSetScores, readSetScores, resolveSeasonFinish, seasonPlayoffRounds, seasonRecordPills, furthestPlayoffRank } from '../utils/seasonUtils';
+import { endedSeasonRows, applyInferredSeasonFinish, snapshotSeasonRoster, prunedPlayoffRounds, seasonTitles, withPlayoffSetScores, readSetScores, resolveSeasonFinish, seasonPlayoffRounds, seasonRecordPills, furthestPlayoffRank } from '../utils/seasonUtils';
 import { PlayoffRoundsList, SetScoresInput } from '../components/shared/PlayoffSetScores';
 import { recordsForYear } from '../utils/seasonRecords';
 import { exportTeamLabel, exportHint, exportFilename } from '../utils/exportLabel';
@@ -1395,7 +1396,7 @@ function SeasonCard({ entry, finish, matches, onEdit, onDelete, isWinRecord, isS
           </div>
           <div className="flex items-center gap-1 shrink-0">
             <button onClick={() => onEdit(entry)} className="text-xs text-primary font-semibold px-2 py-1 rounded-lg hover:bg-slate-600/50 transition-colors">Edit</button>
-            <button onClick={() => onDelete(entry)} className="text-xs text-red-400 font-semibold px-2 py-1 rounded-lg hover:bg-slate-600/50 transition-colors">Delete</button>
+            {!entry.noDetails && <button onClick={() => onDelete(entry)} className="text-xs text-red-400 font-semibold px-2 py-1 rounded-lg hover:bg-slate-600/50 transition-colors">Delete</button>}
           </div>
         </div>
         {(isWinRecord || isStateRankRecord || isNationalRankRecord || isWinsAddedRecord || isMostGamesRecord || extraPills.length > 0) && (
@@ -1520,7 +1521,7 @@ export function HistoryPage() {
     () => orgId ? db.teams.where('org_id').equals(orgId).toArray() : Promise.resolve([]),
     [orgId]
   );
-  const history = useLiveQuery(
+  const savedHistory = useLiveQuery(
     () => teamId
       ? db.season_history.where('team_id').equals(teamId).toArray()
       : Promise.resolve([]),
@@ -1610,12 +1611,18 @@ export function HistoryPage() {
   // left the old copy behind when the round or opponent was renamed. Remove those
   // leftover copies; rounds typed by hand without a tracked game are untouched.
   useEffect(() => {
-    if (!history || !matchesByYear) return;
-    for (const h of history) {
+    if (!savedHistory || !matchesByYear) return;
+    for (const h of savedHistory) {
       const pruned = prunedPlayoffRounds(h.playoff_rounds, matchesByYear[String(h.year)]);
       if (pruned) db.season_history.update(h.id, { playoff_rounds: pruned }).catch(() => {});
     }
-  }, [history, matchesByYear]);
+  }, [savedHistory, matchesByYear]);
+
+  // Saved seasons, plus ended ones nobody filled in the details for.
+  const history = useMemo(
+    () => savedHistory && [...savedHistory, ...endedSeasonRows(savedHistory, teamSeasons, liveRecordsByYear)],
+    [savedHistory, teamSeasons, liveRecordsByYear]
+  );
 
   const finishFor = (h) => resolveSeasonFinish(h?.state_finish, h?.playoff_rounds, matchesByYear?.[String(h?.year)]);
 
@@ -1702,9 +1709,9 @@ export function HistoryPage() {
 
   // The history entry (if any) whose year matches the active season — folded into the live card
   const liveHistoryEntry = useMemo(() => {
-    if (!activeSeason?.year || !history) return null;
-    return history.find(h => String(h.year) === String(activeSeason.year)) ?? null;
-  }, [activeSeason, history]);
+    if (!activeSeason?.year || !savedHistory) return null;
+    return savedHistory.find(h => String(h.year) === String(activeSeason.year)) ?? null;
+  }, [activeSeason, savedHistory]);
 
   const sortedHistory = useMemo(() => {
     // Only suppress the current year from sortedHistory while the season is still active.
@@ -1779,21 +1786,18 @@ export function HistoryPage() {
   }, [teamId]);
 
   async function doDeleteEntry(id) {
-    try { await db.season_history.delete(id); } catch { /* best-effort delete */ }
+    try { await deleteRow('season_history', id); } catch { /* best-effort delete */ }
     setConfirmDeleteEntry(null);
   }
 
   async function doDeleteCommit(id) {
-    try { await db.player_commits.delete(id); } catch { /* best-effort delete */ }
+    try { await deleteRow('player_commits', id); } catch { /* best-effort delete */ }
     setConfirmDeleteCommit(null);
   }
 
   async function doDeleteAwardType(id) {
     try {
-      await db.transaction('rw', [db.accolade_winners, db.accolade_types], async () => {
-        await db.accolade_winners.where('type_id').equals(id).delete();
-        await db.accolade_types.delete(id);
-      });
+      await deleteRow('accolade_types', id); // and its winners
     } catch {
       // best-effort delete
     }
@@ -1801,7 +1805,7 @@ export function HistoryPage() {
   }
 
   async function doDeleteWinner(id) {
-    try { await db.accolade_winners.delete(id); } catch { /* best-effort delete */ }
+    try { await deleteRow('accolade_winners', id); } catch { /* best-effort delete */ }
     setConfirmDeleteWinner(null);
   }
 
@@ -1816,7 +1820,7 @@ export function HistoryPage() {
     return (
       <button
         disabled={!available}
-        onClick={() => { setGender(value); setTeamId(null); }}
+        onClick={() => { if (value === gender) return; setGender(value); setTeamId(null); }}
         className={`flex-1 py-2 rounded-lg text-sm font-bold transition-colors ${
           gender === value ? 'bg-primary text-white'
             : available ? 'text-slate-400 hover:text-slate-200'
@@ -2722,7 +2726,7 @@ export function HistoryPage() {
       {editEntry && teamId && (
         <HistoryModal
           teamId={teamId}
-          editId={editEntry.id}
+          editId={editEntry.noDetails ? null : editEntry.id}
           initialData={{
             year:           editEntry.year           ?? '',
             title:          toTitleArr(editEntry.title),

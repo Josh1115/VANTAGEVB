@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import { parseMergePreview, executeMerge } from '../../stats/merge';
+import { readMarkers, reviveRestoredRows } from '../../stats/deleteMarkers';
 import { resetContactCache } from '../../stats/contactCache';
 import { usePlan } from '../../hooks/usePlan';
 
@@ -104,7 +105,9 @@ export function MergeBackupModal({ onClose, onSuccess }) {
     if (!preview) return;
     setPhase('executing');
     try {
+      const markers = await readMarkers();
       const res = await executeMerge(preview, decisions, { isMaster, matchLimit });
+      await reviveRestoredRows(markers);
       await resetContactCache();
       setResult(res);
       setPhase('done');

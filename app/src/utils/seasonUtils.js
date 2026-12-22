@@ -259,6 +259,20 @@ export async function applyInferredSeasonFinish(seasonId, teamId, year) {
   }
 }
 
+// Ended seasons whose details were never filled in on History, as plain rows, so the
+// season and its record still show there. `records`: { [year]: { wins, losses } }.
+export function endedSeasonRows(history, seasons, records) {
+  const have = new Set((history ?? []).map(h => String(h.year)));
+  const rows = [];
+  for (const s of seasons ?? []) {
+    const rec = records?.[String(s.year)];
+    if (s.status !== 'ended' || !rec || have.has(String(s.year))) continue;
+    have.add(String(s.year));
+    rows.push({ id: `season-${s.id}`, team_id: s.team_id, year: String(s.year), ...rec, noDetails: true });
+  }
+  return rows;
+}
+
 // ── Our playoff seed ─────────────────────────────────────────────────────────
 // A team has one seed for the whole playoffs, so it's stored once — on the
 // season's History entry (season_history.playoff_seed) — and every playoff game

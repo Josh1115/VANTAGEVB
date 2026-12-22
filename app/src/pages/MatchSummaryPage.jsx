@@ -51,7 +51,7 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { getMaxPrepsTeamId, maxPrepsProblems } from '../utils/maxPreps';
 import { FORMAT, MATCH_STATUS, ORG_COLOR_HEX } from '../constants';
 import { STORAGE_KEYS, getPlayoffLabel } from '../utils/storage';
-import { matchDateISO } from '../utils/matchDate';
+import { matchDateISO, todayLocalDateStr } from '../utils/matchDate';
 import { setScoreFlow, matchScoreFlow, setsLabel } from '../stats/scoreFlow';
 import { TeamLogo } from '../components/shared/TeamLogo';
 import {
@@ -1264,7 +1264,7 @@ export function MatchSummaryPage() {
       opp:          match.opponent_name ?? '',
       oppAbbr:      match.opponent_abbr ?? '',
       oppRecord:    match.opponent_record ?? '',
-      date:         match.date ? match.date.slice(0, 10) : new Date().toISOString().slice(0, 10),
+      date:         match.date ? match.date.slice(0, 10) : todayLocalDateStr(),
       loc:          match.location ?? 'home',
       conf:         match.conference ?? 'non-con',
       matchType:    match.match_type ?? 'reg-season',

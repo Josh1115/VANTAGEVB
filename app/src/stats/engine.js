@@ -1058,13 +1058,14 @@ export function filterMatches(matches, filters = {}) {
   const hasFilter = filters.matchIds?.length || filters.conference || filters.location
     || filters.matchType?.length || filters.result || filters.dateFrom || filters.dateTo;
   if (!hasFilter) return matches;
+  const live = (m) => m.status === MATCH_STATUS.IN_PROGRESS; // no result until it's over
   return matches.filter(m => {
     if (filters.matchIds?.length  && !filters.matchIds.includes(m.id)) return false;
     if (filters.conference        && m.conference !== filters.conference) return false;
     if (filters.location          && m.location   !== filters.location)  return false;
     if (filters.matchType?.length && !filters.matchType.includes(m.match_type ?? 'reg-season')) return false;
-    if (filters.result === 'win'  && !((m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0))) return false;
-    if (filters.result === 'loss' && !((m.our_sets_won ?? 0) < (m.opp_sets_won ?? 0))) return false;
+    if (filters.result === 'win'  && !(!live(m) && (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0))) return false;
+    if (filters.result === 'loss' && !(!live(m) && (m.our_sets_won ?? 0) < (m.opp_sets_won ?? 0))) return false;
     if (filters.dateFrom          && !(m.date && m.date >= filters.dateFrom)) return false;
     if (filters.dateTo            && !(m.date && m.date <= filters.dateTo)) return false;
     return true;
@@ -1118,8 +1119,12 @@ export async function computeSeasonStats(seasonId, filters = {}) {
   for (const [pid, dg] of Object.entries(digToKillSeason.byPlayer)) {
     if (players[pid]) Object.assign(players[pid], dg);
   }
-  const wins   = matches.filter(m => m.status !== MATCH_STATUS.SCHEDULED && (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)).length;
-  const losses = matches.filter(m => m.status !== MATCH_STATUS.SCHEDULED && (m.our_sets_won ?? 0) < (m.opp_sets_won ?? 0)).length;
+  // Record: finished matches only, and like the Season page no exhibitions, unless
+  // the coach filtered to them.
+  const showExhibition = filters.matchType?.includes('exhibition') || filters.matchIds?.length;
+  const decided = matches.filter(m => m.status === MATCH_STATUS.COMPLETE && (showExhibition || m.match_type !== 'exhibition'));
+  const wins   = decided.filter(m => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)).length;
+  const losses = decided.filter(m => (m.our_sets_won ?? 0) < (m.opp_sets_won ?? 0)).length;
   return {
     players,
     team:             computeTeamStats(contacts, setsPlayed),
@@ -1884,8 +1889,8 @@ export async function computeWinCorrelation(seasonId, filters = {}, { unit = 'ma
     };
   }
 
-  const winMatches  = matches.filter(m => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0));
-  const lossMatches = matches.filter(m => (m.our_sets_won ?? 0) < (m.opp_sets_won ?? 0));
+  const winMatches  = matches.filter(m => m.status !== MATCH_STATUS.IN_PROGRESS && (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0));
+  const lossMatches = matches.filter(m => m.status !== MATCH_STATUS.IN_PROGRESS && (m.our_sets_won ?? 0) < (m.opp_sets_won ?? 0));
   if (winMatches.length < 2 || lossMatches.length < 2) return null;
 
   const matchIds = [...winMatches, ...lossMatches].map(m => m.id);

@@ -2,6 +2,8 @@ import { db } from '../db/schema';
 import { STORAGE_KEYS } from '../utils/storage';
 import { raiseTrialCreatedFloor } from '../utils/trialMatchCount';
 import { supabase } from '../utils/supabase';
+import { todayLocalDateStr } from '../utils/matchDate';
+import { applyDeletes, readMarkers, deletedTheirTeams, reviveRestoredRows } from './deleteMarkers';
 import { parseMergePreviewFromData, executeMerge, autoSyncDecision, tombstoneKeyForMatch, isMatchTombstoneOutdated, dedupeLocalMatches } from './merge';
 import { cascadeDeleteMatchRow } from './queries';
 import { resetContactCache } from './contactCache';
@@ -111,6 +113,7 @@ async function applyBackupData(data) {
   // own deletion history first so it survives the wipe even if the incoming
   // payload predates it and doesn't know about it yet.
   const localTombstones = await db.tombstones.toArray();
+  const markers = await readMarkers();
 
   await db.transaction('rw', db.tables, async () => {
     for (const table of [...ALL_TABLES].reverse()) {
@@ -138,6 +141,7 @@ async function applyBackupData(data) {
   // Now that every known deletion (local + incoming) is recorded, remove any
   // match the payload brought back that this device had already deleted.
   await removeTombstonedMatches();
+  await reviveRestoredRows(markers);
 
   if (data.settings && typeof data.settings === 'object') {
     for (const [key, value] of Object.entries(data.settings)) {
@@ -218,7 +222,7 @@ export async function exportBackup() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `vantage-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `vantage-backup-${todayLocalDateStr()}.json`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -283,6 +287,7 @@ export async function restoreAutoBackup(backupId) {
   // No plan limits here: a coach can always load their own saved data, even on
   // an expired plan. Adding and starting matches is limited separately.
 
+  const markers = await readMarkers();
   const tablesForTx = db.tables.filter((t) => t.name !== 'auto_backups');
   await db.transaction('rw', tablesForTx, async () => {
     for (const table of [...ALL_TABLES].reverse()) {
@@ -295,6 +300,7 @@ export async function restoreAutoBackup(backupId) {
       }
     }
   });
+  await reviveRestoredRows(markers);
 
   if (data.settings && typeof data.settings === 'object') {
     for (const [key, value] of Object.entries(data.settings)) {
@@ -551,7 +557,7 @@ async function runSync(supabase, session, { matchLimit = Infinity, isMaster = fa
   await assertLatestApp();
 
   const localTeamCount = await db.teams.count();
-  if (localTeamCount === 0) {
+  if (localTeamCount === 0 && !deletedTheirTeams(await readMarkers())) {
     // Nothing local to merge with — behave like a plain restore.
     await restoreFromCloud(supabase, { session, onProgress });
     return 'synced';
@@ -628,8 +634,8 @@ async function syncOnce(supabase, session, user, { matchLimit, isMaster, onProgr
         if (isStoragePointer(cloudRow.payload) && isMissingFileError(e)) return false;
         throw e;
       }
-      const cloudData = migrateBackup({ ...resolved });
       onProgress?.('merging');
+      const cloudData = await applyDeletes(migrateBackup({ ...resolved }));
       const preview = await parseMergePreviewFromData(cloudData);
       if (!preview.valid) {
         // Don't silently fall through to uploading local-only data — that would

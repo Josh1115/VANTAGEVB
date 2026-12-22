@@ -4,6 +4,7 @@ import { isFinalYear, gradeInSeason } from '../utils/seasonUtils';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
+import { deleteRow } from '../stats/deleteMarkers';
 import { computeTeamStats, computePlayerStats } from '../stats/engine';
 import { getContactsForMatches, getBatchSetsPlayedCount } from '../stats/queries';
 import { buildPlayerMaps } from '../utils/players';
@@ -1466,7 +1467,7 @@ export function RecordsPage() {
 
   async function doDeleteRecord(row) {
     try {
-      await db.historical_records.delete(row.id);
+      await deleteRow('historical_records', row.id);
     } catch {
       // best-effort delete
     }
@@ -1475,7 +1476,7 @@ export function RecordsPage() {
 
   async function doDeleteTourney(entry) {
     try {
-      await db.tourney_entries.delete(entry.id);
+      await deleteRow('tourney_entries', entry.id);
     } catch {
       // best-effort delete
     }
@@ -1574,7 +1575,7 @@ export function RecordsPage() {
     return (
       <button
         disabled={!available}
-        onClick={() => { setGender(value); setTeamId(null); setBoards(null); }}
+        onClick={() => { if (value === gender) return; setGender(value); setTeamId(null); setBoards(null); }}
         className={`flex-1 py-2 rounded-lg text-sm font-bold transition-colors ${
           gender === value ? 'bg-primary text-white'
             : available ? 'text-slate-400 hover:text-slate-200'

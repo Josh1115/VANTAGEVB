@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
+import { deleteRow } from '../../stats/deleteMarkers';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { useUiStore, selectShowToast } from '../../store/uiStore';
 import { fmtDateShort, calcAPR } from '../../stats/formatters';
@@ -226,7 +227,7 @@ function SetupView({ onStart, onResume, onDiscardDraft }) {
             <span className="text-xs text-slate-400 uppercase tracking-wide font-semibold">Recent Sessions</span>
           </div>
           {recentSessions.map((s) => (
-            <SwipeableMatchCard key={s.id} onDeleteConfirm={() => db.practice_sessions.delete(s.id)}>
+            <SwipeableMatchCard key={s.id} onDeleteConfirm={() => deleteRow('practice_sessions', s.id)}>
               <div className="px-4 py-2.5 bg-surface">
                 <div className="flex items-baseline justify-between">
                   <span className="text-sm font-semibold truncate mr-2">{s.label}</span>

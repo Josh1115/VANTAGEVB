@@ -3,6 +3,7 @@ import { TeamLogo } from '../components/shared/TeamLogo';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
+import { deleteNote, deleteOpponent } from '../stats/deleteMarkers';
 import { MATCH_STATUS } from '../constants';
 import { getIntStorage, setStorageItem, STORAGE_KEYS } from '../utils/storage';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -153,7 +154,7 @@ function TendenciesTab({ oppId, selectedTeamId, selectedSeasonId }) {
 
   async function handleDelete(id) {
     setDeleting(id);
-    try { await db.opp_tendencies.delete(id); } finally { setDeleting(null); }
+    try { await deleteNote(id); } finally { setDeleting(null); }
   }
 
   const grouped = useMemo(() => {
@@ -377,9 +378,7 @@ export function OpponentDetailPage() {
   async function handleDelete() {
     setDeleting(true);
     try {
-      await db.opp_tendencies.where('opp_id').equals(oid).delete();
-      await db.matches.where('opponent_id').equals(oid).modify({ opponent_id: null });
-      await db.opponents.delete(oid);
+      await deleteOpponent(oid);
       navigate('/opponents', { replace: true });
     } finally {
       setDeleting(false);

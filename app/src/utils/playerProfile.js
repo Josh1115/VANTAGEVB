@@ -162,6 +162,8 @@ export function weekdayOf(date) {
 }
 // By Month: one split per calendar month, oldest first, labeled with the
 // team's record that month ("October (6-2)"). Only when games span 2+ months.
+// A match still being played has no win or loss yet.
+export const hasResult = (m) => m.status !== 'in_progress' && m.our_sets_won != null && m.opp_sets_won != null;
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 function monthGroups(sorted, won, lost) {
   const byMonth = new Map();
@@ -171,7 +173,7 @@ function monthGroups(sorted, won, lost) {
   }
   if (byMonth.size < 2) return [];
   return [...byMonth.entries()].map(([key, ms]) => {
-    const done = ms.filter((m) => m.our_sets_won != null && m.opp_sets_won != null);
+    const done = ms.filter(hasResult);
     return {
       group: 'Month',
       label: `${MONTH_NAMES[Number(key.slice(5, 7)) - 1]} (${done.filter(won).length}-${done.filter(lost).length})`,
@@ -180,7 +182,7 @@ function monthGroups(sorted, won, lost) {
   });
 }
 export function splitGroups(matches) {
-  const done = (matches ?? []).filter((m) => m.our_sets_won != null && m.opp_sets_won != null);
+  const done = (matches ?? []).filter(hasResult);
   const won = (m) => m.our_sets_won > m.opp_sets_won;
   const lost = (m) => m.opp_sets_won > m.our_sets_won;
   const sorted = [...(matches ?? [])].sort((a, b) => String(a.date ?? '').localeCompare(String(b.date ?? '')));

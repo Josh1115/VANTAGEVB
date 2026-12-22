@@ -1,5 +1,6 @@
 import { db } from '../db/schema';
 import { addTombstone, otherMatchSharesKey, tombstoneKeyForMatch, tombstoneKeyForMatchUid, tombstoneKeyForSeason } from './merge';
+import { markDeleted } from './deleteMarkers';
 import { STORAGE_KEYS, getIntStorage, setStorageItem } from '../utils/storage';
 
 // Looks up an opponent by exact name, creating it if it doesn't exist yet.
@@ -303,6 +304,7 @@ export async function deleteSeason(seasonId) {
     }
     await undoNewSeasonChanges(season);
     await db.seasons.delete(seasonId);
+    await markDeleted('seasons', [season]);
     if (season.uid) await addTombstone('season-uid', season.uid);
     else if (team && org) await addTombstone('season', tombstoneKeyForSeason(org.name, team, season));
   });

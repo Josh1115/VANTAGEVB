@@ -221,10 +221,15 @@ export function tombstoneKeyForTeam(orgName, team) {
 // deletes recorded before age groups were part of the key don't say which age
 // group was deleted: they still count, unless the team was edited after the delete.
 export function isTeamTombstoned(tombByKey, orgName, team) {
-  if (tombByKey.has(tombstoneKeyForTeam(orgName, team))) return true;
+  const tomb = tombByKey.get(tombstoneKeyForTeam(orgName, team));
+  if (tomb) return !madeSince(tomb, team);
   if (!team.age_group) return false;
   const old = tombByKey.get(tombstoneKeyForTeam(orgName, { ...team, age_group: null }));
-  return !!old && !((team.updated_at ?? '') > (old.deleted_at ?? ''));
+  return !!old && !madeSince(old, team);
+}
+// Made or changed after the delete (e.g. a new team with an old team's name): not the deleted one.
+function madeSince(tomb, row) {
+  return (row.updated_at ?? '') > (tomb.deleted_at ?? '');
 }
 // Seasons are tombstoned by uid ('season-uid') so re-creating the same year
 // later isn't blocked; this natural key ('season') is only for old rows with no uid.
@@ -615,7 +620,8 @@ export async function executeMerge(preview, decisions, { isMaster = true, matchL
         }
         continue;
       }
-      if (tombstoneSet.has(`organization::${tombstoneKeyForOrg(o.name)}`)) continue;
+      const orgTomb = allTombRows.find(t => t.type === 'organization' && t.key === tombstoneKeyForOrg(o.name));
+      if (orgTomb && !madeSince(orgTomb, o)) continue;
       const { id: _, ...rest } = o;
       const newId = await db.organizations.add(rest);
       orgMap.set(o.id, newId);
@@ -668,7 +674,8 @@ export async function executeMerge(preview, decisions, { isMaster = true, matchL
       }
       // Deliberately deleted on this device: don't let the cloud copy bring it back.
       const seasonTeam = teamById.get(exTeamId);
-      if (s.uid ? tombstoneSet.has(`season-uid::${s.uid}`)
+      const seasonTomb = s.uid && allTombRows.find(t => t.type === 'season-uid' && t.key === s.uid);
+      if (s.uid ? seasonTomb && !madeSince(seasonTomb, s)
         : tombstoneSet.has(`season::${tombstoneKeyForSeason(orgNameById.get(seasonTeam?.org_id), seasonTeam, s)}`)) continue;
       const { id: _, team_id: __, ...rest } = s;
       const newId = await db.seasons.add({ ...rest, team_id: exTeamId });

@@ -50,7 +50,7 @@ import { PlayerShareButton } from '../components/player/PlayerShareCard';
 import { useAuth } from '../contexts/AuthContext';
 import { compareAwardPrestige, winnerAwardName } from '../utils/awardPresets';
 import { winnerIsPlayer } from '../utils/awardWinners';
-import { matchResult, lastGames, seasonSnapshot, buildCareerTable, seasonHighs, computeSplits, achievementsFeed, gameHighTags } from '../utils/playerProfile';
+import { hasResult, matchResult, lastGames, seasonSnapshot, buildCareerTable, seasonHighs, computeSplits, achievementsFeed, gameHighTags } from '../utils/playerProfile';
 import { notEnoughToGrade, gradeDetails } from '../utils/reportCardGrades';
 import { VER_TIERS } from '../components/stats/verTiers';
 
@@ -889,7 +889,7 @@ function PlayerStatsPageInner() {
   // Header "Season Stats" box. Falls back to last season (from the career
   // rows) when this season has no sets yet.
   const snapshot = useMemo(() => {
-    const done = (matches ?? []).filter((m) => m.our_sets_won != null && m.opp_sets_won != null);
+    const done = (matches ?? []).filter(hasResult);
     const record = { w: done.filter((m) => m.our_sets_won > m.opp_sets_won).length, l: done.filter((m) => m.opp_sets_won > m.our_sets_won).length };
     return seasonSnapshot({
       position: player?.position, pid,

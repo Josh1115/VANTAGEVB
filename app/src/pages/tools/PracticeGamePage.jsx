@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { getBoolStorage, getIntStorage, setStorageItem, readDraftJson, STORAGE_KEYS } from '../../utils/storage';
 import { db } from '../../db/schema';
+import { deleteRow } from '../../stats/deleteMarkers';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { useUiStore, selectShowToast } from '../../store/uiStore';
 import { fmtDateShort, calcAPR } from '../../stats/formatters';
@@ -185,7 +186,7 @@ function SetupView({ onStart, onResume, onDiscardDraft }) {
             const result  = sets.length > 0 ? `${usWins > oppWins ? 'W' : usWins < oppWins ? 'L' : 'T'} ${usWins}-${oppWins}` : null;
             const setStr  = sets.map((st) => `${st.us}-${st.opp}`).join('  ');
             return (
-              <SwipeableMatchCard key={s.id} onDeleteConfirm={() => db.practice_sessions.delete(s.id)}>
+              <SwipeableMatchCard key={s.id} onDeleteConfirm={() => deleteRow('practice_sessions', s.id)}>
                 <div className="px-4 py-2.5 bg-surface">
                   <div className="flex items-baseline justify-between">
                     <span className="text-sm font-semibold truncate mr-2">{s.label}</span>

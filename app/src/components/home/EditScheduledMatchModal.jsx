@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { db } from '../../db/schema';
 import { getPlayoffLabel } from '../../utils/storage';
-import { matchDateISO } from '../../utils/matchDate';
+import { matchDateISO, todayLocalDateStr } from '../../utils/matchDate';
 import { findOrCreateOpponent } from '../../stats/queries';
 import { Button } from '../ui/Button';
 import { useOurSeed } from '../../hooks/useOurSeed';
@@ -17,7 +17,7 @@ export function EditScheduledMatchModal({ match, onClose, onDeleteRequested }) {
 
   const [opp,          setOpp]          = useState(match.opponent_name ?? '');
   const [oppAbbr,      setOppAbbr]      = useState(match.opponent_abbr ?? '');
-  const [date,         setDate]         = useState(match.date ? match.date.slice(0, 10) : new Date().toISOString().slice(0, 10));
+  const [date,         setDate]         = useState(match.date ? match.date.slice(0, 10) : todayLocalDateStr());
   const [time,         setTime]         = useState(match.match_time ?? '');
   const [loc,          setLoc]          = useState(match.location ?? 'home');
   const [conf,         setConf]         = useState(match.conference ?? 'non-con');

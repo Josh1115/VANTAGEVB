@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
+import { removeTeams, markDeleted } from '../stats/deleteMarkers';
 import { useOrganizations, useTeams } from '../hooks/useTeamData';
 import { useUiStore, selectShowToast } from '../store/uiStore';
 import { JERSEY_COLORS, PASSES_ENABLED } from '../constants';
@@ -642,47 +643,12 @@ export function TeamsPage() {
       const teamIds     = orgTeams.map(t => t.id);
       const seasons     = teamIds.length ? await db.seasons.where('team_id').anyOf(teamIds).toArray() : [];
       const seasonIds   = seasons.map(s => s.id);
-      const matches     = seasonIds.length ? await db.matches.where('season_id').anyOf(seasonIds).toArray() : [];
-      const matchIds    = matches.map(m => m.id);
-      const sets        = matchIds.length ? await db.sets.where('match_id').anyOf(matchIds).toArray() : [];
-      const setIds      = sets.map(s => s.id);
-      const accoTypes   = teamIds.length ? await db.accolade_types.where('team_id').anyOf(teamIds).toArray() : [];
-      const accoTypeIds = accoTypes.map(a => a.id);
       const passIds     = await passIdsForTeams(passes, teamIds);
 
       await db.transaction('rw', db.tables, async () => {
-        if (setIds.length) {
-          await Promise.all([
-            db.contacts.where('set_id').anyOf(setIds).delete(),
-            db.rallies.where('set_id').anyOf(setIds).delete(),
-            db.lineups.where('set_id').anyOf(setIds).delete(),
-            db.substitutions.where('set_id').anyOf(setIds).delete(),
-          ]);
-          await db.sets.bulkDelete(setIds);
-        }
-        if (matchIds.length) {
-          await db.opp_tendencies.where('match_id').anyOf(matchIds).delete();
-          await db.timeouts.where('match_id').anyOf(matchIds).delete();
-          await db.matches.bulkDelete(matchIds);
-        }
-        if (seasonIds.length) await db.seasons.bulkDelete(seasonIds);
-        if (teamIds.length) {
-          if (accoTypeIds.length) {
-            await db.accolade_winners.where('type_id').anyOf(accoTypeIds).delete();
-            await db.accolade_types.bulkDelete(accoTypeIds);
-          }
-          await Promise.all([
-            db.players.where('team_id').anyOf(teamIds).delete(),
-            db.saved_lineups.where('team_id').anyOf(teamIds).delete(),
-            db.historical_records.where('team_id').anyOf(teamIds).delete(),
-            db.season_history.where('team_id').anyOf(teamIds).delete(),
-            db.tourney_entries.where('team_id').anyOf(teamIds).delete(),
-            db.player_commits.where('team_id').anyOf(teamIds).delete(),
-            db.practice_sessions.where('team_id').anyOf(teamIds).delete(),
-            db.accolade_winners.where('team_id').anyOf(teamIds).delete(),
-          ]);
-          await db.teams.bulkDelete(teamIds);
-        }
+        await removeTeams(teamIds);
+        await markDeleted('teams', orgTeams);
+        await markDeleted('organizations', [deleteOrg]);
         await db.organizations.delete(deleteOrg.id);
         await addTombstone('organization', tombstoneKeyForOrg(deleteOrg.name));
       });
@@ -699,46 +665,12 @@ export function TeamsPage() {
     try {
       const seasons     = await db.seasons.where('team_id').equals(deleteTeam.id).toArray();
       const seasonIds   = seasons.map(s => s.id);
-      const matches     = seasonIds.length ? await db.matches.where('season_id').anyOf(seasonIds).toArray() : [];
-      const matchIds    = matches.map(m => m.id);
-      const sets        = matchIds.length ? await db.sets.where('match_id').anyOf(matchIds).toArray() : [];
-      const setIds      = sets.map(s => s.id);
-      const accoTypes   = await db.accolade_types.where('team_id').equals(deleteTeam.id).toArray();
-      const accoTypeIds = accoTypes.map(a => a.id);
       const passIds     = await passIdsForTeams(passes, [deleteTeam.id]);
       const org         = await db.organizations.get(deleteTeam.org_id);
 
       await db.transaction('rw', db.tables, async () => {
-        if (setIds.length) {
-          await Promise.all([
-            db.contacts.where('set_id').anyOf(setIds).delete(),
-            db.rallies.where('set_id').anyOf(setIds).delete(),
-            db.lineups.where('set_id').anyOf(setIds).delete(),
-            db.substitutions.where('set_id').anyOf(setIds).delete(),
-          ]);
-          await db.sets.bulkDelete(setIds);
-        }
-        if (matchIds.length) {
-          await db.opp_tendencies.where('match_id').anyOf(matchIds).delete();
-          await db.timeouts.where('match_id').anyOf(matchIds).delete();
-          await db.matches.bulkDelete(matchIds);
-        }
-        if (seasonIds.length) await db.seasons.bulkDelete(seasonIds);
-        if (accoTypeIds.length) {
-          await db.accolade_winners.where('type_id').anyOf(accoTypeIds).delete();
-          await db.accolade_types.bulkDelete(accoTypeIds);
-        }
-        await Promise.all([
-          db.players.where('team_id').equals(deleteTeam.id).delete(),
-          db.saved_lineups.where('team_id').equals(deleteTeam.id).delete(),
-          db.historical_records.where('team_id').equals(deleteTeam.id).delete(),
-          db.season_history.where('team_id').equals(deleteTeam.id).delete(),
-          db.tourney_entries.where('team_id').equals(deleteTeam.id).delete(),
-          db.player_commits.where('team_id').equals(deleteTeam.id).delete(),
-          db.practice_sessions.where('team_id').equals(deleteTeam.id).delete(),
-          db.accolade_winners.where('team_id').equals(deleteTeam.id).delete(),
-        ]);
-        await db.teams.delete(deleteTeam.id);
+        await removeTeams([deleteTeam.id]);
+        await markDeleted('teams', [deleteTeam]);
         if (org) await addTombstone('team', tombstoneKeyForTeam(org.name, deleteTeam));
       });
       await applyDefaultFallback([deleteTeam.id], seasonIds);

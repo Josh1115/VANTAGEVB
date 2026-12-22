@@ -1,3 +1,5 @@
+import { todayLocalDateStr } from './matchDate';
+
 // Shared wording for the "Export … (CSV)" buttons on Records and History so
 // coaches know the file covers only the team on screen (one gender for schools).
 const GENDER_WORD = { F: 'Girls', M: 'Boys' };
@@ -22,6 +24,6 @@ export function exportHint(gender, genderTeams, noun) {
 
 export function exportFilename(kind, orgName, teamName) {
   const safe = s => String(s ?? '').replace(/[\\/:*?"<>|]/g, '').trim();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayLocalDateStr();
   return `${[kind, safe(orgName), safe(teamName)].filter(Boolean).join(' - ')} - ${today}.csv`;
 }

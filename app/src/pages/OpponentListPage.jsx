@@ -2,6 +2,7 @@ import { useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
+import { deleteOpponent } from '../stats/deleteMarkers';
 import { getIntStorage, getStorageItem, setStorageItem, STORAGE_KEYS } from '../utils/storage';
 import { PageHeader } from '../components/layout/PageHeader';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -235,9 +236,7 @@ export function OpponentListPage() {
     if (!deleteTarget) return;
     setDeleting(true);
     try {
-      await db.opp_tendencies.where('opp_id').equals(deleteTarget.id).delete();
-      await db.matches.where('opponent_id').equals(deleteTarget.id).modify({ opponent_id: null });
-      await db.opponents.delete(deleteTarget.id);
+      await deleteOpponent(deleteTarget.id);
     } finally {
       setDeleting(false);
       setDeleteTarget(null);

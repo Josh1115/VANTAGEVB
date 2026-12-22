@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
+import { deleteRow } from '../stats/deleteMarkers';
 import { useTeam, usePlayers, useSeasons } from '../hooks/useTeamData';
 import { useUiStore, selectShowToast } from '../store/uiStore';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -1097,7 +1098,7 @@ export function TeamDetailPage() {
           message={`Delete "${deleteLineup.name}"? This cannot be undone.`}
           confirmLabel="Delete"
           danger
-          onConfirm={async () => { await db.saved_lineups.delete(deleteLineup.id); setDeleteLineup(null); }}
+          onConfirm={async () => { await deleteRow('saved_lineups', deleteLineup.id); setDeleteLineup(null); }}
           onCancel={() => setDeleteLineup(null)}
         />
       )}
