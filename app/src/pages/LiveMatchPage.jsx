@@ -10,6 +10,7 @@ import { computePlayerStats, computeTeamStats, computeSeasonStats } from '../sta
 import { SET_STATUS, FORMAT, SIDE, MATCH_STATUS } from '../constants';
 import { useRecordAlerts } from '../hooks/useRecordAlerts';
 import { useWakeLock } from '../hooks/useWakeLock';
+import { useUiStore } from '../store/uiStore';
 import { useAuth } from '../contexts/AuthContext';
 import { usePlan } from '../hooks/usePlan';
 import { haptic } from '../utils/haptic';
@@ -223,15 +224,20 @@ export function LiveMatchPage() {
     setTimeoutOpen(false);
   }, []);
   const handleLiberoPick   = useCallback((player) => {
+    let saved = { libero_player_id: player.id };
     if (liberoPickerSlot === 2) {
       setLibero2(player.id, player.name, player.jersey_number);
       setLiberoPlayer2(player);
+      saved = { libero_player_id: liberoPlayer?.id ?? null, libero2_player_id: player.id };
     } else {
       setLibero(player.id, player.name, player.jersey_number);
       setLiberoPlayer(player);
     }
     setLiberoPickerOpen(false);
-  }, [setLibero, setLibero2, liberoPickerSlot]);
+    // Saved on the set too, so the libero survives a reload mid-set.
+    db.sets.update(useMatchStore.getState().currentSetId, saved)
+      .catch(() => useUiStore.getState().showToast('Libero not saved. Check device storage.', 'error'));
+  }, [setLibero, setLibero2, liberoPickerSlot, liberoPlayer]);
 
   useEffect(() => {
     // Lock to landscape; release on unmount
@@ -387,7 +393,7 @@ export function LiveMatchPage() {
         db.substitutions.where('set_id').equals(currentSet.id).toArray(),
         db.contacts.where('set_id').equals(currentSet.id).toArray(),
       ]);
-      const subInIds   = [...new Set(subRows.filter(r => !r.libero_swap).map(r => r.player_in))];
+      const subInIds   = [...new Set(subRows.map(r => r.player_in))];
       const subPlayers = subInIds.length ? await db.players.bulkGet(subInIds) : [];
       const playersById = Object.fromEntries(
         [...players, ...subPlayers, libero, libero2].filter(Boolean).map(p => [p.id, p])

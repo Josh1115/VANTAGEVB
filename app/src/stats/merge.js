@@ -888,6 +888,14 @@ export async function executeMerge(preview, decisions, { isMaster = true, matchL
         const setRows = impSets.map(s => {
           const row = { ...s, match_id: newMatchId };
           delete row.id;
+          // The set's liberos are player ids from the other device.
+          const local = (id) => (id != null ? (playerMap.get(Number(id)) ?? null) : null);
+          if (s.libero_player_id  != null) row.libero_player_id  = local(s.libero_player_id);
+          if (s.libero2_player_id != null) row.libero2_player_id = local(s.libero2_player_id);
+          if (s.libero_pending) {
+            const p = { ...s.libero_pending, libero_id: local(s.libero_pending.libero_id), player_id: local(s.libero_pending.player_id) };
+            row.libero_pending = p.libero_id && p.player_id ? p : null;
+          }
           return row;
         });
         const newSetIds = await db.sets.bulkAdd(setRows, { allKeys: true });

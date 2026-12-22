@@ -73,6 +73,12 @@ function autoSwapLibero(s, newLineup) {
   return { lineup, liberoOnCourt, liberoReplacedPlayerId, liberoReplacedName, liberoReplacedJersey, liberoReplacedPositionLabel };
 }
 
+// Live-only choices that have no row of their own live on the set, so a reload
+// (reconstructSetState) can bring them back.
+function saveOnSet(setId, patch) {
+  if (setId) db.sets.update(setId, patch)?.catch?.(() => {});
+}
+
 // Replace one element in an array by id without cloning every element.
 // Returns a new array with only the matching item replaced.
 function replaceOneContact(arr, id, patch) {
@@ -109,6 +115,8 @@ const makeSetResetState = () => ({
   liberoReplacedName:          '',
   liberoReplacedJersey:        '',
   liberoReplacedPositionLabel: '',
+  liberoPending:               null,
+  manualRotation:              null,
   pendingServeContact:         null,
   pendingAttackContact:        null,
   serveReticles:               [],
@@ -157,9 +165,14 @@ export function reconstructSetState({
   // manual rotation resets made mid-set), advancing once if that rally was a
   // sideout win for us.
   const lastRotated = last ? (last.serve_side === SIDE.THEM && last.point_winner === SIDE.US) : false;
-  const rotationNum = last && last.our_rotation != null
-    ? (lastRotated ? (last.our_rotation % 6) + 1 : last.our_rotation)
-    : baseRotation;
+  // A ROT FWD/BACK tapped after the last rally isn't on any rally row yet, so
+  // it wins until the next point.
+  const manualRotation = setRow.manual_rotation ?? null;
+  const rotatedSince   = manualRotation?.rallies === ordered.length;
+  const rotationNum = rotatedSince ? manualRotation.rotation
+    : last && last.our_rotation != null
+      ? (lastRotated ? (last.our_rotation % 6) + 1 : last.our_rotation)
+      : baseRotation;
 
   // Replay substitutions AND libero swaps together, oldest-first by
   // timestamp (rotation-independent), so the lineup reflects whoever is
@@ -169,7 +182,9 @@ export function reconstructSetState({
   // count against the per-set sub limit, so both are excluded from
   // subPairs/exhaustedPlayerIds/subsUsed.
   let lineup = baseLineup;
-  const allSubsOrdered = [...(subRows ?? [])].sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0));
+  // A libero queued for a front-row player is replayed in time order with them.
+  const liberoPending  = setRow.libero_pending ?? null;
+  const allSubsOrdered = [...(subRows ?? []), ...(liberoPending ? [{ queued: liberoPending, libero_swap: true, timestamp: liberoPending.at }] : [])].sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0));
   const subsOrdered = allSubsOrdered.filter((r) => !r.libero_swap && !r.is_correction);
   const subPairs = {};
   const exhaustedPlayerIds = [];
@@ -190,6 +205,23 @@ export function reconstructSetState({
   let currentLibero2Name   = playersById?.[libero2Id]?.name ?? '';
   let currentLibero2Jersey = playersById?.[libero2Id]?.jersey_number ?? '';
   for (const row of allSubsOrdered) {
+    if (row.queued) {
+      if (liberoOnCourt) continue;
+      const { libero_id, player_id, label } = row.queued;
+      if (libero_id !== currentLiberoId) {
+        currentLibero2Id     = currentLiberoId;
+        currentLibero2Name   = currentLiberoName;
+        currentLibero2Jersey = currentLiberoJersey;
+      }
+      currentLiberoId     = libero_id;
+      currentLiberoName   = playersById?.[libero_id]?.name ?? '';
+      currentLiberoJersey = playersById?.[libero_id]?.jersey_number ?? '';
+      liberoReplacedPlayerId      = player_id;
+      liberoReplacedName          = playersById?.[player_id]?.name ?? '';
+      liberoReplacedJersey        = playersById?.[player_id]?.jersey_number ?? '';
+      liberoReplacedPositionLabel = label ?? '';
+      continue;
+    }
     // Rotation auto-swaps (autoSwapLibero) are never persisted. If a libero-in
     // row arrives while the replay still has the libero on court for someone
     // else, the libero must have auto-swapped out in between — put the player
@@ -291,6 +323,7 @@ export function reconstructSetState({
     subPairs,
     exhaustedPlayerIds,
     liberoOnCourt, liberoReplacedPlayerId, liberoReplacedName, liberoReplacedJersey, liberoReplacedPositionLabel,
+    liberoPending, manualRotation,
     liberoId: currentLiberoId, liberoName: currentLiberoName, liberoJersey: currentLiberoJersey,
     libero2Id: currentLibero2Id, libero2Name: currentLibero2Name, libero2Jersey: currentLibero2Jersey,
     committedRallies: ordered.map((r) => ({
@@ -435,6 +468,7 @@ const rotateUndoEntry = (s, dir) => ({
   dir,
   prevLineup:                      s.lineup,
   prevRotation:                    s.rotationNum,
+  prevManualRotation:              s.manualRotation,
   prevLiberoOnCourt:               s.liberoOnCourt,
   prevLiberoReplacedPlayerId:      s.liberoReplacedPlayerId,
   prevLiberoReplacedName:          s.liberoReplacedName,
@@ -466,6 +500,7 @@ export function describeUndo(s, action, rest) {
       return inName && action.prevName ? `Undid sub: ${inName} in for ${action.prevName}` : 'Undid substitution';
     }
     case 'libero_swap':    return 'Undid libero swap';
+    case 'libero_queue':   return 'Undid queued libero';
     case 'fudge':          return 'Undid score adjustment';
     case 'rotate':         return action.dir === 'back' ? 'Undid ROT BACK' : 'Undid ROT FWD';
     default:               return 'Undid last action';
@@ -478,9 +513,12 @@ function manualRotate(get, set, dir) {
   const rotationNum = dir === 'fwd' ? (s.rotationNum % 6) + 1 : ((s.rotationNum - 2 + 6) % 6) + 1;
   const swapped = s.liberoId ? autoSwapLibero(s, lineup) : { lineup };
   const autoSwapTs = swapped.lineup !== lineup ? persistAutoSwap(s, lineup, swapped.lineup) : null;
+  const manualRotation = { rotation: rotationNum, rallies: s.rallyCount };
+  saveOnSet(s.currentSetId, { manual_rotation: manualRotation });
   set({
     actionHistory: [{ ...rotateUndoEntry(s, dir), autoSwapTs }, ...s.actionHistory],
     rotationNum,
+    manualRotation,
     ...swapped,
   });
 }
@@ -536,6 +574,8 @@ const INITIAL_STATE = {
   liberoReplacedName:          '',
   liberoReplacedJersey:        '',
   liberoReplacedPositionLabel: '',
+  liberoPending:         null, // { libero_id, player_id, label, at } — libero queued for a front-row player (saved on the set)
+  manualRotation:        null, // { rotation, rallies } — last ROT FWD/BACK and the rally count it happened at (saved on the set)
 
   committedContacts:     [],   // in-memory mirror of Dexie contacts for live stats
   committedRallies:      [],   // in-memory mirror of Dexie rallies for current set
@@ -1006,6 +1046,12 @@ export const useMatchStore = create((set, get) => ({
         break;
       }
 
+      case 'libero_queue': {
+        saveOnSet(s.currentSetId, { libero_pending: action.prev.liberoPending });
+        set({ actionHistory: rest, ...action.prev });
+        break;
+      }
+
       case 'fudge': {
         if (action.side === SIDE.US) {
           const nextFudge = s.ourFudge - action.delta;
@@ -1021,10 +1067,12 @@ export const useMatchStore = create((set, get) => ({
 
       case 'rotate': {
         await deleteAutoSwap(s.currentSetId, action.autoSwapTs);
+        saveOnSet(s.currentSetId, { manual_rotation: action.prevManualRotation });
         set({
           actionHistory:               rest,
           lineup:                      action.prevLineup,
           rotationNum:                 action.prevRotation,
+          manualRotation:              action.prevManualRotation,
           liberoOnCourt:               action.prevLiberoOnCourt,
           liberoReplacedPlayerId:      action.prevLiberoReplacedPlayerId,
           liberoReplacedName:          action.prevLiberoReplacedName,
@@ -1409,7 +1457,27 @@ export const useMatchStore = create((set, get) => ({
       // rotates into the back row, whether that's on their own serve or later.
       const isBackRow = target.position === 1 || target.position === 5 || target.position === 6;
       if (!isBackRow) {
+        // Saved on the set (there's no substitution row yet) so a reload keeps it.
+        const liberoPending = { libero_id: liberoPlayer.id, player_id: target.playerId, label: target.positionLabel, at: Date.now() };
+        saveOnSet(s.currentSetId, { libero_pending: liberoPending });
+        pushAction(get, set, {
+          type: 'libero_queue',
+          prev: {
+            liberoPending:               s.liberoPending,
+            liberoId:                    prevLiberoId,
+            liberoName:                  prevLiberoName,
+            liberoJersey:                prevLiberoJersey,
+            libero2Id:                   prevLibero2Id,
+            libero2Name:                 prevLibero2Name,
+            libero2Jersey:               prevLibero2Jersey,
+            liberoReplacedPlayerId:      prevReplacedId,
+            liberoReplacedName:          prevReplacedName,
+            liberoReplacedJersey:        prevReplacedJersey,
+            liberoReplacedPositionLabel: prevReplacedPositionLabel,
+          },
+        });
         set({
+          liberoPending,
           liberoId:                    liberoPlayer.id,
           liberoName:                  liberoPlayer.name ?? '',
           liberoJersey:                liberoPlayer.jersey_number ?? '',
@@ -1604,7 +1672,7 @@ export const useMatchStore = create((set, get) => ({
     await db.rallies.where('set_id').equals(s.currentSetId).delete();
     await db.substitutions.where('set_id').equals(s.currentSetId).delete();
     await db.timeouts.where('set_id').equals(s.currentSetId).delete();
-    await db.sets.update(s.currentSetId, { our_fudge: 0, opp_fudge: 0 });
+    await db.sets.update(s.currentSetId, { our_fudge: 0, opp_fudge: 0, libero_pending: null, manual_rotation: null });
 
     // Rotation number is derived purely from where Player I starts (serve-order-1
     // row's court zone), not the stored start_rotation — keeps the pill honest to
@@ -1816,7 +1884,11 @@ export const useMatchStore = create((set, get) => ({
     // Advance to requested rotation (rotation 1 needs 0 rotations)
     for (let i = 1; i < rotNum; i++) lineup = rotateFwd(lineup);
 
+    const manualRotation = { rotation: rotNum, rallies: s.rallyCount };
+    saveOnSet(s.currentSetId, { manual_rotation: manualRotation, libero_pending: null });
     set({
+      manualRotation,
+      liberoPending:               null,
       lineup,
       rotationNum:                 rotNum,
       serveSide:                   serving ? SIDE.US : SIDE.THEM,
@@ -1884,6 +1956,8 @@ export const useMatchStore = create((set, get) => ({
       libero_player_id: null,
       our_fudge:        0,
       opp_fudge:        0,
+      libero_pending:   null,
+      manual_rotation:  null,
     });
     if (setRow?.match_id) {
       await db.matches.update(setRow.match_id, { status: MATCH_STATUS.IN_PROGRESS });

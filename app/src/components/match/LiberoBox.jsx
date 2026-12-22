@@ -10,7 +10,7 @@ import { fmtPlayerName } from '../../stats/formatters';
 // in for while on court (e.g. libero A comes on for Sara → A's box shows
 // "Sara" until the libero rotates to the front row and Sara comes back).
 // Color marks status: green = benched (available), slate = on court.
-function LiberoSlot({ player, isActive, canSwap, onTap, replacedName, replacedJersey, playerNicknames, nameFormat }) {
+function LiberoSlot({ player, isActive, canSwap, onTap, replacedName, replacedJersey, playerNicknames, nameFormat, size }) {
   const disabled = !isActive && !canSwap;
 
   // Pulse only THIS pill when ITS OWN status flips — independent of the other libero.
@@ -42,17 +42,35 @@ function LiberoSlot({ player, isActive, canSwap, onTap, replacedName, replacedJe
   const shownName   = isActive ? replacedName   : player.name;
   const shownId      = isActive ? undefined     : player.id; // nickname lookup only applies to the libero themselves
 
-  return (
+  // Small box (number + status). Two full-size boxes, or one plus the +L2 button on
+  // a squarer iPad, would run underneath the scoreboard where they can't be tapped.
+  const small = (
     <button
       disabled={disabled}
       onPointerDown={(e) => { e.preventDefault(); onTap(); }}
-      className={`flex flex-col items-center justify-center gap-0.5 px-2 py-1 min-w-[12.31vmin] rounded border leading-none transition-colors ${borderColor} ${fillColor}`}
+      aria-label={`Libero #${player.jersey_number} ${player.name}, ${isActive ? `in for #${replacedJersey}` : 'ready'}`}
+      className={`flex-col items-center justify-center gap-[0.3vmin] w-[5.6vmin] h-[5.6vmin] rounded border leading-none transition-colors ${size === 'small' ? 'flex' : `hidden [@media(max-aspect-ratio:7/5)]:flex`} ${borderColor} ${fillColor}`}
+    >
+      <span className="text-[2vmin] font-black">#{player.jersey_number}</span>
+      <span className="text-[1.3vmin] font-bold whitespace-nowrap">{isActive ? `FOR #${replacedJersey}` : 'READY'}</span>
+    </button>
+  );
+  if (size === 'small') return small;
+
+  return (
+    <>
+    {size === 'fit' && small}
+    <button
+      disabled={disabled}
+      onPointerDown={(e) => { e.preventDefault(); onTap(); }}
+      className={`${size === 'fit' ? '[@media(max-aspect-ratio:7/5)]:hidden ' : ''}flex flex-col items-center justify-center gap-0.5 px-2 py-1 min-w-[12.31vmin] rounded border leading-none transition-colors ${borderColor} ${fillColor}`}
     >
       <span className="text-[1.8vmin] font-black tracking-wide">{isActive ? 'LIB N/A' : 'LIB READY'}</span>
       <span className="text-[1.5vmin] font-semibold truncate max-w-[12.31vmin]">
         #{shownJersey} {fmtPlayerName(shownName, playerNicknames[shownId] ?? '', nameFormat)}
       </span>
     </button>
+    </>
   );
 }
 
@@ -99,6 +117,7 @@ export const LiberoBox = memo(function LiberoBox({ liberoPlayer, liberoPlayer2, 
     <div className="flex items-center gap-1">
       <LiberoSlot
         player={liberoPlayer}
+        size={liberoPlayer2 ? 'small' : onAssignLibero2 ? 'fit' : 'full'}
         isActive={liberoOnCourt && liberoId === liberoPlayer.id}
         canSwap={canSwap(liberoPlayer)}
         onTap={() => swapLibero(liberoPlayer)}
@@ -110,6 +129,7 @@ export const LiberoBox = memo(function LiberoBox({ liberoPlayer, liberoPlayer2, 
       {liberoPlayer2 && (
         <LiberoSlot
           player={liberoPlayer2}
+          size="small"
           isActive={liberoOnCourt && liberoId === liberoPlayer2.id}
           canSwap={canSwap(liberoPlayer2)}
           onTap={() => swapLibero(liberoPlayer2)}
