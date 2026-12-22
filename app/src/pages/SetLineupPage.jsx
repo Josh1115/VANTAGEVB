@@ -44,7 +44,6 @@ export function SetLineupPage() {
   const [pendingFormations,  setPendingFormations]  = useState(null);
   const [pendingPlannedSubs, setPendingPlannedSubs] = useState(null);
   const [useFormations,      setUseFormations]      = useState(true);
-  const [usePlannedSubs,     setUsePlannedSubs]     = useState(true);
 
   const matchId = parseInt(matchIdParam, 10);
 
@@ -133,7 +132,6 @@ export function SetLineupPage() {
     setPendingFormations(sl.serve_receive_formations ?? null);
     setPendingPlannedSubs(sl.planned_subs ?? null);
     setUseFormations(true);
-    setUsePlannedSubs(true);
     setLoadPickerOpen(false);
   };
 
@@ -153,7 +151,7 @@ export function SetLineupPage() {
         libero_player_id:         liberoId  ? Number(liberoId)  : null,
         libero2_player_id:        libero2Id ? Number(libero2Id) : null,
         serve_receive_formations: (useFormations  && pendingFormations)  ? pendingFormations  : null,
-        planned_subs:             (usePlannedSubs && pendingPlannedSubs) ? pendingPlannedSubs : null,
+        planned_subs:             pendingPlannedSubs,
         start_rotation:           startRotation,
         serving_first:            servingSide, // persisted so the live page survives remount/reload
       });
@@ -318,34 +316,21 @@ export function SetLineupPage() {
           </div>
         )}
 
-        {/* Opt-in toggles for saved formation/sub data */}
-        {(pendingFormations || pendingPlannedSubs) && (
+        {/* Opt-in toggle for saved formation data */}
+        {pendingFormations && (
           <div className="bg-surface rounded-xl px-4 py-3 space-y-2">
             <p className="text-xs text-slate-400 font-semibold uppercase tracking-wide">
               Use data from saved lineup?
             </p>
-            {pendingFormations && (
-              <label className="flex items-center justify-between gap-2">
-                <span className="text-sm text-slate-300">Serve receive formations</span>
-                <input
-                  type="checkbox"
-                  checked={useFormations}
-                  onChange={(e) => setUseFormations(e.target.checked)}
-                  className="w-4 h-4 rounded accent-primary"
-                />
-              </label>
-            )}
-            {pendingPlannedSubs && (
-              <label className="flex items-center justify-between gap-2">
-                <span className="text-sm text-slate-300">Planned substitutions</span>
-                <input
-                  type="checkbox"
-                  checked={usePlannedSubs}
-                  onChange={(e) => setUsePlannedSubs(e.target.checked)}
-                  className="w-4 h-4 rounded accent-primary"
-                />
-              </label>
-            )}
+            <label className="flex items-center justify-between gap-2">
+              <span className="text-sm text-slate-300">Serve receive formations</span>
+              <input
+                type="checkbox"
+                checked={useFormations}
+                onChange={(e) => setUseFormations(e.target.checked)}
+                className="w-4 h-4 rounded accent-primary"
+              />
+            </label>
           </div>
         )}
 

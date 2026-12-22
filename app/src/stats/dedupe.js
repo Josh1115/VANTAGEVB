@@ -70,8 +70,21 @@ export async function mergePlayerGroup(group, winnerId) {
       ? subs.map((ps) => (loserSet.has(Number(ps.player_in_id)) ? { ...ps, player_in_id: winnerId } : ps))
       : null); // null = nothing to change
     for (const set of await db.sets.toArray()) {
+      const patch = {};
       const planned = swapPlanned(set.planned_subs);
-      if (planned) await db.sets.update(set.id, { planned_subs: planned });
+      if (planned) patch.planned_subs = planned;
+      for (const f of ['libero_player_id', 'libero2_player_id']) {
+        if (set[f] != null && loserSet.has(Number(set[f]))) patch[f] = winnerId;
+      }
+      const q = set.libero_pending;
+      if (q && (loserSet.has(Number(q.libero_id)) || loserSet.has(Number(q.player_id)))) {
+        patch.libero_pending = {
+          ...q,
+          libero_id: loserSet.has(Number(q.libero_id)) ? winnerId : q.libero_id,
+          player_id: loserSet.has(Number(q.player_id)) ? winnerId : q.player_id,
+        };
+      }
+      if (Object.keys(patch).length) await db.sets.update(set.id, patch);
     }
     const savedLineups = await db.saved_lineups.toArray();
     for (const sl of savedLineups) {
