@@ -1,3 +1,4 @@
+import { matchOutcome, settleMatch } from '../stats/matchSettle';
 import { rotationFromStartZone } from '../components/court/courtZones';
 import { create } from 'zustand';
 import { ACTION, RESULT, SIDE, FORMAT, SET_STATUS, MATCH_STATUS, NFHS } from '../constants';
@@ -2001,13 +2002,19 @@ export const useMatchStore = create((set, get) => ({
       const usWins  = remaining.filter(s => s.winner === SIDE.US).length;
       const oppWins = remaining.filter(s => s.winner === SIDE.THEM).length;
       const winner  = usWins > oppWins ? SIDE.US : oppWins > usWins ? SIDE.THEM : null;
+      // A match still being played stays open until a team has really won it. One
+      // that was already finished stays finished unless the delete leaves a tie.
+      const match = await db.matches.get(setRow.match_id);
+      const open  = remaining.some(s => s.status === SET_STATUS.IN_PROGRESS);
+      const done  = !!winner && !open
+        && (match?.status === MATCH_STATUS.COMPLETE || matchOutcome(remaining, match?.format).over);
       await db.matches.update(setRow.match_id, {
-        status:       winner ? MATCH_STATUS.COMPLETE : MATCH_STATUS.IN_PROGRESS,
+        status:       done ? MATCH_STATUS.COMPLETE : MATCH_STATUS.IN_PROGRESS,
         winner,
         our_sets_won: usWins,
         opp_sets_won: oppWins,
       });
-      if (winner) import('../stats/autoScout').then((m) => m.autoScoutMatch(setRow.match_id)).catch(() => {});
+      if (done) import('../stats/autoScout').then((m) => m.autoScoutMatch(setRow.match_id)).catch(() => {});
     }
   },
 
@@ -2035,7 +2042,7 @@ export const useMatchStore = create((set, get) => ({
   },
 
   // Finalize a revised set — called by LiveMatchPage when the re-entered set ends.
-  // Recounts set wins from DB rather than incrementing to handle any result change.
+  // Ends the match only if a team has won it. Returns { done, nextSetId } (settleMatch).
   finishRevisedSet: async (winner) => {
     const s = get();
     await db.sets.update(s.currentSetId, {
@@ -2046,26 +2053,6 @@ export const useMatchStore = create((set, get) => ({
       winner,
     });
 
-    const allComplete = await db.sets
-      .where('match_id').equals(s.matchId)
-      .filter((row) => row.status === SET_STATUS.COMPLETE)
-      .toArray();
-    const newSetsUs   = allComplete.filter((row) => row.winner === SIDE.US).length;
-    const newSetsThem = allComplete.filter((row) => row.winner === SIDE.THEM).length;
-
-    await db.matches.update(s.matchId, {
-      status:       MATCH_STATUS.COMPLETE,
-      our_sets_won: newSetsUs,
-      opp_sets_won: newSetsThem,
-    });
-    // Auto-scout this finished match for its opponent (background, never blocks).
-    import('../stats/autoScout').then((m) => m.autoScoutMatch(s.matchId)).catch(() => {});
-
-    await db.sets
-      .where('match_id').equals(s.matchId)
-      .filter((row) => row.status === SET_STATUS.IN_PROGRESS)
-      .delete();
-
-    set({ ourSetsWon: newSetsUs, oppSetsWon: newSetsThem });
+    return settleMatch(s.matchId);
   },
 }));

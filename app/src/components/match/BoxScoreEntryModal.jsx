@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { db } from '../../db/schema';
 import { useMatchStore } from '../../store/matchStore';
 import { useUiStore, selectShowToast } from '../../store/uiStore';
-import { SIDE, SET_STATUS, MATCH_STATUS, FORMAT } from '../../constants';
+import { SIDE, SET_STATUS } from '../../constants';
+import { settleMatch } from '../../stats/matchSettle';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePlan } from '../../hooks/usePlan';
 import { autoSaveBackup, saveLocalSnapshot, REDO_LABEL } from '../../stats/backup';
@@ -159,36 +160,12 @@ export function BoxScoreEntryModal({ set, matchId, players, onClose, onSaved }) 
         winner,
       });
 
-      // Recount completed sets and only finalize match if enough sets won
-      const allComplete = await db.sets
-        .where('match_id').equals(matchId)
-        .filter((row) => row.status === SET_STATUS.COMPLETE)
-        .toArray();
-      const newSetsUs   = allComplete.filter((row) => row.winner === SIDE.US).length;
-      const newSetsThem = allComplete.filter((row) => row.winner === SIDE.THEM).length;
-      const match = await db.matches.get(matchId);
-      const setsNeeded  = match?.format === FORMAT.BEST_OF_5 ? 3 : 2;
-      const isMatchOver = newSetsUs >= setsNeeded || newSetsThem >= setsNeeded;
-      if (isMatchOver) {
-        await db.matches.update(matchId, {
-          status:       MATCH_STATUS.COMPLETE,
-          our_sets_won: newSetsUs,
-          opp_sets_won: newSetsThem,
-        });
-        // Auto-scout this finished match for its opponent (background).
-        import('../../stats/autoScout').then((m) => m.autoScoutMatch(matchId)).catch(() => {});
-        await db.sets
-          .where('match_id').equals(matchId)
-          .filter((row) => row.status === SET_STATUS.IN_PROGRESS)
-          .delete();
+      // Recount sets; the match ends only if a team has won it.
+      const { done } = await settleMatch(matchId);
+      if (done) {
         // Push right away instead of waiting for the next app-open/manual sync —
         // fire-and-forget, same pattern as the live-scoring finish flow.
         autoSaveBackup('match_end', { session, teamsAllowed, matchLimit, isMaster }).catch(() => {});
-      } else {
-        await db.matches.update(matchId, {
-          our_sets_won: newSetsUs,
-          opp_sets_won: newSetsThem,
-        });
       }
 
       onSaved();

@@ -296,6 +296,12 @@ export function LiveMatchPage() {
         return;
       }
 
+      // Every set is finished: never reopen one. The summary asks what's next.
+      if (currentSet.status === SET_STATUS.COMPLETE) {
+        navigate(`/matches/${matchId}/summary`, { replace: true });
+        return;
+      }
+
       // Resumed in the middle of redoing a finished set (it's marked, or a later set
       // is already done): go back into the redo, or finishing it would start a
       // duplicate of the next set.
@@ -519,9 +525,17 @@ export function LiveMatchPage() {
   }
 
   const finishRedo = async (winner) => {
-    await finishRevisedSet(winner);
+    const { nextSetId } = await finishRevisedSet(winner);
     autoSaveBackup('match_end', { session, teamsAllowed, matchLimit, isMaster }).catch(() => {});
     clearPendingSetWin();
+    if (nextSetId) {
+      // Another set was being played: go back to it, right where it was left.
+      const hasLineup = await db.lineups.where('set_id').equals(nextSetId).count();
+      setReady(false);
+      navigate(`/matches/${matchIdParam}/${hasLineup ? 'live' : 'set-lineup'}`, { replace: true });
+      return;
+    }
+    // Ended, or the summary asks whether there's another set (NextSetPrompt).
     navigate(`/matches/${matchIdParam}/summary`);
   };
 
@@ -843,7 +857,7 @@ export function LiveMatchPage() {
         return (
           <ConfirmDialog
             title={isRevising ? 'Finish Revised Set?' : (isMatchOver ? 'End Match?' : 'End Set?')}
-            message={`Final score: ${ourScore} – ${oppScore}. ${isRevising ? 'Save this set and return to the match summary?' : (isMatchOver ? 'End the match with this score?' : 'End the set with this score?')}`}
+            message={`Final score: ${ourScore} – ${oppScore}. ${isRevising ? 'Save this set?' : (isMatchOver ? 'End the match with this score?' : 'End the set with this score?')}`}
             confirmLabel={isRevising ? 'Save Set' : (isMatchOver ? 'End Match' : 'End Set')}
             cancelLabel="Keep Playing"
             onConfirm={async () => {

@@ -19,7 +19,7 @@ vi.mock('../../db/schema', () => {
     contacts: t('contacts'), rallies: t('rallies'), substitutions: t('substitutions'),
     timeouts: t('timeouts'), lineups: t('lineups'),
     sets: t('sets', { get: vi.fn().mockResolvedValue({ id: 5, match_id: 9, serving_first: 'us' }) }),
-    matches: t('matches'), players: { bulkGet: vi.fn().mockResolvedValue([]) },
+    matches: t('matches', { get: vi.fn().mockResolvedValue({ id: 9, status: 'complete' }) }), players: { bulkGet: vi.fn().mockResolvedValue([]) },
   } };
 });
 vi.mock('../../store/uiStore', () => ({ useUiStore: { getState: () => ({ showToast: vi.fn() }) } }));
@@ -43,6 +43,25 @@ describe('Bug 4 — delete set recounts sets won', () => {
     h.remainingSets = [{ winner: SIDE.US }, { winner: SIDE.US }, { winner: SIDE.US }];
     await useMatchStore.getState().deleteSet(5);
     expect(db.matches.update).toHaveBeenCalledWith(9, expect.objectContaining({ our_sets_won: 3, opp_sets_won: 0, winner: SIDE.US }));
+  });
+});
+
+describe('delete set during a live match', () => {
+  const won = (n) => Array.from({ length: n }, () => ({ status: 'complete', winner: SIDE.US }));
+  const statusAfter = async (sets, match) => {
+    h.remainingSets = sets;
+    db.matches.get.mockResolvedValueOnce(match);
+    await useMatchStore.getState().deleteSet(5);
+    return db.matches.update.mock.calls.at(-1)[1].status;
+  };
+  const live = { id: 9, status: 'in_progress', format: 'best_of_3' };
+  it('stays open at 1–0 or with a set being played; ends once won', async () => {
+    expect(await statusAfter(won(1), live)).toBe('in_progress');
+    expect(await statusAfter([...won(1), { status: 'in_progress' }], live)).toBe('in_progress');
+    expect(await statusAfter(won(2), live)).toBe('complete');
+  });
+  it('a finished match stays finished', async () => {
+    expect(await statusAfter(won(1), { ...live, status: 'complete' })).toBe('complete');
   });
 });
 

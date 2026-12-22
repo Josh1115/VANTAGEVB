@@ -1,3 +1,5 @@
+import { NextSetPrompt } from '../components/match/NextSetPrompt';
+import { needsNextSetChoice } from '../stats/matchSettle';
 import { blockTotal } from '../stats/blockRules';
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { weekdayOf } from '../utils/playerProfile';
@@ -796,6 +798,7 @@ export function MatchSummaryPage() {
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfProgress, setPdfProgress] = useState(0);
   const [reviseModalSet, setReviseModalSet] = useState(null);
+  const [nextSetPromptClosed, setNextSetPromptClosed] = useState(false);
   const [editMenuOpen,   setEditMenuOpen]   = useState(false);
   const [boxScoreSet, setBoxScoreSet] = useState(null);
   const [statsVersion, setStatsVersion] = useState(0);
@@ -2674,13 +2677,18 @@ export function MatchSummaryPage() {
         />
       )}
 
+      {match && sets && !nextSetPromptClosed && !reviseModalSet && !boxScoreSet && !addSetSaving
+        && needsNextSetChoice(match, sets) && (
+        <NextSetPrompt matchId={id} match={match} sets={sets} onClose={() => setNextSetPromptClosed(true)} />
+      )}
+
       {boxScoreSet && (
         <BoxScoreEntryModal
           set={boxScoreSet}
           matchId={id}
           players={playerList}
           onClose={() => setBoxScoreSet(null)}
-          onSaved={() => { setBoxScoreSet(null); setStatsVersion((v) => v + 1); }}
+          onSaved={() => { setBoxScoreSet(null); setNextSetPromptClosed(false); setStatsVersion((v) => v + 1); }}
         />
       )}
 
