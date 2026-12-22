@@ -29,6 +29,7 @@ const {
   uidClaimedMatchIds,
   indexMatchesByKey,
   remapPlayerKeys,
+  remapPlannedSubs,
   autoSyncDecision,
   blankOppInfo,
 } = await import('../merge');
@@ -142,6 +143,18 @@ describe('remapPlayerKeys', () => {
     const src = { server_player_id: 10 };
     remapPlayerKeys(src, ['server_player_id'], pmap);
     expect(src.server_player_id).toBe(10);
+  });
+});
+
+describe('remapPlannedSubs', () => {
+  const pmap = new Map([[6, 46]]);
+  it("points the sub at this device's copy of the player", () => {
+    expect(remapPlannedSubs([{ rotation: 2, player_out_so: 3, player_in_id: 6 }], pmap))
+      .toEqual([{ rotation: 2, player_out_so: 3, player_in_id: 46 }]);
+  });
+  it('drops a sub whose player is not here, and leaves empty values alone', () => {
+    expect(remapPlannedSubs([{ rotation: 1, player_in_id: 99 }], pmap)).toEqual([]);
+    expect(remapPlannedSubs(null, pmap)).toBe(null);
   });
 });
 

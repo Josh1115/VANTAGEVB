@@ -47,7 +47,7 @@ export async function mergePlayerGroup(group, winnerId) {
   if (!loserIds.length) return;
   const loserSet = new Set(loserIds);
 
-  await db.transaction('rw', [db.players, db.lineups, db.contacts, db.substitutions, db.saved_lineups], async () => {
+  await db.transaction('rw', [db.players, db.lineups, db.contacts, db.substitutions, db.saved_lineups, db.sets], async () => {
     await db.lineups.where('player_id').anyOf(loserIds).modify({ player_id: winnerId });
     await db.contacts.where('player_id').anyOf(loserIds).modify({ player_id: winnerId });
 
@@ -66,6 +66,13 @@ export async function mergePlayerGroup(group, winnerId) {
 
     // saved_lineups stores player ids inline (serve order array + libero slots),
     // not as an indexed column, so it needs a manual scan-and-fix.
+    const swapPlanned = (subs) => (subs?.some((ps) => loserSet.has(Number(ps.player_in_id)))
+      ? subs.map((ps) => (loserSet.has(Number(ps.player_in_id)) ? { ...ps, player_in_id: winnerId } : ps))
+      : null); // null = nothing to change
+    for (const set of await db.sets.toArray()) {
+      const planned = swapPlanned(set.planned_subs);
+      if (planned) await db.sets.update(set.id, { planned_subs: planned });
+    }
     const savedLineups = await db.saved_lineups.toArray();
     for (const sl of savedLineups) {
       let changed = false;
@@ -77,8 +84,10 @@ export async function mergePlayerGroup(group, winnerId) {
       let libero2 = sl.libero2_player_id;
       if (loserSet.has(Number(libero)))  { libero  = winnerId; changed = true; }
       if (loserSet.has(Number(libero2))) { libero2 = winnerId; changed = true; }
+      const planned = swapPlanned(sl.planned_subs);
+      if (planned) changed = true;
       if (changed) {
-        await db.saved_lineups.update(sl.id, { serve_order: serveOrder, libero_player_id: libero, libero2_player_id: libero2 });
+        await db.saved_lineups.update(sl.id, { serve_order: serveOrder, libero_player_id: libero, libero2_player_id: libero2, ...(planned && { planned_subs: planned }) });
       }
     }
 

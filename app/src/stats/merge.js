@@ -119,6 +119,16 @@ export function uidClaimedMatchIds(impMatches, byUid) {
   return claimed;
 }
 
+// Planned subs ([{ rotation, player_out_so, player_in_id }], on sets and saved
+// lineups) hold player ids too. A sub whose player isn't here is dropped rather
+// than left pointing at someone else.
+export function remapPlannedSubs(subs, playerMap) {
+  if (!Array.isArray(subs)) return subs;
+  return subs
+    .map((ps) => ({ ...ps, player_in_id: playerMap.get(Number(ps.player_in_id)) }))
+    .filter((ps) => ps.player_in_id != null);
+}
+
 // Translate the named player-id fields on a child row (rally, substitution) to
 // this device's ids via `playerMap` (imported id → local id), returning a copy.
 // A key absent from `obj` stays absent (a libero_swap sub row carries none); a
@@ -892,6 +902,7 @@ export async function executeMerge(preview, decisions, { isMaster = true, matchL
           const local = (id) => (id != null ? (playerMap.get(Number(id)) ?? null) : null);
           if (s.libero_player_id  != null) row.libero_player_id  = local(s.libero_player_id);
           if (s.libero2_player_id != null) row.libero2_player_id = local(s.libero2_player_id);
+          if (s.planned_subs) row.planned_subs = remapPlannedSubs(s.planned_subs, playerMap);
           if (s.libero_pending) {
             const p = { ...s.libero_pending, libero_id: local(s.libero_pending.libero_id), player_id: local(s.libero_pending.player_id) };
             row.libero_pending = p.libero_id && p.player_id ? p : null;
@@ -1192,6 +1203,7 @@ export async function executeMerge(preview, decisions, { isMaster = true, matchL
         serve_order:       (l.serve_order ?? []).map(id => playerMap.get(Number(id)) ?? id),
         libero_player_id:  l.libero_player_id  != null ? (playerMap.get(Number(l.libero_player_id))  ?? null) : null,
         libero2_player_id: l.libero2_player_id != null ? (playerMap.get(Number(l.libero2_player_id)) ?? null) : null,
+        ...(l.planned_subs && { planned_subs: remapPlannedSubs(l.planned_subs, playerMap) }),
       });
       for (const l of data.saved_lineups) {
         const exTeamId = teamMap.get(l.team_id);
