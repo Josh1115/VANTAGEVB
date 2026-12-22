@@ -96,7 +96,7 @@ const ICONS = {
 export function MenuDrawer({
   onClose, flipLayout = false, onFlipLayout,
   courtViewMode = 'smart', onCourtViewMode,
-  teamName, opponentName, teamFullName, opponentFullName, onEndMatch, teamLogo = null, opponentLogo = null,
+  teamName, opponentName, teamFullName, opponentFullName, onEndMatch, onFinishRedo, teamLogo = null, opponentLogo = null,
 }) {
   // Same setting as Settings → Live Match → Attack Shot Chart; the store reads
   // it at each attack, so turning it off here takes effect on the next attack.
@@ -147,6 +147,8 @@ export function MenuDrawer({
   };
 
   const handleEndSetConfirmed = async () => {
+    // Redoing a finished set: save it, don't start a new one after it.
+    if (onFinishRedo) { onClose(); await onFinishRedo(computeWinner()); return; }
     await endSet(computeWinner());
     navigate(`/matches/${matchId}/set-lineup`);
   };

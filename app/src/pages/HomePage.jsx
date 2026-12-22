@@ -6,6 +6,7 @@ import { supabase } from '../utils/supabase';
 import { STORAGE_KEYS, getStorageItem, setStorageItem, getIntStorage, getPlayoffLabel, getBoolStorage, setBoolStorage } from '../utils/storage';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { liveMatchLine } from '../utils/liveMatchLine';
 import { db } from '../db/schema';
 import { MATCH_STATUS, PASSES_ENABLED } from '../constants';
 import { fmtDate, fmtHitting, fmtPct } from '../stats/formatters';
@@ -664,11 +665,10 @@ export function HomePage() {
 
     const active = enriched.find((m) => m.status === MATCH_STATUS.IN_PROGRESS);
     if (active) {
-      const currentSet = await db.sets
-        .where('match_id').equals(active.id)
-        .filter((s) => s.status === 'in_progress')
-        .first();
-      active.currentSet = currentSet ?? null;
+      const sets = await db.sets.where('match_id').equals(active.id).sortBy('set_number');
+      const cur  = sets.find((s) => s.status === 'in_progress') ?? null;
+      const rallies = cur ? await db.rallies.where('set_id').equals(cur.id).toArray() : [];
+      active.live = liveMatchLine(sets, cur, rallies);
     }
 
     const completeIds = enriched.filter((m) => m.status === MATCH_STATUS.COMPLETE).map((m) => m.id);
@@ -1081,12 +1081,9 @@ export function HomePage() {
               <p className="text-xs text-primary font-semibold uppercase tracking-wide">Match In Progress</p>
               <p className="font-bold flex items-center gap-1.5"><TeamLogo src={inProgress.opp_logo} className="h-5 w-auto max-w-[1.75rem]" />{inProgress.opponent_name ?? 'Active Match'}</p>
               <div className="flex gap-3 mt-1 text-sm font-mono">
-                <span>Sets&nbsp;{inProgress.our_sets_won ?? 0}–{inProgress.opp_sets_won ?? 0}</span>
+                <span>Sets&nbsp;{inProgress.live?.sets ?? '0–0'}</span>
                 <span className="text-slate-400">·</span>
-                <span>
-                  Set&nbsp;{(inProgress.our_sets_won ?? 0) + (inProgress.opp_sets_won ?? 0) + 1}&nbsp;
-                  {inProgress.currentSet?.our_score ?? 0}–{inProgress.currentSet?.opp_score ?? 0}
-                </span>
+                <span>{inProgress.live?.current ?? 'Set 1 0–0'}</span>
               </div>
             </div>
             <button

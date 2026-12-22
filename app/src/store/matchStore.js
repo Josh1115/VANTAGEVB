@@ -1958,6 +1958,7 @@ export const useMatchStore = create((set, get) => ({
       opp_fudge:        0,
       libero_pending:   null,
       manual_rotation:  null,
+      revising:         true, // cleared by finishRevisedSet; lets Resume land back in the redo
     });
     if (setRow?.match_id) {
       await db.matches.update(setRow.match_id, { status: MATCH_STATUS.IN_PROGRESS });
@@ -2018,6 +2019,7 @@ export const useMatchStore = create((set, get) => ({
     const s = get();
     await db.sets.update(s.currentSetId, {
       status:    SET_STATUS.COMPLETE,
+      revising:  false,
       our_score: s.ourScore,
       opp_score: s.oppScore,
       winner,

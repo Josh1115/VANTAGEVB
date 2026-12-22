@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { findMatchOpponent } from '../utils/shrinkLogo';
 import { findLineupProblem } from '../utils/lineupCheck';
+import { isRedoingSet } from '../utils/liveMatchLine';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { db } from '../db/schema';
@@ -295,6 +296,16 @@ export function LiveMatchPage() {
         return;
       }
 
+      // Resumed in the middle of redoing a finished set (it's marked, or a later set
+      // is already done): go back into the redo, or finishing it would start a
+      // duplicate of the next set.
+      if (isRedoingSet(currentSet, await db.sets.where('match_id').equals(matchId).toArray())) {
+        const hasLineup = await db.lineups.where('set_id').equals(currentSet.id).count();
+        const query = `?revise=1&setId=${currentSet.id}`;
+        if (!hasLineup)   { navigate(`/matches/${matchId}/set-lineup${query}`, { replace: true }); return; }
+        if (!isRevising)  { navigate(`/matches/${matchId}/live${query}`, { replace: true }); return; }
+      }
+
       // Level 2: season + lineup rows in parallel
       const [season, lineupRows] = await Promise.all([
         match.season_id ? db.seasons.get(match.season_id) : null,
@@ -507,6 +518,13 @@ export function LiveMatchPage() {
     );
   }
 
+  const finishRedo = async (winner) => {
+    await finishRevisedSet(winner);
+    autoSaveBackup('match_end', { session, teamsAllowed, matchLimit, isMaster }).catch(() => {});
+    clearPendingSetWin();
+    navigate(`/matches/${matchIdParam}/summary`);
+  };
+
   const scanlineAlpha = currentRun.count >= 7 ? 0.06
     : currentRun.count >= 5 ? 0.045
     : currentRun.count >= 3 ? 0.03
@@ -688,6 +706,7 @@ export function LiveMatchPage() {
           opponentName={opponentName}
           teamFullName={fullNames.team}
           opponentFullName={fullNames.opp}
+          onFinishRedo={isRevising ? finishRedo : undefined}
           onEndMatch={async (winner) => {
             await endMatch(winner);
             autoSaveBackup('match_end', { session, teamsAllowed, matchLimit, isMaster }).catch(() => {});
@@ -832,10 +851,7 @@ export function LiveMatchPage() {
               pendingSetConfirmRef.current = true;
               try {
               if (isRevising) {
-                await finishRevisedSet(pendingSetWin);
-                autoSaveBackup('match_end', { session, teamsAllowed, matchLimit, isMaster }).catch(() => {});
-                clearPendingSetWin();
-                navigate(`/matches/${matchIdParam}/summary`);
+                await finishRedo(pendingSetWin);
               } else if (isMatchOver) {
                 await endMatch(pendingSetWin);
                 autoSaveBackup('match_end', { session, teamsAllowed, matchLimit, isMaster }).catch(() => {});

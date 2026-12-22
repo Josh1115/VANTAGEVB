@@ -5,7 +5,7 @@ import { useUiStore, selectShowToast } from '../../store/uiStore';
 import { SIDE, SET_STATUS, MATCH_STATUS, FORMAT } from '../../constants';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePlan } from '../../hooks/usePlan';
-import { autoSaveBackup } from '../../stats/backup';
+import { autoSaveBackup, saveLocalSnapshot, REDO_LABEL } from '../../stats/backup';
 
 const STAT_FIELDS = [
   { key: 'sa',  label: 'SA'  },
@@ -127,6 +127,7 @@ export function BoxScoreEntryModal({ set, matchId, players, onClose, onSaved }) 
     setError('');
     try {
       // Clear existing data and reset set to IN_PROGRESS first
+      await saveLocalSnapshot(REDO_LABEL).catch(() => {}); // best effort: the typed-in stats are ready to save
       await reviseSet(set.id);
 
       // Write minimal lineup rows for participating players
@@ -152,6 +153,7 @@ export function BoxScoreEntryModal({ set, matchId, players, onClose, onSaved }) 
       const winner = us > opp ? SIDE.US : SIDE.THEM;
       await db.sets.update(set.id, {
         status:    SET_STATUS.COMPLETE,
+        revising:  false,
         our_score: us,
         opp_score: opp,
         winner,

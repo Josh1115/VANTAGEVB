@@ -230,6 +230,9 @@ const MAX_AUTO_BACKUPS = 5;
 // Kept separately (newest 2) so frequent syncs never push out match-end saves.
 export const SAFETY_LABELS = ['before_sync', 'before_restore'];
 const MAX_SAFETY_BACKUPS = 2;
+// Taken before a finished set is erased to be redone. Own quota, so the next couple
+// of syncs can't push out the only copy of those stats.
+export const REDO_LABEL = 'before_redo';
 
 // Local snapshot of the whole database into auto_backups, then prune.
 export async function saveLocalSnapshot(label, data) {
@@ -237,9 +240,11 @@ export async function saveLocalSnapshot(label, data) {
   await db.auto_backups.add({ created_at: new Date().toISOString(), label, data });
   const all = await db.auto_backups.orderBy('created_at').toArray();
   const safety = all.filter((b) => SAFETY_LABELS.includes(b.label));
-  const regular = all.filter((b) => !SAFETY_LABELS.includes(b.label));
+  const redo    = all.filter((b) => b.label === REDO_LABEL);
+  const regular = all.filter((b) => !SAFETY_LABELS.includes(b.label) && b.label !== REDO_LABEL);
   const toDelete = [
     ...safety.slice(0, Math.max(0, safety.length - MAX_SAFETY_BACKUPS)),
+    ...redo.slice(0, Math.max(0, redo.length - MAX_SAFETY_BACKUPS)),
     ...regular.slice(0, Math.max(0, regular.length - MAX_AUTO_BACKUPS)),
   ].map((b) => b.id);
   if (toDelete.length) await db.auto_backups.bulkDelete(toDelete);

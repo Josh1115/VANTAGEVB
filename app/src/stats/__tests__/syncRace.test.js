@@ -4,9 +4,10 @@ const mem = {};
 globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
 
 const snaps = [];
+let nextSnapId = 1;
 const table = () => ({ toArray: async () => [], count: async () => 1, toCollection: () => ({ toArray: async () => [] }) });
 const autoBackups = {
-  add: async (r) => { snaps.push({ ...r, id: snaps.length + 1 }); },
+  add: async (r) => { snaps.push({ ...r, id: nextSnapId++ }); },
   orderBy: () => ({ toArray: async () => [...snaps] }),
   bulkDelete: async (ids) => { for (const id of ids) snaps.splice(snaps.findIndex((b) => b.id === id), 1); },
 };
@@ -121,6 +122,14 @@ describe('safety snapshot before sync', () => {
     for (let i = 0; i < 4; i++) await saveLocalSnapshot('before_sync');
     expect(snaps.filter((b) => b.label === 'match_end')).toHaveLength(5);
     expect(snaps.filter((b) => b.label === 'before_sync')).toHaveLength(2);
+  });
+  it('syncing afterwards never pushes out the copy made before redoing a set', async () => {
+    snaps.length = 0;
+    for (let i = 0; i < 3; i++) await saveLocalSnapshot('before_redo');
+    for (let i = 0; i < 4; i++) await saveLocalSnapshot('before_sync');
+    for (let i = 0; i < 7; i++) await saveLocalSnapshot('app_open');
+    expect(snaps.filter((b) => b.label === 'before_redo')).toHaveLength(2);
+    expect(snaps).toHaveLength(9);
   });
 });
 

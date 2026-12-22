@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMatchStore } from '../../store/matchStore';
 import { useShallow } from 'zustand/react/shallow';
+import { saveLocalSnapshot, REDO_LABEL } from '../../stats/backup';
 
 export function ReviseSetModal({ set, matchId, onClose, onBoxScore }) {
   const navigate   = useNavigate();
@@ -13,6 +14,8 @@ export function ReviseSetModal({ set, matchId, onClose, onBoxScore }) {
   const [clearing,  setClearing]  = useState(false);
   const [deleting,  setDeleting]  = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
+  const [confirmRedo, setConfirmRedo] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const [fixingScore, setFixingScore] = useState(false);
   const [ourScoreInput, setOurScoreInput] = useState(String(set.our_score));
   const [oppScoreInput, setOppScoreInput] = useState(String(set.opp_score));
@@ -34,6 +37,16 @@ export function ReviseSetModal({ set, matchId, onClose, onBoxScore }) {
   const handleLiveEntry = async () => {
     setClearing(true);
     try {
+      // Safety copy first. If it can't be made (storage full), say so and let the
+      // coach decide with a second tap.
+      if (!copyFailed) {
+        try {
+          await saveLocalSnapshot(REDO_LABEL);
+        } catch {
+          setCopyFailed(true);
+          return;
+        }
+      }
       await reviseSet(set.id);
       navigate(`/matches/${matchId}/set-lineup?revise=1&setId=${set.id}`);
     } finally {
@@ -105,6 +118,41 @@ export function ReviseSetModal({ set, matchId, onClose, onBoxScore }) {
               </button>
             </div>
           </>
+        ) : confirmRedo ? (
+          <>
+            <div>
+              <h2 className="text-lg font-bold text-white">Erase Set {set.set_number}'s stats?</h2>
+              <p className="text-sm text-slate-400 mt-1">
+                This clears every stat, sub, and point in Set {set.set_number} ({set.our_score}–{set.opp_score}) so you can enter it again.
+              </p>
+              {copyFailed ? (
+                <p role="alert" className="text-sm text-red-300 mt-2">
+                  A safety copy couldn't be saved. This device may be out of storage. If you continue, these stats can't be brought back.
+                </p>
+              ) : (
+                <p className="text-sm text-slate-400 mt-2">
+                  A safety copy is saved first. It's in Settings → Data → Auto-Saves, marked BEFORE REDO.
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-3">
+              <button
+                disabled={clearing}
+                onClick={handleLiveEntry}
+                className="w-full py-3 px-4 bg-red-700 hover:bg-red-600 text-white font-bold rounded-xl text-sm disabled:opacity-50"
+              >
+                {clearing ? 'Clearing…' : copyFailed ? 'Erase Without a Copy' : `Yes, Erase and Redo Set ${set.set_number}`}
+              </button>
+              <button
+                disabled={clearing}
+                onClick={() => { setConfirmRedo(false); setCopyFailed(false); }}
+                className="w-full py-2 text-sm text-slate-500 hover:text-slate-300 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+            </div>
+          </>
         ) : !confirmDel ? (
           <>
             <div>
@@ -129,10 +177,10 @@ export function ReviseSetModal({ set, matchId, onClose, onBoxScore }) {
 
               <button
                 disabled={busy}
-                onClick={handleLiveEntry}
+                onClick={() => setConfirmRedo(true)}
                 className="w-full py-3 px-4 bg-primary hover:brightness-110 text-white font-bold rounded-xl text-sm tracking-wide disabled:opacity-50"
               >
-                {clearing ? 'Clearing…' : 'Live Entry'}
+                Live Entry
                 <span className="block text-xs font-normal text-orange-200/70 mt-0.5">
                   Use the full court interface to re-enter stats
                 </span>

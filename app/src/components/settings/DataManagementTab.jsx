@@ -94,7 +94,7 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
   }, [defaultTeamId]);
 
   const autoBackups = useLiveQuery(
-    () => db.auto_backups.orderBy('created_at').reverse().limit(5).toArray(),
+    () => db.auto_backups.orderBy('created_at').reverse().limit(9).toArray(),
     []
   );
 
@@ -340,7 +340,7 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
           <div className="flex flex-col gap-1.5">
             {autoBackups.map((b) => {
               const isMatchEnd = b.label === 'match_end';
-              const safety = { before_sync: 'BEFORE SYNC', before_restore: 'BEFORE RESTORE' }[b.label];
+              const safety = { before_sync: 'BEFORE SYNC', before_restore: 'BEFORE RESTORE', before_redo: 'BEFORE REDO' }[b.label];
               let dateStr = '';
               try { dateStr = new Date(b.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch { dateStr = '—'; }
               return (
