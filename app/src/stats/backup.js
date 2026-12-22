@@ -472,7 +472,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export const SYNC_RACE_MESSAGE = 'Another device was syncing at the same time. Nothing was lost — tap Sync again.';
 const SYNC_ATTEMPTS = 3;
 
-export async function restoreFromCloud(supabase, { session, onProgress } = {}) {
+// Downloads this account's cloud copy and checks it's readable. Changes nothing here.
+export async function downloadCloudBackup(supabase, { session, onProgress } = {}) {
   await assertLatestApp();
   const user = session?.user;
   if (!user) throw new Error('Not signed in');
@@ -483,11 +484,17 @@ export async function restoreFromCloud(supabase, { session, onProgress } = {}) {
     .eq('user_id', user.id)
     .single();
   if (error) throw error;
-  let payload = migrateBackup(await resolveCloudPayload(supabase, data.payload));
+  const payload = migrateBackup(await resolveCloudPayload(supabase, data.payload));
   const missingTables = REQUIRED_TABLES.filter((t) => !Array.isArray(payload[t]));
   if (missingTables.length > 0) {
     throw new Error(`Cloud backup is missing required tables: ${missingTables.join(', ')}`);
   }
+  return payload;
+}
+
+export async function restoreFromCloud(supabase, { session, onProgress } = {}) {
+  const payload = await downloadCloudBackup(supabase, { session, onProgress });
+  const user = session.user;
 
   // No plan limits here: a coach can always load their own saved data, even on
   // an expired plan. Adding and starting matches is limited separately.

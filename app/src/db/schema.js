@@ -2,6 +2,7 @@ import Dexie from 'dexie';
 import { normalizeMatchDate } from '../utils/matchDate';
 import { repairServerPlayerIds } from '../stats/serverRepair';
 import { markContactsChanged } from './contactCacheMarks';
+import { dbOpened, dbOpenFailed } from './openState';
 
 function getDbName() {
   try {
@@ -603,20 +604,14 @@ db.on('blocked', () => {
   window.location.reload();
 });
 
-// If the DB fails to open for ANY reason (corrupt state, version mismatch,
-// failed prior migration, etc.), delete the DB and reload so the app stays
-// functional. A sessionStorage flag prevents an infinite reload loop in
-// environments where IndexedDB itself is unavailable (e.g. iOS Private Mode).
-db.open().catch(async (err) => {
-  console.error('[VBStat] DB open failed, resetting database:', err);
-  const alreadyReset = sessionStorage.getItem('vbstat_db_reset');
-  if (alreadyReset) {
-    console.error('[VBStat] DB reset already attempted — IndexedDB may be unavailable in this context.');
-    return;
-  }
-  sessionStorage.setItem('vbstat_db_reset', '1');
-  try { await Dexie.delete('VBAPPv2'); } catch (deleteErr) { console.error('[VBStat] DB delete failed:', deleteErr); }
-  window.location.reload();
+// If the DB won't open, never delete anything on our own: a season of unsynced
+// matches could be in there. openState.js retries once, then the app shows
+// DataRepairScreen and the coach chooses.
+db.open().then(async () => {
+  dbOpened(db.name, await db.teams.count());
+}).catch((err) => {
+  console.error('[VANTAGE] Saved data could not be opened:', err);
+  dbOpenFailed(err);
 });
 
 export default db;

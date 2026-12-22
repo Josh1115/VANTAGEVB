@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, lazy, Suspense } from 'react';
+import { useState, useRef, useEffect, useSyncExternalStore, lazy, Suspense } from 'react';
 import { RouterProvider } from 'react-router-dom';
 import { router } from './router';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -7,7 +7,9 @@ import { TermsGate } from './components/auth/TermsGate';
 const LoginPage         = lazy(() => import('./components/auth/LoginPage').then(m => ({ default: m.LoginPage })));
 const SignupWizard      = lazy(() => import('./components/auth/SignupWizard').then(m => ({ default: m.SignupWizard })));
 const ResetPasswordPage = lazy(() => import('./components/auth/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));
+const DataRepairScreen  = lazy(() => import('./components/shared/DataRepairScreen').then(m => ({ default: m.DataRepairScreen })));
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
+import { getRepairState, subscribeRepairState } from './db/openState';
 
 // sessionStorage key marking "already redirected home this tab" — see the
 // redirect logic below. Also referenced (as the same literal, to avoid a
@@ -19,14 +21,15 @@ function AppShell() {
   const { session, loading, recoveryMode, clearRecoveryMode } = useAuth();
   const [view, setView] = useState('login'); // 'login' | 'signup'
   const hasRedirectedHome = useRef(false);
+  const repair = useSyncExternalStore(subscribeRepairState, getRepairState);
 
   // Catch-up auto-scouting a few seconds after sign-in: any finished match that
   // still has no scouting notes (older games, box scores, games from another device).
   useEffect(() => {
-    if (loading || !session) return undefined;
+    if (loading || !session || repair) return undefined;
     const t = setTimeout(() => { import('./stats/autoScout').then((m) => m.autoScoutAll()).catch(() => {}); }, 5000);
     return () => clearTimeout(t);
-  }, [loading, session]);
+  }, [loading, session, repair]);
 
   useEffect(() => {
     if (!loading) {
@@ -77,6 +80,9 @@ function AppShell() {
     }
     return <Suspense fallback={spinner}><LoginPage onSignup={() => setView('signup')} /></Suspense>;
   }
+
+  // This device's saved data won't open: offer a repair instead of a broken app.
+  if (repair) return <Suspense fallback={spinner}><DataRepairScreen repair={repair} /></Suspense>;
 
   return (
     <TermsGate>
