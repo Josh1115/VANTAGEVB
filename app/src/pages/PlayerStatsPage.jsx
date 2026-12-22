@@ -23,7 +23,7 @@ import {
   getRalliesForMatchesWithMatchId,
 } from '../stats/queries';
 import { TAB_COLUMNS, SERVING_COLS } from '../stats/columns';
-import { fmtCount, fmtHitting, fmtPassRating, fmtPct, fmtVER } from '../stats/formatters';
+import { fmt, fmtCount, fmtHitting, fmtPassRating, fmtPct, fmtVER } from '../stats/formatters';
 import { PROJECTION_MIN_MATCHES, buildProjectedRow, buildCareerProjectedRow, SEASONS_LEFT_BY_GRADE } from '../stats/projection';
 import { useProjectedSeasonMatches } from '../hooks/useSettingsStorage';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -50,7 +50,8 @@ import { PlayerShareButton } from '../components/player/PlayerShareCard';
 import { useAuth } from '../contexts/AuthContext';
 import { compareAwardPrestige, winnerAwardName } from '../utils/awardPresets';
 import { winnerIsPlayer } from '../utils/awardWinners';
-import { lastGames, seasonSnapshot, buildCareerTable, seasonHighs, computeSplits, achievementsFeed, gameHighTags } from '../utils/playerProfile';
+import { matchResult, lastGames, seasonSnapshot, buildCareerTable, seasonHighs, computeSplits, achievementsFeed, gameHighTags } from '../utils/playerProfile';
+import { notEnoughToGrade, gradeDetails } from '../utils/reportCardGrades';
 import { VER_TIERS } from '../components/stats/verTiers';
 
 
@@ -283,26 +284,26 @@ function PlayerReportCard({ row, allRows = [], teamPoints = 0, oppPoints = 0 }) 
     },
     row.dig > 0 && {
       label: 'Defense',
-      display: fmtCount(row.dips != null ? +row.dips.toFixed(1) : null),
+      display: fmt(row.dips, (v) => v.toFixed(1)),
       sub: 'DIG/Set',
       score: clamp(((row.dips ?? 0) / 4) * 100, 0, 100),
       radar: clamp(((row.dips ?? 0) / 4) * 100, 0, 100),
     },
     (row.bs > 0 || row.ba > 0) && {
       label: 'Blocking',
-      display: fmtCount(row.bps != null ? +row.bps.toFixed(2) : null),
+      display: fmt(row.bps, (v) => v.toFixed(2)),
       sub: 'BLK/Set',
       score: clamp(((row.bps ?? 0) / 1.5) * 100, 0, 100),
       radar: clamp(((row.bps ?? 0) / 1.5) * 100, 0, 100),
     },
     row.ast > 0 && {
       label: 'Setting',
-      display: fmtCount(row.aps != null ? +row.aps.toFixed(1) : null),
+      display: fmt(row.aps, (v) => v.toFixed(1)),
       sub: 'AST/Set',
       score: clamp(((row.aps ?? 0) / 10) * 100, 0, 100),
       radar: clamp(((row.aps ?? 0) / 10) * 100, 0, 100),
     },
-  ].filter(Boolean);
+  ].filter(Boolean).map((t) => ({ ...t, needs: notEnoughToGrade(t.label, row) }));
 
   // Reuses VER_TIERS' own thresholds (rather than separate hardcoded numbers) so this
   // color scale can never drift out of sync with the tier badge shown right below it.
@@ -316,7 +317,8 @@ function PlayerReportCard({ row, allRows = [], teamPoints = 0, oppPoints = 0 }) 
 
   const verTier = row.ver != null ? VER_TIERS.find(t => row.ver >= t.min) : null;
 
-  const radarData = tiles.map(t => ({ dim: t.label, score: Math.round(t.radar) }));
+  // Skills without a grade yet stay off the chart too: same small-sample problem.
+  const radarData = tiles.filter((t) => !t.needs).map(t => ({ dim: t.label, score: Math.round(t.radar) }));
 
   return (
     <div className="p-4 space-y-4">
@@ -341,15 +343,27 @@ function PlayerReportCard({ row, allRows = [], teamPoints = 0, oppPoints = 0 }) 
 
       {/* Stat tiles */}
       {tiles.length > 0 && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2">
           {tiles.map((t) => {
-            const { letter, color } = gradeScore(t.score);
+            const { letter, color } = t.needs ? { letter: '—', color: 'text-slate-600' } : gradeScore(t.score);
             return (
               <div key={t.label} className="bg-surface rounded-xl p-3 flex items-center gap-3">
                 <div className={`text-3xl font-black w-10 text-center shrink-0 ${color}`}>{letter}</div>
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-white truncate">{t.label}</div>
-                  <div className="text-xs text-slate-400">{t.display} <span className="text-slate-500">{t.sub}</span></div>
+                  <div className="text-xs text-slate-400 truncate">
+                    {t.display} <span className="text-slate-500">{t.sub}</span>
+                    {t.needs && <span className="text-slate-500"> · {t.needs}</span>}
+                  </div>
+                </div>
+                {/* Fixed-width columns so the numbers line up from box to box */}
+                <div className="ml-auto shrink-0 flex">
+                  {gradeDetails(t.label, row).map((d) => (
+                    <div key={d.label} className="w-12 sm:w-20 text-center">
+                      <div className="text-sm font-semibold text-white tabular-nums">{fmtCount(d.value)}</div>
+                      <div className="text-[10px] leading-4 text-slate-400">{d.label}</div>
+                    </div>
+                  ))}
                 </div>
               </div>
             );
@@ -452,7 +466,8 @@ function buildByGameRows(trends, wpaByMatch = {}, pid) {
     const day      = d ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] : null; // shown before the date in Game Log / Recent Matches
     const opp      = m.opponentName || '—';
     const oppAbbr  = m.opponentAbbr || m.opponentName?.slice(0, 4).toUpperCase() || dateStr;
-    const wpaFields = { wpa: wpa?.wpa ?? null, wpa_pos: wpa?.wpa_pos ?? null, wpa_neg: wpa?.wpa_neg ?? null, playoff: m.matchType === 'ihsa-playoffs', away: m.location === 'away' };
+    // A match still being played has no result yet (sets can be 1-0 mid-match).
+    const wpaFields = { wpa: wpa?.wpa ?? null, wpa_pos: wpa?.wpa_pos ?? null, wpa_neg: wpa?.wpa_neg ?? null, playoff: m.matchType === 'ihsa-playoffs', away: m.location === 'away', ...(m.status === 'in_progress' ? null : matchResult(m.ourSets, m.oppSets)) };
     if (!row) return { _key: m.id, date: dateStr, day, opp, oppAbbr, si_pct: null, ace: null, se: null, k: null, ae: null, hit_pct: null, blks: null, dig: null, ast: null, ver: null, ...wpaFields };
     return { _key: m.id, date: dateStr, day, opp, oppAbbr, ...row, blks: (row.bs ?? 0) + (row.ba ?? 0), ...wpaFields };
   });
@@ -487,6 +502,7 @@ async function loadSeasonGameRows(seasonId, pid) {
 
 const BY_GAME_COLS = [
   { key: 'date',    label: 'Date'  },
+  { key: 'result',  label: 'Result' },
   { key: 'opp',    label: 'Opp'   },
   { key: 'si_pct', label: 'S%',   fmt: fmtPct      },
   { key: 'ace',    label: 'ACE',  fmt: fmtCount     },
@@ -500,6 +516,9 @@ const BY_GAME_COLS = [
   { key: 'ver',    label: 'VER',  fmt: fmtVER       },
   { key: 'wpa',    label: 'WPA',  fmt: fmtVER       },
 ];
+
+// Left-aligned words, not numbers: tapping these goes back to date order.
+const BY_GAME_TEXT_COLS = new Set(['date', 'result', 'opp']);
 
 // Sort By Game rows by one stat column; blanks ("—") always last. sort=null keeps date order.
 function sortStatRows(rows, sort) {
@@ -718,7 +737,7 @@ function PlayerStatsPageInner() {
   // By Game column sort: null = date order. Tap stat: high→low, again: low→high, again: off.
   const [byGameSort, setByGameSort] = useState(null); // { key, dir: 'desc' | 'asc' }
   const tapByGameCol = (key) => {
-    if (key === 'date' || key === 'opp') return setByGameSort(null);
+    if (BY_GAME_TEXT_COLS.has(key)) return setByGameSort(null);
     setByGameSort(prev => prev?.key !== key ? { key, dir: 'desc' } : prev.dir === 'desc' ? { key, dir: 'asc' } : null);
   };
   const sortByGameRows = (rows) => sortStatRows(rows, byGameSort);
@@ -987,7 +1006,7 @@ function PlayerStatsPageInner() {
         !stats?.playerRow ? (
           <EmptyState title="No stats yet" description="Record a match to see stats here." />
         ) : (
-          <PlayerSplits splits={splits} />
+          <PlayerSplits splits={splits} career={careerTable} />
         )
       ) : mainTab === 'season' ? (
         !stats?.playerRow ? (
@@ -1068,10 +1087,10 @@ function PlayerStatsPageInner() {
                       onClick={() => tapByGameCol(c.key)}
                       className={`px-2 py-2 font-semibold whitespace-nowrap cursor-pointer select-none ${
                         byGameSort?.key === c.key ? 'text-primary' : 'text-slate-400'
-                      } ${c.key === 'date' || c.key === 'opp' ? 'text-left' : 'text-right'}`}
+                      } ${BY_GAME_TEXT_COLS.has(c.key) ? 'text-left' : 'text-right'}`}
                     >
                       {c.label}
-                      {c.key !== 'date' && c.key !== 'opp' && (
+                      {!BY_GAME_TEXT_COLS.has(c.key) && (
                         byGameSort?.key === c.key
                           ? <span className="ml-1 text-xs">{byGameSort.dir === 'desc' ? '↓' : '↑'}</span>
                           : <span className="ml-1 text-xs text-slate-600">↕</span>
@@ -1106,7 +1125,7 @@ function PlayerStatsPageInner() {
                   >
                     {BY_GAME_COLS.map((c) => {
                       const v     = row[c.key];
-                      const isLeft = c.key === 'date' || c.key === 'opp';
+                      const isLeft = BY_GAME_TEXT_COLS.has(c.key);
                       const tag = highTags[`${row._key}|${c.key}`];
                       return (
                         <td
@@ -1116,7 +1135,9 @@ function PlayerStatsPageInner() {
                           {c.key === 'date' && row.day && <span className="text-slate-500 mr-1">{row.day}</span>}
                           {c.key === 'opp' && v && v !== '—' && <span className="text-slate-500 font-semibold mr-1">{row.away ? '@' : 'vs'}</span>}
                           {c.key === 'opp' && <TeamLogo src={oppLogos?.get(normOppName(v))} className="h-4 w-auto max-w-[1.5rem] align-[-3px] mr-1.5" />}
-                          {v == null ? '—' : c.fmt ? c.fmt(v) : v}
+                          {c.key === 'result' && v ? (
+                            <span className="whitespace-nowrap"><span className={`font-bold ${v === 'W' ? 'text-emerald-400' : 'text-red-400'}`}>{v}</span> ({row.score})</span>
+                          ) : v == null ? '—' : c.fmt ? c.fmt(v) : v}
                           {tag && (tag === 'CH' ? '†' : '*')}
                         </td>
                       );

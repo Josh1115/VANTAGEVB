@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { teamRank, ordinal, formatStat, lastGames, statValue } from '../playerProfile';
+import { matchResult, teamRank, ordinal, formatStat, lastGames, statValue } from '../playerProfile';
 
 const byId = {
   10: { sp: 10, kps: 3.4, hit_pct: 0.285, ta: 80, ace: 6, dips: 2.9 },
@@ -289,5 +289,14 @@ describe('splitGroups by month', () => {
   it('skips By Month when all games are in one month', () => {
     const ms = [{ id: 1, date: '2026-09-01' }, { id: 2, date: '2026-09-20' }];
     expect(splitGroups(ms).some((g) => g.group === 'Month')).toBe(false);
+  });
+});
+
+describe('matchResult', () => {
+  it('gives W/L with our sets first, blank when unknown or tied', () => {
+    expect(matchResult(2, 1)).toEqual({ result: 'W', score: '2-1' });
+    expect(matchResult(0, 2)).toEqual({ result: 'L', score: '0-2' });
+    expect(matchResult(1, 1)).toEqual({ result: null, score: '' });
+    expect(matchResult(null, null)).toEqual({ result: null, score: '' });
   });
 });

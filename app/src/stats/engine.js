@@ -1192,7 +1192,7 @@ export function computePlayerTrends(matches, contacts, setsPerMatch, playerPosit
   }
 
   return {
-    matches:  sorted.map(m => ({ id: m.id, date: m.date, opponentName: m.opponent_name ?? '', opponentAbbr: m.opponent_abbr ?? '', location: m.location ?? null, matchType: m.match_type ?? null })),
+    matches:  sorted.map(m => ({ id: m.id, date: m.date, opponentName: m.opponent_name ?? '', opponentAbbr: m.opponent_abbr ?? '', location: m.location ?? null, matchType: m.match_type ?? null, status: m.status ?? null, ourSets: m.our_sets_won ?? null, oppSets: m.opp_sets_won ?? null })),
     byPlayer,
   };
 }

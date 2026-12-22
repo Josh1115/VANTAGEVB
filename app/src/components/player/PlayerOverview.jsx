@@ -1,6 +1,7 @@
 import { fmtHitting } from '../../stats/formatters';
 import { useState } from 'react';
 import { fmtDate } from '../../utils/playerProfile';
+import { CareerTable } from './CareerTable';
 import { TeamLogo } from '../shared/TeamLogo';
 import { normOppName } from '../../stats/queries';
 
@@ -9,8 +10,6 @@ const head = 'text-xs font-black uppercase tracking-wider text-white';
 const headLg = head.replace('text-xs', 'text-sm');
 const link = 'text-xs font-bold text-primary';
 const n = (v) => (v == null ? '—' : Number.isInteger(v) ? v : Math.round(v * 10) / 10);
-const CAREER_COLS = [['sp', 'SP'], ['k', 'K'], ['kps', 'K/S'], ['hit_pct', 'HIT%'], ['ace', 'ACE'], ['dig', 'DIG'], ['ast', 'AST'], ['blk', 'BLK']];
-const cell = (r, k) => (r.pending ? '-' : k === 'hit_pct' ? (r[k] == null ? '—' : fmtHitting(r[k])) : k === 'kps' ? (r[k] == null ? '—' : r[k].toFixed(1)) : n(r[k]));
 
 // Overview tab: recent matches, career by season, season highs, achievements.
 export function PlayerOverview({ games = [], career = null, highs = [], careerHighs = [], feed = [], onOpenTab, onOpenMatch, oppLogos = null }) {
@@ -61,32 +60,7 @@ export function PlayerOverview({ games = [], career = null, highs = [], careerHi
         )}
       </div>
 
-      {career?.rows?.length > 0 && (
-        <div className={box}>
-          <div className="flex items-center justify-between mb-2">
-            <p className={headLg}>Career Stats</p>
-            <button className={link} onClick={() => onOpenTab?.('season')}>All stats →</button>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm tabular-nums">
-              <thead>
-                <tr className="text-slate-400 text-xs uppercase">
-                  <th className="text-left font-bold py-1 pr-2">Season</th>
-                  {CAREER_COLS.map(([, l]) => <th key={l} className="text-right font-bold py-1 pl-2">{l}</th>)}
-                </tr>
-              </thead>
-              <tbody>
-                {[...career.rows, ...((career.counted ?? career.rows.length) > 1 && career.career ? [{ ...career.career, isTotal: true }] : [])].map((r) => (
-                  <tr key={r.label} className={`border-t ${r.isTotal ? 'border-slate-600 font-black' : 'border-slate-800'}`}>
-                    <td className={`py-1.5 pr-2 whitespace-nowrap ${r.isTotal ? 'text-white uppercase' : 'text-slate-300 font-semibold'}`}>{r.label}</td>
-                    {CAREER_COLS.map(([k]) => <td key={k} className="py-1.5 pl-2 text-right text-white">{cell(r, k)}</td>)}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      <CareerTable career={career} action={<button className={link} onClick={() => onOpenTab?.('season')}>All stats →</button>} />
 
       {/* Wide screens: highs on the left, achievements on the right (stacked on phones,
           full width when one side is empty). */}

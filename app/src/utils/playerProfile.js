@@ -42,6 +42,12 @@ export function formatStat(v, fmt) {
   return v.toFixed(1);
 }
 
+// W/L and set score ("2-1", our sets first). Blank when unknown or tied.
+export function matchResult(us, them) {
+  const result = us == null || them == null || us === them ? null : us > them ? 'W' : 'L';
+  return { result, score: result ? `${us}-${them}` : '' };
+}
+
 // Last `n` games the player has a line in, newest first, with W/L from the
 // match row (sets won vs lost). `matches` = the page's match rows.
 export function lastGames(byGameRows, matches, n = 5) {
@@ -52,9 +58,7 @@ export function lastGames(byGameRows, matches, n = 5) {
     .reverse()
     .map((r) => {
       const m = byId[r._key];
-      const us = m?.our_sets_won, them = m?.opp_sets_won;
-      const result = us == null || them == null || us === them ? null : us > them ? 'W' : 'L';
-      return { ...r, result, score: result ? `${us}-${them}` : '' };
+      return { ...r, ...matchResult(m?.our_sets_won, m?.opp_sets_won) };
     });
 }
 

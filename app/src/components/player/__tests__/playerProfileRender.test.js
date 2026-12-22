@@ -86,4 +86,15 @@ describe('PlayerSplits renders', () => {
     for (const s of ['Overall', 'Home / Away', 'By Rotation', 'Rotation 1', '+0.250', 'per-set numbers']) expect(html).toContain(s);
     expect(clean(renderToString(h(PlayerSplits, { splits: [] })))).toContain('No stats to split yet');
   });
+  it('shows every season side by side, right after Overall', async () => {
+    const { PlayerSplits } = await import('../PlayerSplits');
+    const row = { sp: 30, k: 90, kps: 3, hit_pct: 0.25, ace: 5, dig: 40, ast: 2, blk: 3 };
+    const html = clean(renderToString(h(PlayerSplits, {
+      splits: [{ group: 'Season', label: 'Season', mp: 10, perSet: true, row }, { group: 'Location', label: 'Home', mp: 5, perSet: true, row }],
+      career: { rows: [{ label: '2025', ...row }, { label: '2026', ...row }], career: { label: 'Career', ...row, k: 180 } },
+    })));
+    for (const s of ['By Season', '2025', '2026', 'Career', '180']) expect(html).toContain(s);
+    expect(html.indexOf('Overall')).toBeLessThan(html.indexOf('By Season'));
+    expect(html.indexOf('By Season')).toBeLessThan(html.indexOf('Home / Away'));
+  });
 });

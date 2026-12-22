@@ -88,31 +88,32 @@ function DiagVERTiers() {
 
 // Step 4 — Stat tiles (category cards)
 function DiagStatTiles() {
-  const cats = [
-    { label: 'Attacking', grade: 'A', gradeColor: GREEN,   stats: 'K 14  ATT 28  HIT% .321' },
-    { label: 'Serving',   grade: 'B', gradeColor: BLUE,    stats: 'ACE 3  SE 1  ACE% 12%' },
-    { label: 'Passing',   grade: 'C', gradeColor: PRIMARY, stats: 'APR 2.31  P3 42%' },
-    { label: 'Blocking',  grade: 'D', gradeColor: RED,     stats: 'BS 0  BA 2  BHE 0' },
+  // Same layout as the Report Card tab. Keep sample grades true to its scale.
+  const rows = [
+    { label: 'Serving',   grade: 'B', color: '#60a5fa', avg: '9.0% ACE%',    nums: [[18, 'Aces'], [14, 'Errors'], [200, 'Serves']] },
+    { label: 'Passing',   grade: '—', color: '#475569', avg: '1.92 APR · 12 of 20 passes', nums: [[5, 'Perfect'], [1, 'Zeros'], [12, 'Passes']] },
+    { label: 'Attacking', grade: 'A', color: '#34d399', avg: '+0.320 HIT%',    nums: [[78, 'Kills'], [14, 'Errors'], [200, 'Swings']] },
+    { label: 'Defense',   grade: 'B', color: '#60a5fa', avg: '3.0 DIG/Set',  nums: [[75, 'Digs'], [9, 'Errors'], [25, 'Sets']] },
+    { label: 'Blocking',  grade: 'D', color: '#fb923c', avg: '0.60 BLK/Set', nums: [[5, 'Solo'], [20, 'Assists'], [25, 'Sets']] },
+    { label: 'Setting',   grade: 'C', color: '#facc15', avg: '6.0 AST/Set',  nums: [[150, 'Assists'], [4, 'Errors'], [25, 'Sets']] },
   ];
+  const H = 34, GAP = 5;
   return (
-    <svg viewBox="0 0 320 200" className="w-full rounded-xl" style={{ background: BG }}>
-      {cats.map(({ label, grade, gradeColor, stats }, i) => {
-        const col = i % 2, row = Math.floor(i / 2);
-        const W = 148, H = 76;
-        const x = 12 + col * (W + 8);
-        const y = 10 + row * (H + 8);
+    <svg viewBox="0 0 320 249" className="w-full rounded-xl" style={{ background: BG }}>
+      {rows.map(({ label, grade, color, avg, nums }, i) => {
+        const y = 10 + i * (H + GAP);
         return (
           <g key={label}>
-            <rect x={x} y={y} width={W} height={H} rx="8" fill={SURFACE} stroke={BORDER} strokeWidth="1" />
-            <text x={x + 12} y={y + 20} fill={TXT3} fontSize="10" fontWeight="700">{label}</text>
-            {/* Grade badge */}
-            <rect x={x + W - 38} y={y + 8} width="28" height="28" rx="5"
-              fill={`${gradeColor}25`} stroke={gradeColor} strokeWidth="1.2" />
-            <text x={x + W - 24} y={y + 27} fill={gradeColor} fontSize="15"
-              fontWeight="900" textAnchor="middle">{grade}</text>
-            {/* Stats */}
-            <text x={x + 12} y={y + 40} fill={TXT4} fontSize="8">{stats.split('  ')[0]}</text>
-            <text x={x + 12} y={y + 52} fill={TXT4} fontSize="8">{stats.split('  ').slice(1).join('  ')}</text>
+            <rect x="10" y={y} width="300" height={H} rx="7" fill={SURFACE} stroke={BORDER} strokeWidth="1" />
+            <text x="28" y={y + 24} fill={color} fontSize="19" fontWeight="900" textAnchor="middle">{grade}</text>
+            <text x="48" y={y + 15} fill="#ffffff" fontSize="10" fontWeight="700">{label}</text>
+            <text x="48" y={y + 27} fill={TXT4} fontSize="8">{avg}</text>
+            {nums.map(([n, l], c) => (
+              <g key={l}>
+                <text x={196 + c * 44} y={y + 15} fill="#ffffff" fontSize="10" fontWeight="700" textAnchor="middle">{n}</text>
+                <text x={196 + c * 44} y={y + 27} fill={TXT4} fontSize="7.5" textAnchor="middle">{l}</text>
+              </g>
+            ))}
           </g>
         );
       })}
@@ -247,7 +248,7 @@ export function HelpPlayerReportPage() {
         <Step
           number={4}
           title="Category Tiles — Letter Grades by Skill"
-          note="Below the VER hero, four category tiles grade the player's performance in Attacking, Serving, Passing, and Blocking. Each tile shows the letter grade (A–F) based on how their stats compare to positional averages, along with the key numbers driving that grade."
+          note="Below the VER score, each skill gets its own line: Serving, Passing, Attacking, Defense, Blocking, and Setting. The letter grade (A–F) uses the same scale for every player, no matter her position. The numbers on the right show what's behind the grade. A dash means there isn't enough to grade yet: serving, passing, and attacking need 20 tries, and defense, blocking, and setting need 5 sets played."
         >
           <DiagStatTiles />
         </Step>
