@@ -21,6 +21,15 @@ import { getIntStorage, STORAGE_KEYS } from './storage';
 // 1.0 = Aug 2026 season launch, +1 per month of new features).
 export const RELEASES = [
   {
+    id: '2026-12-22',
+    version: '2.1.1',
+    date: 'Dec 22, 2026',
+    improvements: [
+      "Jump between teammates right from a player's page. Use the arrows or the name menu at the top. It works for past seasons too.",
+      'Player pages now show varsity experience as "EXP VAR 3 yrs" instead of "VARSITY 3rd Year."',
+    ],
+  },
+  {
     id: '2026-12-21',
     version: '2.1.0',
     date: 'Dec 21, 2026',

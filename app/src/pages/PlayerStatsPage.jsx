@@ -911,10 +911,12 @@ function PlayerStatsPageInner() {
         action={
           <TeammateSwitcher
             teamId={tid}
+            seasonId={season?.id}
             playerId={pid}
             onGo={(id) => {
               // Same tab and year; replace so Back still returns to the roster.
-              const yr = pickedSeasonId ?? seasonParam;
+              // Keep the season on screen: teammates in a past season only have that season's stats.
+              const yr = season?.id ?? pickedSeasonId ?? seasonParam;
               navigate(`/teams/${teamId}/players/${id}${yr != null ? `?season=${yr}` : ''}`, { replace: true, state: { tab: mainTab } });
             }}
           />

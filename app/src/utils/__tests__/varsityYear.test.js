@@ -13,7 +13,7 @@ describe('varsity year', () => {
     expect(varsityYearForNewSeason({ varsity_year: 3, grade_year: 2027 }, 2027)).toBe(3);
   });
   it('shows on the profile only for varsity teams with a value', () => {
-    expect(bioRows({ varsity_year: 3 }, { varsity: true })).toEqual([{ label: 'VARSITY', short: 'VAR', value: '3rd Year' }]);
+    expect(bioRows({ varsity_year: 3 }, { varsity: true })).toEqual([{ label: 'EXP VAR', short: 'EXP VAR', value: '3 yrs' }]);
     expect(bioRows({ varsity_year: 3 })).toEqual([]);
     expect(bioRows({}, { varsity: true })).toEqual([]);
   });

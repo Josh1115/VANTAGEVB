@@ -10,7 +10,7 @@ import { Badge } from '../components/ui/Badge';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Modal } from '../components/ui/Modal';
-import { deleteSeason, getContactsForMatches } from '../stats/queries';
+import { deleteSeason } from '../stats/queries';
 import { DeleteSeasonDialog } from '../components/shared/DeleteSeasonDialog';
 import { TabBar } from '../components/ui/Tab';
 import { RotationFormationEditor } from '../components/match/RotationFormationEditor';
@@ -26,6 +26,7 @@ import { PostSeasonModal } from '../components/shared/PostSeasonModal';
 import { applyInferredSeasonFinish, snapshotSeasonRoster, isFinalYear, leaverWords } from '../utils/seasonUtils';
 import { SeasonScheduleTab } from '../components/team/SeasonScheduleTab';
 import { groupRoster } from '../utils/rosterGroups';
+import { loadSeasonRoster } from '../utils/seasonRoster';
 import { CourtRoster } from '../components/team/CourtRoster';
 import { TeamPhoto } from '../components/team/TeamPhoto';
 import { RosterAvatar, PlayerPhotoEditor } from '../components/player/PlayerPhotoEditor';
@@ -243,41 +244,7 @@ export function TeamDetailPage() {
   // ended before roster snapshots existed fall back to all archived players.
   // Returns null for the current season (most recent and not yet ended).
   const historicalRoster = useLiveQuery(
-    async () => {
-      if (!selectedSeasonId) return null;
-      // Check freshly whether this is the most recent season
-      const allSeasons = await db.seasons.where('team_id').equals(id).toArray();
-      const latest = allSeasons.sort((a, b) => b.year - a.year)[0];
-      if (selectedSeasonId === latest?.id && latest.status !== 'ended') return null; // current season — skip
-      const season = allSeasons.find(s => s.id === selectedSeasonId);
-      const snapshot = Array.isArray(season?.roster_uids) ? new Set(season.roster_uids) : null;
-      const [matches, rosterPlayers] = await Promise.all([
-        db.matches.where('season_id').equals(selectedSeasonId).toArray(),
-        snapshot
-          ? db.players.where('team_id').equals(id).filter(p => snapshot.has(p.uid)).toArray()
-          : db.players.where('team_id').equals(id).filter(p => !p.is_active).toArray(),
-      ]);
-      // Skip deleted players, and anyone already listed (same row, same
-      // synced uid, or same name — duplicate copies of one player).
-      const seen = new Set();
-      const all = [];
-      const add = (p) => {
-        if (!p || p.removed) return;
-        const keys = [`id:${p.id}`, p.uid && `uid:${p.uid}`, p.name?.trim() && `name:${p.name.trim().toLowerCase()}`].filter(Boolean);
-        if (keys.some(k => seen.has(k))) return;
-        keys.forEach(k => seen.add(k));
-        all.push(p);
-      };
-      rosterPlayers.forEach(add);
-      if (matches.length) {
-        const matchIds = matches.map(m => m.id);
-        const contacts = await getContactsForMatches(matchIds);
-        const contactIds = [...new Set(contacts.map(c => c.player_id).filter(Boolean))];
-        const contactPlayers = await db.players.bulkGet(contactIds);
-        contactPlayers.forEach(add);
-      }
-      return all.sort((a, b) => Number(a.jersey_number) - Number(b.jersey_number));
-    },
+    () => loadSeasonRoster(id, selectedSeasonId),
     [selectedSeasonId, id]
   );
   // null = current season (query skipped it), undefined = still loading, array = past season loaded
