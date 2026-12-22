@@ -270,29 +270,6 @@ export function fmtDate(d) {
   return y && m && day ? `${Number(m)}/${Number(day)}/${y.slice(2)}` : '—';
 }
 
-// Faded school name in the player header: stack the words (max 3 lines) so the
-// block is 7.2rem tall (jersey number is now smaller, 5.18rem), but shrink if the longest line
-// wouldn't fit in ~`maxVw` of the screen width (black uppercase ≈ 0.62em/char).
-export const HERO_NUMBER_REM = 7.2;
-export function schoolNameLayout(name, { maxVw = 41.6, charEm = 0.62 } = {}) {
-  const words = String(name ?? '').trim().toUpperCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return null;
-  const n = Math.min(3, words.length);
-  // Greedy split into n lines with roughly even character counts.
-  const target = words.join(' ').length / n;
-  const lines = [];
-  let cur = [];
-  for (const w of words) {
-    if (cur.length && lines.length < n - 1 && (cur.join(' ').length + 1 + w.length) > target * 1.15) { lines.push(cur.join(' ')); cur = []; }
-    cur.push(w);
-  }
-  lines.push(cur.join(' '));
-  const longest = Math.max(...lines.map((l) => l.length));
-  const heightRem = HERO_NUMBER_REM / lines.length;     // leading 1 → stack = 7.2rem
-  const widthVw = maxVw / (longest * charEm);
-  return { lines, fontSize: `min(${heightRem.toFixed(3)}rem, ${widthVw.toFixed(3)}vw)` };
-}
-
 // ── Bio line ─────────────────────────────────────────────────────────────
 // 6 ft 1 in → 6'1". null when no height was entered.
 export function fmtHeight(ft, inch) {

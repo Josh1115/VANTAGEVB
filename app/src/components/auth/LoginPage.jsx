@@ -47,6 +47,10 @@ const PASS_FAQ = {
   ],
 };
 
+// Feature sections (title + photo + caption), prices and FAQs are wider than the sign-in column so
+// screenshots are readable on tablets; same width as the video clip above them.
+const WIDE_CARD = 'relative left-1/2 -translate-x-1/2 w-[min(88vw,640px)]';
+
 export function LoginPage({ onSignup }) {
   const [phase,      setPhase]      = useState(0);
   const [showForm,   setShowForm]   = useState(false);
@@ -299,18 +303,25 @@ export function LoginPage({ onSignup }) {
               </button>
 
               {/* ── Pricing ── */}
-              <div id="pricing-section" className="w-full rounded-2xl border border-slate-700 overflow-hidden">
-                <p className="px-4 py-3 bg-slate-800/60 text-center text-sm font-bold text-white tracking-wide">{PASSES_ENABLED ? 'SEASON PASSES' : 'PRICING PLANS'}</p>
-                {PASSES_ENABLED && <p className="px-4 pt-3 bg-slate-900/60 text-center text-sm text-slate-300">1 pass = 1 team for 9 months. One-time payment, never renews by itself.</p>}
+              <div id="pricing-section" className={`${WIDE_CARD} rounded-2xl border border-slate-700 overflow-hidden`}>
+                <p className="px-4 py-3 bg-slate-800/60 text-center text-sm sm:text-xl font-bold text-white tracking-wide">{PASSES_ENABLED ? 'SEASON PASSES' : 'PRICING PLANS'}</p>
+                {PASSES_ENABLED && <p className="px-4 pt-3 bg-slate-900/60 text-center text-sm sm:text-lg text-slate-300">1 pass = 1 team for 9 months. One-time payment, never renews by itself.</p>}
                 <div className="px-4 pb-4 pt-3 bg-slate-900/60 space-y-2">
                   {/* Trial */}
-                  <div className="rounded-xl border border-slate-700 px-3 py-2.5 flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-bold text-white">Trial</p>
-                      <p className="text-xs text-slate-400">1 team · 5 matches</p>
+                  <button
+                    type="button"
+                    onClick={startTrial}
+                    className="w-full rounded-xl border border-slate-700 hover:border-primary/60 bg-transparent hover:bg-primary/5 px-3 py-2.5 flex items-center justify-between transition-colors active:scale-[0.98]"
+                  >
+                    <div className="text-left">
+                      <p className="text-sm sm:text-lg font-bold text-white">Trial</p>
+                      <p className="text-xs sm:text-base text-slate-400">1 team · 5 matches</p>
                     </div>
-                    <span className="text-sm font-black" style={{ color: '#e8530b' }}>FREE</span>
-                  </div>
+                    <div className="flex items-center gap-2 shrink-0 ml-3">
+                      <span className="text-sm sm:text-xl font-black" style={{ color: '#e8530b' }}>FREE</span>
+                      <span className="text-slate-500">›</span>
+                    </div>
+                  </button>
                   {[
                     { key: '1_team',      label: '1 Team',   price: '$79.99',  desc: '1 team · 50 matches/season' },
                     { key: '2_teams',     label: '2 Teams',  price: '$139.99', desc: '2 teams · 50 matches/season each' },
@@ -330,12 +341,12 @@ export function LoginPage({ onSignup }) {
                       className="w-full rounded-xl border border-slate-700 hover:border-primary/60 bg-transparent hover:bg-primary/5 px-3 py-2.5 flex items-center justify-between transition-colors active:scale-[0.98]"
                     >
                       <div className="text-left">
-                        <p className="text-sm font-bold text-white">{label}</p>
-                        <p className="text-xs text-slate-400">{desc}</p>
+                        <p className="text-sm sm:text-lg font-bold text-white">{label}</p>
+                        <p className="text-xs sm:text-base text-slate-400">{desc}</p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0 ml-3">
                         <div className="text-right">
-                          <p className="text-sm font-black" style={{ color: '#e8530b' }}>{price}</p>
+                          <p className="text-sm sm:text-xl font-black" style={{ color: '#e8530b' }}>{price}</p>
                           {!PASSES_ENABLED && <p className="text-[10px] text-slate-500">/season</p>}
                         </div>
                         <span className="text-slate-500">›</span>
@@ -343,7 +354,7 @@ export function LoginPage({ onSignup }) {
                     </button>
                   ))}
                   {PASSES_ENABLED && (
-                    <p className="text-sm text-slate-400 text-center pt-1">
+                    <p className="text-sm sm:text-lg text-slate-400 text-center pt-1">
                       Need more than 5? <a href="mailto:vantagevb@gmail.com?subject=More%20than%205%20Season%20Passes" className="text-primary font-semibold">Contact us</a>
                     </p>
                   )}
@@ -376,123 +387,123 @@ export function LoginPage({ onSignup }) {
                 <NetDivider className="mt-2" />
               </div>
               {/* ── Feature Card: Live Stat View ── */}
-              <div className="w-full mt-6">
+              <div className={`${WIDE_CARD} mt-6`}>
                 <p
-                  className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white"
+                  className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white"
                 >
                   VANTAGE POINT <span className="font-normal normal-case tracking-normal">— Live Stat Phase</span>
                 </p>
-                <p className="text-sm text-slate-400 mt-3">
+                <p className="text-sm sm:text-lg text-slate-400 mt-3">
                   Vantage Point (VP) allows you to seamlessly track every aspect on the court. Tag each kill, ace, block, and dig with more detail than ever. As data is logged, Vantage provides you Immediate Impact Analytics to make the most informed coaching decisions.
                 </p>
               </div>
               {/* ── Feature Card: Oppo Scoring Bar ── */}
-              <div className="w-full mt-8">
-                <p className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
+              <div className={`${WIDE_CARD} mt-8`}>
+                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   OPPONENT SCORING BAR
                 </p>
-                <img loading="lazy" width="300" height="1458" src="/screenshots/OppoBar.png" alt="Opponent Scoring Bar" className="rounded-xl mx-auto block" style={{ width: '20%' }} />
+                <img loading="lazy" width="300" height="1458" src="/screenshots/OppoBar.png" alt="Opponent Scoring Bar" className="w-[65px] sm:w-[77px] h-auto rounded-xl mx-auto block" />
 
-                <p className="text-sm text-slate-400 mt-3">
+                <p className="text-sm sm:text-lg text-slate-400 mt-3">
                   Track how your opponent scores. How does your opponent score their points? The Opponent Scoring Bar vertically integrates to the right side of the screen, allowing the user to define if an opponent won the point by Kill, Serving Error, Attacking Error, Ball Handling Error, Net/Under Violation, or Rotation Overlapping Violation. Additionally, the app intuitively awards the opponent an ACE when the home team obtains a 0 rating in serve receive. Now coaches can see how their roster 'Earns', 'Gives', and are awarded 'Free' points from opponent errors.
                 </p>
               </div>
 
               {/* ── Feature Card: Earned vs Free vs Given ── */}
-              <div className="w-full mt-8">
-                <p className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
+              <div className={`${WIDE_CARD} mt-8`}>
+                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   EARNED vs FREE vs GIVEN
                 </p>
-                <img loading="lazy" width="2208" height="1028" src="/screenshots/Earned vs Free vs Given.png" alt="Earned vs Free vs Given" className="relative left-1/2 -translate-x-1/2 max-w-none w-[min(88vw,640px)] rounded-xl" />
+                <img loading="lazy" width="2208" height="1028" src="/screenshots/Earned vs Free vs Given.png" alt="Earned vs Free vs Given" className="w-full rounded-xl" />
 
-                <p className="text-sm text-slate-400 mt-3">
+                <p className="text-sm sm:text-lg text-slate-400 mt-3">
                   Every point your team scores falls into one of three categories. Points your team Earns through kills and aces. Points Given away through your own errors. And Free points — gifts from opponent mistakes. Vantage breaks down every point so you know exactly how your team is winning and where they're leaving points on the court.
                 </p>
               </div>
 
               {/* ── Feature Card: Run Bar Indicator ── */}
-              <div className="w-full mt-8">
-                <p className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
+              <div className={`${WIDE_CARD} mt-8`}>
+                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   RUN BAR INDICATOR
                 </p>
                 <img loading="lazy" width="1130" height="244" src="/screenshots/RunBar.png" alt="Run Bar Indicator" className="w-full rounded-xl" />
 
-                <p className="text-sm text-slate-400 mt-3">
+                <p className="text-sm sm:text-lg text-slate-400 mt-3">
                   See momentum shift in real time. The Run Bar Indicator tracks every point of the set visually — color-coded by team — so you can instantly spot scoring runs, identify which rotations are leaking points, and know when to call a timeout before a run gets out of hand.
                 </p>
               </div>
 
               {/* ── Feature Card: HUD Stats — Team + Player ── */}
-              <div className="w-full mt-8">
-                <p className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
+              <div className={`${WIDE_CARD} mt-8`}>
+                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   LIVE TEAM & PLAYER STATS IN HUD
                 </p>
-                <p className="text-sm text-slate-400 mb-3">
+                <p className="text-sm sm:text-lg text-slate-400 mb-3">
                   Keep your finger on the pulse of every player and the team as a whole — without breaking your tracking rhythm. Stay in the play and get a sense of how the team and your players are performing!
                 </p>
                 <img loading="lazy" width="880" height="72" src="/screenshots/Live Team Stats.png" alt="Live team stats HUD" className="w-full rounded-xl" />
-                <p className="text-sm text-slate-400 mt-3 mb-3">
+                <p className="text-sm sm:text-lg text-slate-400 mt-3 mb-3">
                   The live team stats are neatly kept on the Run Bar so the user can always have a sense of how the entire line is performing.
                 </p>
                 <img loading="lazy" width="1104" height="208" src="/screenshots/Live Player Stats.png" alt="Live player stats HUD" className="w-full rounded-xl" />
-                <p className="text-sm text-slate-400 mt-3">
+                <p className="text-sm sm:text-lg text-slate-400 mt-3">
                   Additionally, Vantage Point provides all players' stats on the court so you can make substitutions and in-game adjustments backed by real numbers, not gut feel.
                 </p>
               </div>
 
-              <div className="w-full mt-8">
-                <p className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
+              <div className={`${WIDE_CARD} mt-8`}>
+                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   SET WIN PROBABILITY
                 </p>
                 <img loading="lazy" width="2230" height="736" src="/screenshots/Win Prob.png" alt="Set Win Probability" className="w-full rounded-xl" />
 
-                <p className="text-sm text-slate-400 mt-3">
+                <p className="text-sm sm:text-lg text-slate-400 mt-3">
                   After every rally, Vantage recalculates your team's probability of winning the set — powered by your historical serve receive win percentage, serve point win percentage, and live score differential. Watch the needle move in real time and know exactly when momentum is on your side.
                 </p>
               </div>
 
               {/* ── Feature Card: Serve Stat Detail ── */}
-              <div className="w-full mt-8">
-                <p className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
+              <div className={`${WIDE_CARD} mt-8`}>
+                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   SERVE STAT DETAIL
                 </p>
                 <div className="flex flex-col gap-2">
-                  <img loading="lazy" width="958" height="112" src="/screenshots/Serve Type.png" alt="Serve type selection" className="w-full rounded-xl" />
+                  <img loading="lazy" width="958" height="105" src="/screenshots/Serve Type.png" alt="Serve type selection" className="w-full rounded-xl" />
                   <img loading="lazy" width="964" height="94" src="/screenshots/Serve Error.png" alt="Serve error classification" className="w-full rounded-xl" />
                 </div>
 
-                <p className="text-sm text-slate-400 mt-3">
+                <p className="text-sm sm:text-lg text-slate-400 mt-3">
                   Every serve tells a story. Before logging a serve, Vantage prompts you to tag it as a Float or Top — and if it's an error, one more tap specifies whether it went out of bounds, hit the net, or was a foot fault. Over time, these details reveal which serve type earns your team the most aces and exactly where errors are coming from.
                 </p>
               </div>
 
               {/* ── Feature Card: Serve Placement Map ── */}
-              <div className="w-full mt-8">
-                <p className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
+              <div className={`${WIDE_CARD} mt-8`}>
+                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   SERVE PLACEMENT MAP
                 </p>
                 <img loading="lazy" width="1952" height="1554" src="/screenshots/Service Grid.png" alt="Serve Placement Map" className="w-full rounded-xl" />
 
-                <p className="text-sm text-slate-400 mt-3">
+                <p className="text-sm sm:text-lg text-slate-400 mt-3">
                   After tagging a serve, tap anywhere on the court grid to mark exactly where it landed. Over time, the placement map reveals which zones a player targets most, where they're finding aces, and — critically — which zones of the opponent's court are receiving the ball poorly. Use it to expose weaknesses and put your best servers in position to attack them.
                 </p>
               </div>
 
               {/* ── Feature Card: IS/OOS & Free Ball/Transition by Rotation ── */}
-              <div className="w-full mt-8">
-                <p className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
+              <div className={`${WIDE_CARD} mt-8`}>
+                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   IN / OUT OF SYSTEM BY ROTATION
                 </p>
                 <img loading="lazy" width="2238" height="786" src="/screenshots/In vs Out of System.png" alt="In vs Out of System by Rotation" className="w-full rounded-xl" />
 
-                <p className="text-sm text-slate-400 mt-3">
+                <p className="text-sm sm:text-lg text-slate-400 mt-3">
                   Not all opportunities are equal. Vantage breaks down kill percentage by system state — In System when the pass is clean, Out of System when your team is scrambling, and separately tracks Free Ball and Transition kill rates — for every rotation. See which rotations hold up under pressure and which collapse when the pass breaks down, so you can build smarter lineups and target practice exactly where it counts.
                 </p>
               </div>
 
               {/* ── Feature Card: Attack Detail — Kill Type & Errors ── */}
-              <div className="w-full mt-8">
-                <p className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
+              <div className={`${WIDE_CARD} mt-8`}>
+                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   ATTACK DETAIL — KILL TYPE &amp; ERRORS
                 </p>
                 <div className="flex flex-col gap-2">
@@ -500,48 +511,48 @@ export function LoginPage({ onSignup }) {
                   <img loading="lazy" width="984" height="130" src="/screenshots/Attack Error.png" alt="Attack error classification" className="w-full rounded-xl" />
                 </div>
 
-                <p className="text-sm text-slate-400 mt-3">
+                <p className="text-sm sm:text-lg text-slate-400 mt-3">
                   Every kill and every error gets tagged. When a player puts the ball away, Vantage lets you log exactly how — a pure swing, a tool off the block, a tip or roll shot, a back row attack, a touch kill, or putting away an overpass. On the error side, tag whether it went out of bounds, hit the net, got blocked, or was a back-row attack violation. Over a season, this reveals each hitter's tendencies and shows coaches exactly where efficiency is being left on the court.
                 </p>
               </div>
               {/* ── Feature Card: VER ── */}
-              <div className="w-full mt-8">
-                <p className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
+              <div className={`${WIDE_CARD} mt-8`}>
+                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   VANTAGE EFFICIENCY RATING (VER)
                 </p>
                 <img loading="lazy" width="1952" height="832" src="/screenshots/VER.png" alt="Vantage Efficiency Rating" className="w-full rounded-xl" />
 
-                <p className="text-sm text-slate-400 mt-3">
+                <p className="text-sm sm:text-lg text-slate-400 mt-3">
                   VER is Vantage's composite efficiency metric — a single number that captures how much a player contributes per set played. Kills, aces, blocks, digs, assists, and passing all earn points. Errors cost them. The result is position-adjusted so liberos and defensive specialists can be evaluated fairly alongside attackers. Track VER across a season to identify your most valuable contributors and spot efficiency trends before they show up in the box score.
                 </p>
               </div>
               {/* ── Feature Card: Detailed Timeout Screen ── */}
-              <div className="w-full mt-8">
-                <p className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
+              <div className={`${WIDE_CARD} mt-8`}>
+                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   DETAILED TIMEOUT SCREEN
                 </p>
-                <img loading="lazy" width="3448" height="1804" src="/screenshots/Timeout Screen.png" alt="Live timeout screen with set and match stats, last 10 points, win probability and a 60-second countdown" className="relative left-1/2 -translate-x-1/2 max-w-none w-[min(88vw,640px)] rounded-xl" />
+                <img loading="lazy" width="3448" height="1804" src="/screenshots/Timeout Screen.png" alt="Live timeout screen with set and match stats, last 10 points, win probability and a 60-second countdown" className="w-full rounded-xl" />
 
-                <p className="text-sm text-slate-400 mt-3">
+                <p className="text-sm sm:text-lg text-slate-400 mt-3">
                   The moment you call a timeout, Vantage pulls up a full analytics overlay. The left panel gives you instant access to eleven stat tabs — Scoring, Insights, Trends, Serving, Passing, Attacking, Blocking, Defense, VER, Compare, and Opponent — with a SET/MATCH scope toggle and a live score timeline at the bottom. The right panel surfaces what matters most: current score, set win probability, last ten points broken down by type, a win probability trend, rotation SO%/SP%, and an error leader flag. A 60-second countdown ring keeps you on pace, and a built-in court whiteboard lets you draw up a play before you hit Resume.
                 </p>
               </div>
 
               {/* ── Feature Card: Real-Time Win Factors ── */}
-              <div className="w-full mt-8">
-                <p className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
+              <div className={`${WIDE_CARD} mt-8`}>
+                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   REAL-TIME WIN FACTORS
                 </p>
                 <img loading="lazy" width="2228" height="1106" src="/screenshots/Insights.png" alt="Real-Time Win Factors" className="w-full rounded-xl" />
 
-                <p className="text-sm text-slate-400 mt-3">
+                <p className="text-sm sm:text-lg text-slate-400 mt-3">
                   Vantage continuously compares your live match stats to your season's historical win and loss averages. Twelve key metrics are ranked by win factor — the percentage of your win/loss gap that stat accounts for. Green means you're at win-level performance right now; amber means you're close; red means this metric is tracking closer to your loss average and needs attention. Open it during any timeout to instantly know where to focus.
                 </p>
               </div>
 
               {/* ── Feature Card: Records Tracker ── */}
-              <div className="w-full mt-8">
-                <p className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
+              <div className={`${WIDE_CARD} mt-8`}>
+                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   INDIVIDUAL, TEAM &amp; PROGRAM RECORDS
                 </p>
                 <div className="flex flex-col gap-2">
@@ -549,26 +560,26 @@ export function LoginPage({ onSignup }) {
                   <img loading="lazy" width="2272" height="1450" src="/screenshots/Team Records 2.png" alt="Team Records detail" className="w-full rounded-xl" />
                 </div>
 
-                <p className="text-sm text-slate-400 mt-3">
+                <p className="text-sm sm:text-lg text-slate-400 mt-3">
                   Vantage tracks records at every level — individual player personal bests, single-match and single-set team records, and all-time program milestones — all updated in real time as the match unfolds. The moment a player threatens a personal record or a team stat crosses into historic territory, Vantage flags it so you never miss a milestone. Every match, every set, every stat is automatically benchmarked against your program's full history.
                 </p>
               </div>
 
               {/* ── Feature Card: Teams Page ── */}
-              <div className="w-full mt-8">
-                <p className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
+              <div className={`${WIDE_CARD} mt-8`}>
+                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   THE TEAMS PAGE
                 </p>
                 <img loading="lazy" width="2280" height="762" src="/screenshots/Teams Page.png" alt="Teams page" className="w-full rounded-xl" />
 
-                <p className="text-sm text-slate-400 mt-3">
+                <p className="text-sm sm:text-lg text-slate-400 mt-3">
                   Your Teams page is your program's home base. Set up any school, club, or organization with colors and logo, then build out your roster with full player profile cards — position, jersey number, season stats, and VER rating all in one view. The Lineups tab lets you save lineups and set custom serve receive formations for each of your six rotations. The Schedule tab keeps your season's matches in one place. The Practice tab logs serve tracker sessions, serve receive ratings, and practice game scores. And the All-Time Roster preserves every player across every season you've tracked.
                 </p>
               </div>
 
               {/* ── FAQ ── */}
-              <div className="w-full mt-8" id="faq-section">
-                <p className="text-[16px] font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
+              <div className={`${WIDE_CARD} mt-8`} id="faq-section">
+                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   FREQUENTLY ASKED QUESTIONS
                 </p>
                 <div className="space-y-2.5">
@@ -578,7 +589,7 @@ export function LoginPage({ onSignup }) {
                     { q: 'Does it work for middle school teams?', a: 'Yes — pick Middle School when you add your school. Teams use 8th Grade, 7th Grade, 6th Grade, A Team or B Team levels, players use 6th–8th grades, and 8th graders move up to high school at season end. One login can hold your high school and middle school teams with a Season Pass for each team.' },
                     { q: 'What if I lose or replace my iPad, tablet or phone?', a: 'Your data isn\'t lost as long as you\'ve backed up — tap Sync Now in Settings → Data after each match to keep your cloud copy current, or save a backup file there. On your new device, log in and tap Restore from Cloud (or Import Backup) in Settings → Data to bring everything back.' },
                     { q: 'Is there a trial?', a: 'Yes — a trial account can start 1 team and utilize five matches (whether exhibition or regular season), with all Vantage features accessible. No credit card required for sign up.' },
-                    { q: 'Is it hard to learn?', a: 'Most coaches are tracking comfortably within a match or two. Vantage has built-in help guides, tips, and pop-ups that walk you through each screen, and your 5 free trial matches are a great way to practice. We\'re also actively developing online walkthrough tutorials that go over specific parts of the platform. Need help? Customer support is available at vantagevb@gmail.com.' },
+                    { q: 'Is it hard to learn?', a: 'Most coaches get comfortable within their first few matches, and your 5 free trial matches are a great way to practice. Vantage has built-in help guides, tips, and pop-ups that walk you through each screen. We\'re also actively developing online walkthrough tutorials that go over specific parts of the platform. Need help? Customer support is available at vantagevb@gmail.com.' },
                     { q: 'How long does a plan last?', a: '9 months from the day you buy it.' },
                     { q: 'Does my plan renew automatically?', a: 'No — you are never charged automatically. When your plan ends, you choose whether to buy the next season.' },
                     { q: 'Can I add more teams later?', a: 'Yes — buy another pass anytime for $79.99. Passes cost less when you buy several together.' },
@@ -586,8 +597,8 @@ export function LoginPage({ onSignup }) {
                     { q: 'Can I export my stats to MaxPreps or a spreadsheet?', a: 'Yes — download a MaxPreps-ready file and upload it to MaxPreps, plus PDF and CSV export after every match.' },
                   ].flatMap((item) => (PASSES_ENABLED ? PASS_FAQ[item.q] ?? [item] : [item])).map(({ q, a }) => (
                     <div key={q} className="rounded-xl border border-slate-700 bg-slate-800/40 px-4 py-3">
-                      <p className="text-sm font-bold text-white">{q}</p>
-                      <p className="text-sm text-slate-400 mt-1">{a}</p>
+                      <p className="text-sm sm:text-lg font-bold text-white">{q}</p>
+                      <p className="text-sm sm:text-lg text-slate-400 mt-1">{a}</p>
                     </div>
                   ))}
                 </div>

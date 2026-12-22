@@ -2,16 +2,16 @@ import { PageHeader } from '../components/layout/PageHeader';
 import { BG, SURFACE, SURFACE2, BORDER, TXT3, TXT4, TXT5, PRIMARY, EMERALD, RED, AMBER, HelpStep as Step } from './helpTheme';
 
 function DiagTabBar() {
-  const tabs = ['Team Stats', 'Player Stats', 'Rotation', 'Trends', 'Heat Map', 'Opp Stats', 'Insights'];
+  const tabs = ['Team Stats', 'Player Stats', 'Rotation', 'Trends', 'Insights', 'Opp Stats'];
   return (
     <svg viewBox="0 0 320 36" className="w-full rounded-xl" style={{ background: SURFACE2 }}>
       {tabs.map((t, i) => {
-        const x = 4 + i * 45;
+        const x = 5 + i * 53;
         const active = i === 2;
         return (
           <g key={t}>
-            {active && <rect x={x} y="30" width="43" height="2.5" rx="1.5" fill={PRIMARY} />}
-            <text x={x + 21} y="19" fontSize={active ? 7 : 6.5} fontWeight={active ? '800' : '500'}
+            {active && <rect x={x} y="30" width="45" height="2.5" rx="1.5" fill={PRIMARY} />}
+            <text x={x + 22} y="19" fontSize={active ? 7 : 6.5} fontWeight={active ? '800' : '500'}
               fill={active ? PRIMARY : TXT5} textAnchor="middle">{t}</text>
           </g>
         );
@@ -105,7 +105,7 @@ export function HelpReportsPage() {
         <Step number={1} title="Navigating the tabs">
           <DiagTabBar />
           <p className="text-sm text-slate-400 mt-3 leading-relaxed">
-            Seven tabs sit at the top. Each one filters the same season data through a different lens. Use the season selector at the top of the page to switch between seasons.
+            Six tabs sit at the top. Each one filters the same season data through a different lens. Use the season selector at the top of the page to switch between seasons.
           </p>
         </Step>
 
@@ -128,22 +128,22 @@ export function HelpReportsPage() {
         <Step number={5} title="Trends — set-by-set momentum across the season"
           note="Trends shows how the team is progressing over time. The score timeline view shows both teams' scoring curves within a set. Look for stretches where both lines run parallel — those are traded-point sequences — versus stretches where yours pulls ahead. Useful for identifying which part of the game (first third, late-set pressure) breaks down most." />
 
-        <Step number={6} title="Heat Map — where attacks land and where they fail"
-          note="The Heat Map visualizes attack contact zones across the season. Brighter zones = more contacts. Toggle between kills and errors to see where efficient attacks originate vs. where high-error contacts come from. Use it to coach attackers to favor their hot zones and reduce contacts from their error-prone zones." />
-
-        <Step number={7} title="Insights — win correlation across the season">
+        <Step number={6} title="Insights — win correlation across the season">
           <DiagInsights />
           <p className="text-sm text-slate-400 mt-3 leading-relaxed">
             Insights compares 12 key metrics between your wins and losses for the season — sideout %, hitting efficiency, ace rate, and more. Each metric shows your Loss Average (red, left), Win Average (green, right), and this season's current value as an animated bar. Requires at least 2 wins and 2 losses.
           </p>
         </Step>
 
+        <Step number={7} title="Opp Stats — what opponents did against you"
+          note="Opp Stats adds up what the other teams did in the matches you selected: aces, serve errors, kills, attack errors, blocks, and ball handling errors. Switch between totals, per-set averages, and per-match averages." />
+
         <div className="space-y-3">
           <p className="text-slate-400 text-xs font-semibold uppercase tracking-wider pl-10">Key terms</p>
           {[
             ['SO% — Sideout Percentage', 'How often you score the point when receiving serve. League average is roughly 55–65%. Elite teams target 65%+.'],
             ['SP% — Serving Point %', 'How often you score the point when serving. Harder to control than sideout, but critical in close matches.'],
-            ['VER — Volleyball Efficiency Rating', 'A composite score that weighs positive contacts (kills, aces, digs on live ball) against negative ones (errors, poor passes), plus a hitting-efficiency bonus. Higher is better; above +2.5 per set is strong.'],
+            ['VER — Volleyball Efficiency Rating', 'A composite score that weighs positive contacts (kills, aces, digs on live ball) against negative ones (errors, poor passes), plus a hitting-efficiency bonus. Higher is better: +3.00 and up is good, +4.50 and up is great.'],
             ['HIT% — Hitting Efficiency', 'Standard formula: (kills − errors) ÷ attempts. .250 is considered good at the high school level. Negative means more errors than kills.'],
           ].map(([title, body]) => (
             <div key={title} className="pl-10 flex gap-3">

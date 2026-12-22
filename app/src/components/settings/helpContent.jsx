@@ -656,12 +656,12 @@ export const FAQ_TOPICS = [
         body: 'Line charts showing how key stats have moved across matches in chronological order. Useful for spotting improvement arcs or regressions over the season.',
       },
       {
-        heading: 'Heat Map Tab',
-        body: 'Shows where on the court your serves are landing and which zones you\'re targeting with attacks. Useful for scouting prep — see if you\'re serving the same zone repeatedly.',
+        heading: 'Opp Stats Tab',
+        body: 'Adds up what the other teams did in the matches you selected: aces, serve errors, kills, attack errors, blocks, and ball handling errors. View it as totals, per set, or per match.',
       },
       {
         heading: 'Insights Tab',
-        body: 'Requires at least 2 wins and 2 losses in the selected season. Shows 8 key metrics (Pass Rating, SO%, SP%, Kill %, Hitting Efficiency, Ace %, Serve Error %, Blocks/Set) comparing your win averages vs. your loss averages. The bar shows where your season average sits between those two extremes.',
+        body: 'Requires at least 2 wins and 2 losses in the selected season. Shows 12 key metrics (Pass Rating, SO%, SP%, 3OPT %, Kill %, Kills/Set, Attack Errors/Set, Hitting Efficiency, Earned Points %, Ace %, Serve Error %, Blocks/Set) comparing your win averages vs. your loss averages. The bar shows where your season average sits between those two extremes.',
       },
       {
         heading: 'Insights Status Labels',

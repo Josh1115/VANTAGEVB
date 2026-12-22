@@ -665,8 +665,8 @@ function AddRecordModal({ teamId, tab, statKey, onClose, recordId, initialData }
           {matchedPlayer && (
             <div className="rounded-lg bg-sky-900/30 border border-sky-700/40 px-3 py-2 text-[11px] text-sky-200 leading-relaxed">
               <span className="font-bold">{matchedPlayer.name}</span> is on your roster, so this saves as their
-              pre-VBSTAT {CAREER_STATS.find(s => s.key === statKey)?.label ?? statKey} baseline. It's added on top of
-              app-recorded stats — enter only stats earned <span className="font-bold">before</span> using VBSTAT.
+              pre-Vantage {CAREER_STATS.find(s => s.key === statKey)?.label ?? statKey} baseline. It's added on top of
+              app-recorded stats — enter only stats earned <span className="font-bold">before</span> using Vantage.
               {matchedPlayer[baselineKey] != null && (
                 <span> Current baseline: <span className="font-bold">{matchedPlayer[baselineKey]}</span> — saving will replace it.</span>
               )}
@@ -801,14 +801,14 @@ function EditCareerBaselineModal({ playerId, onClose, onSaved }) {
       >
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-base font-bold text-slate-100">Pre-VBSTAT Career Stats</h2>
+            <h2 className="text-base font-bold text-slate-100">Pre-Vantage Career Stats</h2>
             {playerName && <p className="text-xs text-slate-400 mt-0.5">{playerName}</p>}
           </div>
           <button onClick={onClose} className="text-slate-400 hover:text-white text-xl leading-none">✕</button>
         </div>
 
         <p className="text-xs text-slate-500 leading-relaxed">
-          Enter career totals earned before VBSTAT. These are added on top of app-recorded stats for the career leaderboard. Leave blank for zero.
+          Enter career totals earned before Vantage. These are added on top of app-recorded stats for the career leaderboard. Leave blank for zero.
         </p>
 
         {!form ? (
@@ -1821,7 +1821,7 @@ export function RecordsPage() {
       {confirmDeleteBaseline && (
         <ConfirmDialog
           title="Clear Baseline"
-          message={`Clear ${confirmDeleteBaseline.name ? `${confirmDeleteBaseline.name}'s ` : ''}pre-VBSTAT baseline stats? This cannot be undone.`}
+          message={`Clear ${confirmDeleteBaseline.name ? `${confirmDeleteBaseline.name}'s ` : ''}pre-Vantage baseline stats? This cannot be undone.`}
           confirmLabel="Clear"
           danger
           onConfirm={() => doDeleteBaseline(confirmDeleteBaseline)}

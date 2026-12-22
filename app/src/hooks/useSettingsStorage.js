@@ -74,12 +74,6 @@ export function useTrimSetting(key) {
   return [val, save];
 }
 
-export function useNullableIntSetting(key) {
-  const [val, setVal] = useState(() => { const s = getIntStorage(key); return !isNaN(s) ? s : null; });
-  const save = (id) => { setStorageItem(key, id); setVal(id); };
-  return [val, save];
-}
-
 export function useLastSetScore() {
   const [val, setVal] = useState(() => getIntStorage(STORAGE_KEYS.LAST_SET_SCORE, 15));
   const save = (n) => { setStorageItem(STORAGE_KEYS.LAST_SET_SCORE, n); setVal(n); };

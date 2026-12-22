@@ -87,7 +87,7 @@ function PackagePage() {
 
   return (
     <div className="pb-safe-bottom">
-      <PageHeader title={isRenewing ? 'Renew VBSTAT' : 'Get VBSTAT'} />
+      <PageHeader title={isRenewing ? 'Renew Vantage' : 'Get Vantage'} />
 
       <div className="p-4 max-w-lg mx-auto flex flex-col gap-5">
 

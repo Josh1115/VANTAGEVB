@@ -15,12 +15,6 @@ export async function fetchProgramStats() {
   return { total: data.total, added: typeof data.added_30d === 'number' ? data.added_30d : 0 };
 }
 
-export async function fetchProgramCount(state = 'IL') {
-  const { data, error } = await supabase.rpc('get_program_count', { p_state: state });
-  if (error) return null;
-  return data;
-}
-
 // ── Trial match-slot enforcement ────────────────────────────────────────────
 //
 // Unlike the recording flow's best-effort check (which falls back to a local
