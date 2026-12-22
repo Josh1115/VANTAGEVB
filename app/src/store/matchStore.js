@@ -1,3 +1,4 @@
+import { rotationFromStartZone } from '../components/court/courtZones';
 import { create } from 'zustand';
 import { ACTION, RESULT, SIDE, FORMAT, SET_STATUS, MATCH_STATUS, NFHS } from '../constants';
 import { db } from '../db/schema';
@@ -159,7 +160,7 @@ export function reconstructSetState({
 
   // Winner of the last rally serves next; a fresh set uses the recorded
   // serving_first choice from the lineup/setup page.
-  const serveSide = last ? last.point_winner : (setRow.serving_first ?? SIDE.US);
+  const afterLast = last ? last.point_winner : (setRow.serving_first ?? SIDE.US);
 
   // Rotation: anchor on the last rally's recorded rotation (respects any
   // manual rotation resets made mid-set), advancing once if that rally was a
@@ -169,6 +170,7 @@ export function reconstructSetState({
   // it wins until the next point.
   const manualRotation = setRow.manual_rotation ?? null;
   const rotatedSince   = manualRotation?.rallies === ordered.length;
+  const serveSide      = (rotatedSince && manualRotation.serve_side) || afterLast;
   const rotationNum = rotatedSince ? manualRotation.rotation
     : last && last.our_rotation != null
       ? (lastRotated ? (last.our_rotation % 6) + 1 : last.our_rotation)
@@ -184,7 +186,9 @@ export function reconstructSetState({
   let lineup = baseLineup;
   // A libero queued for a front-row player is replayed in time order with them.
   const liberoPending  = setRow.libero_pending ?? null;
-  const allSubsOrdered = [...(subRows ?? []), ...(liberoPending ? [{ queued: liberoPending, libero_swap: true, timestamp: liberoPending.at }] : [])].sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0));
+  const allSubsOrdered = [...(subRows ?? []), ...(liberoPending ? [{ queued: liberoPending, libero_swap: true, timestamp: liberoPending.at }] : []),
+    // Reset to Rotation put the starters back; earlier subs still count toward the limit.
+    ...(setRow.lineup_reset_at ? [{ reset: true, libero_swap: true, timestamp: setRow.lineup_reset_at }] : [])].sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0));
   const subsOrdered = allSubsOrdered.filter((r) => !r.libero_swap && !r.is_correction);
   const subPairs = {};
   const exhaustedPlayerIds = [];
@@ -205,6 +209,15 @@ export function reconstructSetState({
   let currentLibero2Name   = playersById?.[libero2Id]?.name ?? '';
   let currentLibero2Jersey = playersById?.[libero2Id]?.jersey_number ?? '';
   for (const row of allSubsOrdered) {
+    if (row.reset) {
+      lineup                      = baseLineup;
+      liberoOnCourt               = false;
+      liberoReplacedPlayerId      = null;
+      liberoReplacedName          = '';
+      liberoReplacedJersey        = '';
+      liberoReplacedPositionLabel = '';
+      continue;
+    }
     if (row.queued) {
       if (liberoOnCourt) continue;
       const { libero_id, player_id, label } = row.queued;
@@ -513,7 +526,7 @@ function manualRotate(get, set, dir) {
   const rotationNum = dir === 'fwd' ? (s.rotationNum % 6) + 1 : ((s.rotationNum - 2 + 6) % 6) + 1;
   const swapped = s.liberoId ? autoSwapLibero(s, lineup) : { lineup };
   const autoSwapTs = swapped.lineup !== lineup ? persistAutoSwap(s, lineup, swapped.lineup) : null;
-  const manualRotation = { rotation: rotationNum, rallies: s.rallyCount };
+  const manualRotation = { rotation: rotationNum, rallies: s.rallyCount, serve_side: s.serveSide };
   saveOnSet(s.currentSetId, { manual_rotation: manualRotation });
   set({
     actionHistory: [{ ...rotateUndoEntry(s, dir), autoSwapTs }, ...s.actionHistory],
@@ -665,16 +678,6 @@ export const useMatchStore = create((set, get) => ({
     })();
   },
 
-  adjustScore: (side, delta) =>
-    set((s) => {
-      const key = side === SIDE.US ? 'ourScore' : 'oppScore';
-      const newScore = Math.max(0, s[key] + delta);
-      const newOur  = side === SIDE.US ? newScore : s.ourScore;
-      const newOpp  = side === SIDE.US ? s.oppScore : newScore;
-      const winner  = checkSetWin(newOur, newOpp, s.setNumber, s.format, s.lastSetScore);
-      return { [key]: newScore, ...(winner ? { pendingSetWin: winner } : {}) };
-    }),
-
   addPoint: async (side) => {
     const s = get();
     let { ourScore, oppScore, serveSide, lineup, setNumber, rallyCount, rotationNum } = s;
@@ -755,6 +758,7 @@ export const useMatchStore = create((set, get) => ({
     // ── Full state update (rotation, libero, rally metadata) ──────────────
     set({
       rallyPhase:    'pre_serve',
+      pendingHblk:   null, // rally over: a block still waiting for its partner is dropped
       serveSide:     newServeSide,
       lineup:        finalLineup,
       rallyCount:    rallyCount + 1,
@@ -963,6 +967,7 @@ export const useMatchStore = create((set, get) => ({
       case 'point_them': {
         const themRallyId = await rallyIdFor(action);
         if (themRallyId) await db.rallies.delete(themRallyId);
+        if (action.ratedContactId) await get().setDigRating(action.ratedContactId, null);
         set({
           actionHistory:    rest,
           oppScore:         Math.max(0, s.oppScore - 1),
@@ -1197,13 +1202,15 @@ export const useMatchStore = create((set, get) => ({
   // actionHistory entry from 'contact' to 'blocked_attack' so undo removes both at once.
   recordOppBlock: async (aeContactId) => {
     const s = get();
+    // Same rally as the attack: by now the point has already moved the state on.
+    const ae = s.committedContacts.find((c) => c.id === aeContactId);
     const contactFull = {
-      match_id:         s.matchId,
-      set_id:           s.currentSetId,
+      match_id:         ae?.match_id     ?? s.matchId,
+      set_id:           ae?.set_id       ?? s.currentSetId,
       player_id:        null,
-      rally_number:     s.rallyCount,
-      rotation_num:     s.rotationNum,
-      serve_side:       s.serveSide,
+      rally_number:     ae?.rally_number ?? s.rallyCount,
+      rotation_num:     ae?.rotation_num ?? s.rotationNum,
+      serve_side:       ae?.serve_side   ?? s.serveSide,
       action:           ACTION.BLOCK,
       result:           RESULT.SOLO,
       opponent_contact: true,
@@ -1262,6 +1269,9 @@ export const useMatchStore = create((set, get) => ({
           try {
             const id1 = await db.contacts.add(contact1);
             const id2 = await db.contacts.add(contact2);
+            // Point first, like every other scoring stat: undo expects the point
+            // right underneath the stat that caused it.
+            const point = get().addPoint(SIDE.US);
             set((cur) => ({
               pendingHblk:   null,
               actionHistory: [{ type: 'hblk_contact', contactId1: id1, contactId2: id2, causedPoint: SIDE.US }, ...cur.actionHistory],
@@ -1274,7 +1284,7 @@ export const useMatchStore = create((set, get) => ({
             const n2 = slot2?.playerName?.split(' ').pop() ?? '';
             setFeed(set, `+1 ${n1} & ${n2} Blk Ast`);
 
-            await get().addPoint(SIDE.US);
+            await point;
           } catch {
             useUiStore.getState().showToast('Block record failed. Try again.', 'error');
             set({ pendingHblk: null });
@@ -1672,7 +1682,7 @@ export const useMatchStore = create((set, get) => ({
     await db.rallies.where('set_id').equals(s.currentSetId).delete();
     await db.substitutions.where('set_id').equals(s.currentSetId).delete();
     await db.timeouts.where('set_id').equals(s.currentSetId).delete();
-    await db.sets.update(s.currentSetId, { our_fudge: 0, opp_fudge: 0, libero_pending: null, manual_rotation: null });
+    await db.sets.update(s.currentSetId, { our_fudge: 0, opp_fudge: 0, libero_pending: null, manual_rotation: null, lineup_reset_at: null });
 
     // Rotation number is derived purely from where Player I starts (serve-order-1
     // row's court zone), not the stored start_rotation — keeps the pill honest to
@@ -1767,6 +1777,15 @@ export const useMatchStore = create((set, get) => ({
   setDigRating: async (contactId, rating) => {
     await db.contacts.update(contactId, { dig_rating: rating });
     set(s => ({ committedContacts: replaceOneContact(s.committedContacts, contactId, { dig_rating: rating }) }));
+  },
+
+  // Free ball rated 0 = their point. The point remembers the dig it came from, so
+  // undoing it also takes the 0 back off.
+  scoreZeroRating: async (contactId) => {
+    const point = get().addPoint(SIDE.THEM);
+    set((cur) => ({ actionHistory: cur.actionHistory.map((a, i) => (i === 0 ? { ...a, ratedContactId: contactId } : a)) }));
+    await get().setDigRating(contactId, 0);
+    await point;
   },
 
   dismissServeZoneModal: () => set({ pendingServeContact: null }),
@@ -1869,7 +1888,7 @@ export const useMatchStore = create((set, get) => ({
     const playerIds = lineupRows.map((r) => r.player_id);
     const players   = await db.players.bulkGet(playerIds);
 
-    // Reconstruct rotation-1 lineup (same shape as LiveMatchPage hydration)
+    // Reconstruct the starting lineup (same shape as LiveMatchPage hydration)
     let lineup = lineupRows
       .map((row, i) => ({
         position:      row.position,
@@ -1881,11 +1900,12 @@ export const useMatchStore = create((set, get) => ({
       }))
       .sort((a, b) => a.position - b.position);
 
-    // Advance to requested rotation (rotation 1 needs 0 rotations)
-    for (let i = 1; i < rotNum; i++) lineup = rotateFwd(lineup);
+    // The set may have started in any rotation: advance from that one.
+    const startRotation = rotationFromStartZone(lineup.find((sl) => sl.serveOrder === 1)?.position);
+    for (let i = (rotNum - startRotation + 6) % 6; i > 0; i--) lineup = rotateFwd(lineup);
 
-    const manualRotation = { rotation: rotNum, rallies: s.rallyCount };
-    saveOnSet(s.currentSetId, { manual_rotation: manualRotation, libero_pending: null });
+    const manualRotation = { rotation: rotNum, rallies: s.rallyCount, serve_side: serving ? SIDE.US : SIDE.THEM };
+    saveOnSet(s.currentSetId, { manual_rotation: manualRotation, libero_pending: null, lineup_reset_at: Date.now() });
     set({
       manualRotation,
       liberoPending:               null,
@@ -1958,6 +1978,7 @@ export const useMatchStore = create((set, get) => ({
       opp_fudge:        0,
       libero_pending:   null,
       manual_rotation:  null,
+      lineup_reset_at:  null,
       revising:         true, // cleared by finishRevisedSet; lets Resume land back in the redo
     });
     if (setRow?.match_id) {

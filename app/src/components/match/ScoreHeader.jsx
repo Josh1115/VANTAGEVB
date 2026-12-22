@@ -265,7 +265,7 @@ export const ScoreHeader = memo(function ScoreHeader({ liberoPlayer, liberoPlaye
   const flipped = flipLayout;
   const {
     ourScore, oppScore, ourSetsWon, oppSetsWon, setNumber, serveSide,
-    ourTimeouts, oppTimeouts, callTimeout, subsUsed, maxSubsPerSet, adjustScore,
+    ourTimeouts, oppTimeouts, callTimeout, subsUsed, maxSubsPerSet, fudgeScore,
     currentRun, lastFeedItem, pointHistory, format, lastSetScore, rotationNum,
     committedRallies, lineup,
   } = useMatchStore(useShallow((s) => ({
@@ -280,7 +280,7 @@ export const ScoreHeader = memo(function ScoreHeader({ liberoPlayer, liberoPlaye
     callTimeout:      s.useTimeout,
     subsUsed:         s.subsUsed,
     maxSubsPerSet:    s.maxSubsPerSet,
-    adjustScore:      s.adjustScore,
+    fudgeScore:       s.fudgeScore,
     currentRun:       s.currentRun,
     lastFeedItem:     s.lastFeedItem,
     pointHistory:     s.pointHistory,
@@ -672,8 +672,8 @@ export const ScoreHeader = memo(function ScoreHeader({ liberoPlayer, liberoPlaye
                 Adjust {nudgeLabel}
               </span>
               <div className="flex gap-3">
-                <NudgeBtn label="−" onTap={() => adjustScore(nudgeSide, -1)} />
-                <NudgeBtn label="+" onTap={() => adjustScore(nudgeSide,  1)} />
+                <NudgeBtn label="−" onTap={() => fudgeScore(nudgeSide, -1)} />
+                <NudgeBtn label="+" onTap={() => fudgeScore(nudgeSide,  1)} />
               </div>
             </div>
           </div>

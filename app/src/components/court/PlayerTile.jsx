@@ -85,7 +85,7 @@ const LIGHT_JERSEYS = new Set(['white', 'gray', 'yellow']);
 
 export const PlayerTile = memo(function PlayerTile({ slot, position, isServer, heat, stats, zoneHints, isSubIn = false, isDimmed = false }) {
   const {
-    recordContact, addPoint, tapHblk, setDigRating, requestAttackShot, requestKillPopup, requestAttackErrorPopup,
+    recordContact, addPoint, tapHblk, setDigRating, scoreZeroRating, requestAttackShot, requestKillPopup, requestAttackErrorPopup,
     pendingHblk, serveSide, rallyPhase,
     liberoId, playerNicknames, teamJerseyColor, liberoJerseyColor,
     rallyCount, rotationNum, lineup,
@@ -97,6 +97,7 @@ export const PlayerTile = memo(function PlayerTile({ slot, position, isServer, h
     requestKillPopup:    s.requestKillPopup,
     requestAttackErrorPopup: s.requestAttackErrorPopup,
     setDigRating:        s.setDigRating,
+    scoreZeroRating:     s.scoreZeroRating,
     pendingHblk:         s.pendingHblk,
     serveSide:           s.serveSide,
     rallyPhase:          s.rallyPhase,
@@ -127,7 +128,10 @@ export const PlayerTile = memo(function PlayerTile({ slot, position, isServer, h
   const [receiveType,        setReceiveType]        = useState(null);
   const [serveRecorded,      setServeRecorded]      = useState(false);
   const [sePending,          setSePending]          = useState(false);
-  const [pendingRating,      setPendingRating]      = useState(null); // null | { contactId, isFree } — dig/free contact awaiting an optional DigRTG/FreeRTG tap
+  const [ratingFor,          setPendingRating]      = useState(null); // null | { contactId, isFree } — dig/free contact awaiting an optional DigRTG/FreeRTG tap
+  // Undoing the dig takes its rating buttons down with it.
+  const ratingContactLives = useMatchStore((s) => !!ratingFor && s.committedContacts.some((c) => c.id === ratingFor.contactId));
+  const pendingRating = ratingContactLives ? ratingFor : null;
   const [passRing,           setPassRing]           = useState(null); // null | 0|1|2|3
   const [passBadge,          setPassBadge]          = useState(null); // null | { rating, key }
   const passRingTimer  = useRef(null);
@@ -518,7 +522,7 @@ export const PlayerTile = memo(function PlayerTile({ slot, position, isServer, h
               cls="bg-slate-700 text-slate-300 hover:bg-slate-600" />
             {pendingRating.isFree && (
               <Btn label="0"
-                onTap={() => { addPoint(SIDE.THEM); setDigRating(pendingRating.contactId, 0); setPendingRating(null); }}
+                onTap={() => { scoreZeroRating(pendingRating.contactId); setPendingRating(null); }}
                 cls="bg-red-900/80 text-red-200 hover:bg-red-800/90" />
             )}
             <Btn label="1"

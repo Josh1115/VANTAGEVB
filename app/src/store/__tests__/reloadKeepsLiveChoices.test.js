@@ -2,7 +2,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const setRow = { id: 1, set_number: 1, serving_first: 'us' };
-let subs = [], rallies = [], nextId = 1;
+let startZone = 1;
+let subs = [], rallies = [], contacts = [], nextId = 1;
 vi.mock('../../db/schema', () => {
   const rows = (get, put) => ({
     add: async (r) => { const id = nextId++; put([...get(), { ...r, id }]); return id; },
@@ -11,6 +12,9 @@ vi.mock('../../db/schema', () => {
   });
   return { db: {
     sets: { update: async (_id, patch) => { Object.assign(setRow, patch); } },
+    contacts: { ...rows(() => contacts, (v) => { contacts = v; }), update: async (id, patch) => { contacts = contacts.map((c) => (c.id === id ? { ...c, ...patch } : c)); } },
+    lineups: { where: () => ({ equals: () => ({ toArray: async () => base.map((b) => ({ position: b.position, serve_order: ((b.position - startZone + 6) % 6) + 1, player_id: b.playerId, position_label: b.positionLabel })) }) }) },
+    players: { bulkGet: async (ids) => ids.map((id) => byId[id]) },
     substitutions: rows(() => subs, (v) => { subs = v; }),
     rallies: rows(() => rallies, (v) => { rallies = v; }),
   } };
@@ -27,7 +31,7 @@ const reloaded = (libero2Id = null) => reconstructSetState({ setRow, allSets: [s
 const court = (st) => st.lineup.map((sl) => sl.playerId).join();
 
 beforeEach(() => {
-  subs = []; rallies = []; for (const k of ['libero_pending', 'manual_rotation']) delete setRow[k];
+  subs = []; rallies = []; contacts = []; for (const k of ['libero_pending', 'manual_rotation', 'lineup_reset_at', 'our_fudge', 'opp_fudge']) delete setRow[k];
   S().resetMatch(); S().setLineup(base, 1); S().setLibero(7, 'P7', '7'); S().setMatch(1, 1, 1, 'best_of_3', 15);
 });
 
@@ -64,5 +68,74 @@ describe('reload mid-set', () => {
     S().setLibero2(8, 'P8', '8');
     await S().swapLibero(byId[8], 2);
     expect(reloaded(8)).toMatchObject({ liberoId: 8, libero2Id: 7, liberoReplacedPlayerId: 3 });
+  });
+});
+
+describe('live stat phase', () => {
+  const score = () => [S().ourScore, S().oppScore];
+
+  it('undoes a double block and its point together, leaving the earlier point alone', async () => {
+    await S().addOppPoint('K');
+    const before = { score: score(), history: S().actionHistory.length };
+    await S().tapHblk(3); await S().tapHblk(4);
+    expect(score()).toEqual([1, 1]);
+    expect(contacts.filter((c) => c.result === 'block_assist' || c.result === 'assist').length + contacts.filter((c) => c.action === 'block').length).toBeGreaterThan(1);
+    expect(contacts.filter((c) => c.action === 'block').map((c) => c.rally_number)).toEqual([1, 1]);
+    await S().undoLast();
+    expect(score()).toEqual(before.score);
+    expect(S().actionHistory.length).toBe(before.history);
+    expect(contacts.filter((c) => c.action === 'block')).toEqual([]);
+    expect(rallies).toHaveLength(1);
+  });
+
+  it('drops a half-finished double block when the rally ends', async () => {
+    await S().tapHblk(3);
+    await S().addPoint('them');
+    expect(S().pendingHblk).toBe(null);
+  });
+
+  it('files the opponent block in the same rally as the attack error', async () => {
+    const at = { rally_number: S().rallyCount, rotation_num: S().rotationNum, serve_side: S().serveSide };
+    const point = S().addPoint('them');
+    const id = await S().recordContact({ player_id: 3, action: 'attack', result: 'error', ...at, _causedPoint: 'them' });
+    await point;
+    await S().recordOppBlock(id);
+    expect(contacts.find((c) => c.opponent_contact)).toMatchObject(at);
+    await S().undoLast();
+    expect(contacts).toEqual([]);
+    expect(score()).toEqual([0, 0]);
+  });
+
+  it('undoing the point from a free ball rated 0 clears the 0', async () => {
+    const id = await S().recordContact({ player_id: 3, action: 'dig', result: 'freeball' });
+    await S().scoreZeroRating(id);
+    expect(score()).toEqual([0, 1]);
+    expect(contacts[0].dig_rating).toBe(0);
+    await S().undoLast();
+    expect(score()).toEqual([0, 0]);
+    expect(contacts[0].dig_rating).toBe(null);
+  });
+
+  it('Reset to Rotation keeps starters, serve and subs used after a reload', async () => {
+    await S().substitutePlayer(2, byId[8], 'OH');
+    expect(court(reloaded())).toContain('8');
+    await new Promise((r) => setTimeout(r, 5));
+    await S().resetToRotation(3, false);
+    const same = () => { const r = reloaded(); expect(court(r)).toBe(court(S())); expect(r).toMatchObject({ rotationNum: S().rotationNum, serveSide: S().serveSide, subsUsed: S().subsUsed }); };
+    same();
+    expect(S().subsUsed).toBe(1);
+    await S().addPoint('us'); same(); // side-out from there
+    await new Promise((r) => setTimeout(r, 5));
+    await S().substitutePlayer(3, byId[8], 'MB'); same(); // a later sub still counts
+  });
+
+  it('Reset to Rotation is right when the set started in another rotation', async () => {
+    startZone = 5; // first server starts in zone 5 = rotation 3
+    try {
+      await S().resetToRotation(3, true);
+      expect(court(S())).toBe('1,2,3,4,5,6'); // the starting spots
+      await S().resetToRotation(1, true);
+      expect(S().lineup[0].playerId).toBe(5); // first server back in the serving spot
+    } finally { startZone = 1; }
   });
 });
