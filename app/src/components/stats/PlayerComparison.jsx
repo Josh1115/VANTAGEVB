@@ -83,8 +83,8 @@ export function PlayerComparison({ playerRows }) {
               const v1 = p1[key];
               const v2 = p2[key];
               if (v1 == null && v2 == null) return null;
-              const f1 = fmt ? fmt(v1) : (v1 ?? '—');
-              const f2 = fmt ? fmt(v2) : (v2 ?? '—');
+              const f1 = fmt ? fmt(v1, p1) : (v1 ?? '—');
+              const f2 = fmt ? fmt(v2, p2) : (v2 ?? '—');
               if (f1 === '—' && f2 === '—') return null;
               const n1 = v1 ?? 0;
               const n2 = v2 ?? 0;

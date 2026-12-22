@@ -1,3 +1,4 @@
+import { blockTotal } from '../stats/blockRules';
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { weekdayOf } from '../utils/playerProfile';
 import { useLogoColor, opponentColor } from '../utils/logoColor';
@@ -496,7 +497,7 @@ const ShareCard = ({ cardRef, match, sets, stats, teamColors, seasonRecord, play
       { label: 'KILLS', entry: best(s => s.k   ?? 0) },
       { label: 'ACES',  entry: best(s => s.ace  ?? 0) },
       { label: 'DIGS',  entry: best(s => s.dig  ?? 0) },
-      { label: 'BLKS',  entry: best(s => (s.bs ?? 0) + (s.ba ?? 0)) },
+      { label: 'BLKS',  entry: best(blockTotal) },
       { label: 'AST',   entry: best(s => s.ast  ?? 0) },
     ];
     return rows.filter(r => r.entry !== null).map(r => ({

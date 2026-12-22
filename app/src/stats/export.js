@@ -1,7 +1,8 @@
+import { blockTotal } from './blockRules';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import Papa from 'papaparse';
-import { fmtHitting, fmtPassRating, fmtPct, fmtCount, fmtRate, fmtDate } from './formatters';
+import { fmtBlocks, fmtHitting, fmtPassRating, fmtPct, fmtCount, fmtRate, fmtDate } from './formatters';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -199,7 +200,7 @@ const BOX_SCORE_COLUMNS = [
   { key: 'ae',      label: 'AE'   },
   { key: 'k_pct',   label: 'K%',   fmt: fmtPct },
   { key: 'hit_pct', label: 'HIT%', fmt: fmtHitting },
-  { key: 'blk',     label: 'BLK'  },
+  { key: 'blk',     label: 'BLK',  fmt: fmtBlocks },
   { key: 'dig',     label: 'DIG'  },
   { key: 'ast',     label: 'AST'  },
 ];
@@ -225,7 +226,7 @@ export function boxScoreFilename(match) {
 // who played still counts toward the team but has no row).
 export function buildBoxScoreRows(roster, playerStats, teamStats) {
   const value = (s, key) =>
-    key === 'blk' ? (s?.bs ?? 0) + (s?.ba ?? 0) : s?.[key];
+    key === 'blk' ? blockTotal(s) : s?.[key];
 
   // A hyphen (not an em dash) so the standard PDF font renders it cleanly.
   const cell = (col, val) => {

@@ -1,5 +1,6 @@
 // ESPN-style preview for a scheduled (future) match: matchup header, season
 // series, last 5, team stats comparison, leaders, head-to-head, scouting.
+import { blockTotal } from '../stats/blockRules';
 import { useState, lazy, Suspense } from 'react';
 import { useParams, useNavigate, Navigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -132,7 +133,7 @@ export function MatchPreviewPage() {
       ['Kills',   ps => ps.k],
       ['Aces',    ps => ps.ace],
       ['Digs',    ps => ps.dig],
-      ['Blocks',  ps => (ps.bs ?? 0) + (ps.ba ?? 0)],
+      ['Blocks',  blockTotal],
       ['Assists', ps => ps.ast],
     ];
     const leaders = seasonStats ? leaderDefs.map(([label, fn]) => {

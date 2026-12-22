@@ -28,8 +28,10 @@ export const fmtRawPct = (val) => fmt(val, v => v.toFixed(1) + '%');
 // Integer counts  (kills, aces, digs, etc.)
 export const fmtCount  = (val) => fmt(val, v => String(Math.round(v)));
 
-// Block totals — solo + assist (both counted as full block involvements)
-export const fmtBlocks = (val) => fmt(val, v => String(Math.round(v)));
+// Block totals — shows halves (7.5). Pass the stat row to keep rows made only of
+// stats from before the half-block change rounded, as they always were.
+export const fmtBlocks = (val, row) => fmt(val, v =>
+  Number.isInteger(v) || (row && !row.blk_new) ? String(Math.round(v)) : v.toFixed(1));
 
 // Fractional per-set rates  (KPS, BPS, DiPS, APS, etc.)
 export const fmtRate = (val) => fmt(val, v => v.toFixed(2));

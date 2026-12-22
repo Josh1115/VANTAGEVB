@@ -1,3 +1,4 @@
+import { blockTotal } from '../stats/blockRules';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { ourShortName } from '../utils/teamLabel';
 import { OppLogo } from '../components/shared/OppLogo';
@@ -1066,7 +1067,7 @@ export function ReportsPage() {
                   const rows = playerRows
                     .filter(r => (r.sp ?? 0) > 0)
                     .map(r => {
-                      const pPts   = (r.k ?? 0) + (r.ace ?? 0) + (r.bs ?? 0) + (r.ba ?? 0);
+                      const pPts   = (r.k ?? 0) + (r.ace ?? 0) + blockTotal(r);
                       const pFault = (r.se ?? 0) + (r.ae ?? 0) + (r.net ?? 0) + (r.lift ?? 0)
                                    + (r.bhe ?? 0) + (r.fbe ?? 0) + (r.p0 ?? 0);
                       const ptPct    = teamPts > 0 ? (pPts   / teamPts) * 100 : null;

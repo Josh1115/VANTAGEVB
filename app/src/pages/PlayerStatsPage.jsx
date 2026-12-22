@@ -1,3 +1,4 @@
+import { blockTotal } from '../stats/blockRules';
 import { useState, useEffect, useMemo } from 'react';
 import { ourShortName } from '../utils/teamLabel';
 import { TeamLogo } from '../components/shared/TeamLogo';
@@ -23,7 +24,7 @@ import {
   getRalliesForMatchesWithMatchId,
 } from '../stats/queries';
 import { TAB_COLUMNS, SERVING_COLS } from '../stats/columns';
-import { fmt, fmtCount, fmtHitting, fmtPassRating, fmtPct, fmtVER } from '../stats/formatters';
+import { fmt, fmtBlocks, fmtCount, fmtHitting, fmtPassRating, fmtPct, fmtVER } from '../stats/formatters';
 import { PROJECTION_MIN_MATCHES, buildProjectedRow, buildCareerProjectedRow, SEASONS_LEFT_BY_GRADE } from '../stats/projection';
 import { useProjectedSeasonMatches } from '../hooks/useSettingsStorage';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -247,7 +248,7 @@ function rankAmong(value, allValues, higherIsBetter = true) {
 
 function PlayerReportCard({ row, allRows = [], teamPoints = 0, oppPoints = 0 }) {
   // Offensive production share
-  const playerPts   = (row.k ?? 0) + (row.ace ?? 0) + (row.bs ?? 0) + (row.ba ?? 0);
+  const playerPts   = (row.k ?? 0) + (row.ace ?? 0) + blockTotal(row);
   const playerFault = (row.se ?? 0) + (row.ae ?? 0) + (row.net ?? 0) + (row.lift ?? 0)
                     + (row.bhe ?? 0) + (row.fbe ?? 0) + (row.p0 ?? 0);
   const ptSharePct    = teamPoints > 0 ? (playerPts / teamPoints) * 100 : null;
@@ -256,7 +257,7 @@ function PlayerReportCard({ row, allRows = [], teamPoints = 0, oppPoints = 0 }) 
   // Rankings among teammates (players with sp > 0)
   const verRank      = rankAmong(row.ver, allRows.map(r => r.ver), true);
   const ptRank       = rankAmong(playerPts, allRows.map(r =>
-    (r.k ?? 0) + (r.ace ?? 0) + (r.bs ?? 0) + (r.ba ?? 0)), true);
+    (r.k ?? 0) + (r.ace ?? 0) + blockTotal(r)), true);
   const faultRank    = rankAmong(playerFault, allRows.map(r =>
     (r.se ?? 0) + (r.ae ?? 0) + (r.net ?? 0) + (r.lift ?? 0) +
     (r.bhe ?? 0) + (r.fbe ?? 0) + (r.p0 ?? 0)), false);
@@ -469,7 +470,7 @@ function buildByGameRows(trends, wpaByMatch = {}, pid) {
     // A match still being played has no result yet (sets can be 1-0 mid-match).
     const wpaFields = { wpa: wpa?.wpa ?? null, wpa_pos: wpa?.wpa_pos ?? null, wpa_neg: wpa?.wpa_neg ?? null, playoff: m.matchType === 'ihsa-playoffs', away: m.location === 'away', ...(m.status === 'in_progress' ? null : matchResult(m.ourSets, m.oppSets)) };
     if (!row) return { _key: m.id, date: dateStr, day, opp, oppAbbr, si_pct: null, ace: null, se: null, k: null, ae: null, hit_pct: null, blks: null, dig: null, ast: null, ver: null, ...wpaFields };
-    return { _key: m.id, date: dateStr, day, opp, oppAbbr, ...row, blks: (row.bs ?? 0) + (row.ba ?? 0), ...wpaFields };
+    return { _key: m.id, date: dateStr, day, opp, oppAbbr, ...row, blks: blockTotal(row), ...wpaFields };
   });
 }
 
@@ -510,7 +511,7 @@ const BY_GAME_COLS = [
   { key: 'k',      label: 'K',    fmt: fmtCount     },
   { key: 'ae',     label: 'AE',   fmt: fmtCount     },
   { key: 'hit_pct',label: 'HIT%', fmt: fmtHitting   },
-  { key: 'blks',   label: 'BLKS', fmt: fmtCount     },
+  { key: 'blks',   label: 'BLKS', fmt: fmtBlocks    },
   { key: 'dig',    label: 'DIG',  fmt: fmtCount     },
   { key: 'ast',    label: 'AST',  fmt: fmtCount     },
   { key: 'ver',    label: 'VER',  fmt: fmtVER       },

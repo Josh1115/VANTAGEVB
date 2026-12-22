@@ -1,3 +1,4 @@
+import { blockTotal } from '../stats/blockRules';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { OppLogo } from '../components/shared/OppLogo';
 import { isFinalYear, gradeInSeason } from '../utils/seasonUtils';
@@ -95,7 +96,7 @@ function groupByMatch(contacts) {
 }
 
 function getStatValue(stats, key) {
-  if (key === 'blk') return (stats.bs ?? 0) + (stats.ba ?? 0) || null;
+  if (key === 'blk') return blockTotal(stats) || null;
   return stats[key] ?? null;
 }
 
@@ -1396,7 +1397,7 @@ export function RecordsPage() {
       name: playerNames[pid] ?? '?',
       k:   s.k   ?? 0,
       ace: s.ace  ?? 0,
-      blk: (s.bs ?? 0) + (s.ba ?? 0),
+      blk: blockTotal(s),
       ast: s.ast  ?? 0,
       dig: s.dig  ?? 0,
     }));

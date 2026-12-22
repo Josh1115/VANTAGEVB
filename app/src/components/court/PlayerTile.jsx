@@ -1,3 +1,4 @@
+import { blockTotal } from '../../stats/blockRules';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMatchStore } from '../../store/matchStore';
@@ -245,7 +246,7 @@ export const PlayerTile = memo(function PlayerTile({ slot, position, isServer, h
     if (!s) return { k: 0, ace: 0, se: 0, dig: 0, blk: 0, ae: 0, apr: null };
     return {
       k: s.k, ace: s.ace, se: s.se, dig: s.dig,
-      blk: s.bs + s.ba,
+      blk: blockTotal(s),
       ae: s.ae,
       apr: s.apr != null ? s.apr.toFixed(1) : null,
     };

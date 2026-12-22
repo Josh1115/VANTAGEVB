@@ -1,3 +1,4 @@
+import { usesHalfBlocks } from './blockRules';
 import {
   getContactsForMatch, getRalliesForMatch, getSetsPlayedCount,
   getContactsForMatches, getMatchesForSeason, getRalliesForMatches,
@@ -36,7 +37,7 @@ function mkAccum() {
     // error actions (L/DBL/NET tap on PlayerTile)
     lift: 0, dbl: 0, net: 0,
     // block
-    bs: 0, ba: 0, be: 0, bt: 0,
+    bs: 0, ba: 0, ba_half: 0, be: 0, bt: 0, // ba_half = assists under the 0.5 rule (blockRules.js)
     // dig
     dig: 0, fb_dig: 0, de: 0,
     // DigRTG/FreeRTG — offensive-options rating optionally tagged after a dig
@@ -51,7 +52,7 @@ function mkAccum() {
 }
 
 // count > 1 is used by synthetic box-score contacts to represent aggregate totals
-function accumContact(p, { action, result, serve_type, receive_type, error_type, kill_type, dig_rating, count = 1 }) {
+function accumContact(p, { action, result, serve_type, receive_type, error_type, kill_type, dig_rating, timestamp, count = 1 }) {
   const n = count;
   if (action === 'serve') {
     p.sa += n;
@@ -113,7 +114,7 @@ function accumContact(p, { action, result, serve_type, receive_type, error_type,
     if (result === 'ball_handling_error') p.bhe += n;
   } else if (action === 'block') {
     if (result === 'solo')   p.bs += n;
-    if (result === 'assist') p.ba += n;
+    if (result === 'assist') { p.ba += n; if (usesHalfBlocks(timestamp)) p.ba_half += n; }
     if (result === 'error')  p.be += n;
     if (result === 'touch')  p.bt += n;
   } else if (action === 'dig') {
@@ -221,6 +222,8 @@ function deriveStats(p, sp, posLabel = null) {
     // Blocking
     bs: p.bs, ba: p.ba, be: p.be, bt: p.bt,
     blk: p.bs + p.ba * 0.5,
+    blk_tot: p.bs + p.ba - p.ba_half * 0.5, // see blockRules.js
+    blk_new: p.ba_half > 0,
     bps: div(p.bs + p.ba * 0.5, sp),
 
     // Defense

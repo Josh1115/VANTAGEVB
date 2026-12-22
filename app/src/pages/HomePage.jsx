@@ -1,3 +1,4 @@
+import { blockTotal } from '../stats/blockRules';
 import { Fragment, useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
 import { TeamLogo } from '../components/shared/TeamLogo';
 import { findMatchOpponent } from '../utils/shrinkLogo';
@@ -876,7 +877,7 @@ export function HomePage() {
     const leaders = {
       kills:   findLeader(ps => ps.k   ?? 0),
       aces:    findLeader(ps => ps.ace  ?? 0),
-      blocks:  findLeader(ps => (ps.bs ?? 0) + (ps.ba ?? 0)),
+      blocks:  findLeader(blockTotal),
       digs:    findLeader(ps => ps.dig  ?? 0),
       assists: findLeader(ps => ps.ast ?? 0),
       rec:     findLeader(ps => ps.pa   ?? 0),
@@ -898,7 +899,7 @@ export function HomePage() {
       leaderDeltas = {
         kills:   ld('kills',   leaders.kills?.id,   ps => ps.k   ?? 0),
         aces:    ld('aces',    leaders.aces?.id,    ps => ps.ace  ?? 0),
-        blocks:  ld('blocks',  leaders.blocks?.id,  ps => (ps.bs ?? 0) + (ps.ba ?? 0)),
+        blocks:  ld('blocks',  leaders.blocks?.id,  blockTotal),
         digs:    ld('digs',    leaders.digs?.id,    ps => ps.dig  ?? 0),
         assists: ld('assists', leaders.assists?.id, ps => ps.ast  ?? 0),
         rec:     ld('rec',     leaders.rec?.id,     ps => ps.pa   ?? 0),

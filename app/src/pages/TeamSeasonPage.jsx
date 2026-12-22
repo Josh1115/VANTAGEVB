@@ -1,3 +1,5 @@
+import { fmtBlocks } from '../stats/formatters';
+import { blockTotal } from '../stats/blockRules';
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -36,7 +38,7 @@ function buildMatchStats(match, contacts, setsCount) {
     sets:    setsCount,
     k:       ts.k       ?? 0,
     ace:     ts.ace     ?? 0,
-    blk:     (ts.bs ?? 0) + (ts.ba ?? 0),
+    blk:     blockTotal(ts),
     dig:     ts.dig     ?? 0,
     ast:     ts.ast     ?? 0,
     rec:     ts.pa      ?? 0,
@@ -96,7 +98,7 @@ function ChartTooltip({ active, payload, label, decimals }) {
         <OppLogo name={payload[0]?.payload?.oppFull} className="h-5 w-auto max-w-[2rem]" />
         {payload[0]?.payload?.oppFull || label}
       </p>
-      <p className="font-bold text-white">{val != null ? (decimals > 0 ? Number(val).toFixed(decimals) : Math.round(val)) : '—'}</p>
+      <p className="font-bold text-white">{val != null ? (decimals > 0 ? Number(val).toFixed(decimals) : Math.round(val * 10) / 10) : '—'}</p>
     </div>
   );
 }
@@ -328,7 +330,7 @@ export function TeamSeasonPage() {
             <div className="grid grid-cols-5 gap-2">
               <StatTile label="K"    value={fmtVal(seasonTotals.k)} />
               <StatTile label="ACE"  value={fmtVal(seasonTotals.ace)} />
-              <StatTile label="BLK"  value={fmtVal((seasonTotals.bs ?? 0) + (seasonTotals.ba ?? 0))} />
+              <StatTile label="BLK"  value={fmtBlocks(blockTotal(seasonTotals))} />
               <StatTile label="DIG"  value={fmtVal(seasonTotals.dig)} />
               <StatTile label="AST"  value={fmtVal(seasonTotals.ast)} />
             </div>

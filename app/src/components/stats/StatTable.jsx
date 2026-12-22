@@ -96,7 +96,7 @@ export function StatTable({ columns, rows, totalsRow, totalsRowLabel, extraTotal
                     col.cellClass?.(row[col.key], row)
                   )}
                 >
-                  {col.render ? col.render(row[col.key], row) : col.fmt ? col.fmt(row[col.key]) : (row[col.key] ?? '—')}
+                  {col.render ? col.render(row[col.key], row) : col.fmt ? col.fmt(row[col.key], row) : (row[col.key] ?? '—')}
                 </td>
               ))}
             </tr>
@@ -138,7 +138,7 @@ export function StatTable({ columns, rows, totalsRow, totalsRowLabel, extraTotal
                   >
                     {showLabel
                       ? tLabel
-                      : col.fmt ? col.fmt(tRow[col.key]) : (tRow[col.key] ?? '—')}
+                      : col.fmt ? col.fmt(tRow[col.key], tRow) : (tRow[col.key] ?? '—')}
                   </td>
                 );
               })}

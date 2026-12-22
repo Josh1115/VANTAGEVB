@@ -1,3 +1,4 @@
+import { blockTotal } from '../stats/blockRules';
 import { Fragment, useState, useEffect, useRef } from 'react';
 import { ourShortName } from '../utils/teamLabel';
 import { TeamLogo } from '../components/shared/TeamLogo';
@@ -137,7 +138,7 @@ export function SeasonDetailPage() {
       leaders: {
         kills:   findLeader(s => s.k   ?? 0),
         aces:    findLeader(s => s.ace  ?? 0),
-        blocks:  findLeader(s => (s.bs ?? 0) + (s.ba ?? 0)),
+        blocks:  findLeader(blockTotal),
         digs:    findLeader(s => s.dig  ?? 0),
         assists: findLeader(s => s.ast ?? 0),
         rec:     findLeader(s => s.pa   ?? 0),
