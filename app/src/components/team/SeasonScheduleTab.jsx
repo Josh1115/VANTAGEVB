@@ -13,13 +13,13 @@ import { fmtDate, fmtHitting, fmtPct } from '../../stats/formatters';
 import { computeMatchStats, computeTeamStats, computePlayerStats } from '../../stats/engine';
 import { STORAGE_KEYS, getPlayoffLabel } from '../../utils/storage';
 import { matchDateISO, todayLocalDateStr } from '../../utils/matchDate';
-import { deleteMatch, getContactsForMatches, findOrCreateOpponent, normOppName } from '../../stats/queries';
+import { deleteMatch, getContactsForMatches, getSetsByPlayer, findOrCreateOpponent, normOppName } from '../../stats/queries';
 import { SharedLogoSuggestion } from '../shared/SharedLogoSuggestion';
 import { clearMatchTombstone } from '../../stats/merge';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
-import { getMaxPrepsTeamId, maxPrepsProblems } from '../../utils/maxPreps';
+import { getMaxPrepsTeamId, maxPrepsProblems, withNoStatPlayers } from '../../utils/maxPreps';
 import { SwipeableMatchCard } from '../ui/SwipeableMatchCard';
 import { PostSeasonModal } from '../shared/PostSeasonModal';
 import { SeasonInfoCard } from '../shared/SeasonInfoCard';
@@ -171,14 +171,15 @@ export function SeasonScheduleTab({ seasonId }) {
   async function handleMaxPreps(e, matchId) {
     e.stopPropagation();
     const uuid = getMaxPrepsTeamId(data.team);
-    const stats = await computeMatchStats(matchId);
+    const [stats, setCounts] = await Promise.all([computeMatchStats(matchId), getSetsByPlayer(matchId)]);
+    const rows = withNoStatPlayers(stats.players, setCounts, playerNames);
     const match = matches.find((m) => m.id === matchId);
     // Export code (PDF/CSV libraries) loads only when a download is tapped.
     const download = async () => {
       const { exportMaxPrepsCSV, maxPrepsFilename } = await import('../../stats/export');
-      exportMaxPrepsCSV(stats.players, playerNames, playerJerseys, stats.setsPlayed, uuid, maxPrepsFilename(match));
+      exportMaxPrepsCSV(rows, playerNames, playerJerseys, setCounts, uuid, maxPrepsFilename(match));
     };
-    const problems = maxPrepsProblems(uuid, Object.keys(stats.players), playerNames, playerJerseys);
+    const problems = maxPrepsProblems(uuid, Object.keys(rows), playerNames, playerJerseys);
     if (problems.length) { setMaxPrepsWarn({ message: `${problems.join(' ')} MaxPreps may reject this file.`, download }); return; }
     download();
   }

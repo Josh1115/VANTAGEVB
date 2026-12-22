@@ -73,11 +73,12 @@ const MAXPREPS_HEADERS = [
   'BlocksErrors', 'BallHandlingAttempt', 'Assists', 'AssistsErrors', 'Digs', 'DigsErrors',
 ];
 
-export function exportMaxPrepsCSV(playerStats, playerNames, playerJerseys, setsPlayed, teamUUID = '', filename = 'maxpreps-stats.txt') {
+// setCounts = { [playerId]: sets that player was in } (getSetsByPlayer).
+export function buildMaxPrepsText(playerStats, playerNames, playerJerseys, setCounts, teamUUID = '') {
   const n = (v) => v ?? 0;
   const dataRows = playerRows(playerStats, playerNames).map(({ id, ...s }) => [
     playerJerseys[id] ?? '',
-    setsPlayed,
+    n(setCounts[id]),
     n(s.sa),
     n(s.ace),
     n(s.se),
@@ -101,8 +102,12 @@ export function exportMaxPrepsCSV(playerStats, playerNames, playerJerseys, setsP
   if (teamUUID) lines.push(teamUUID);
   lines.push(MAXPREPS_HEADERS.join('|'));
   lines.push(...dataRows);
+  return lines.join('\n');
+}
 
-  triggerDownload(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8;' }), filename);
+export function exportMaxPrepsCSV(playerStats, playerNames, playerJerseys, setCounts, teamUUID = '', filename = 'maxpreps-stats.txt') {
+  const text = buildMaxPrepsText(playerStats, playerNames, playerJerseys, setCounts, teamUUID);
+  triggerDownload(new Blob([text], { type: 'text/plain;charset=utf-8;' }), filename);
 }
 
 // ── PDF Export ────────────────────────────────────────────────────────────────

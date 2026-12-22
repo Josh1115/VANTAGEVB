@@ -18,7 +18,7 @@ import { computeMatchStats,
          aggregateXKTeamStats, computeWinCorrelation, pickMetricVal,
          computeTimeoutEffectiveness } from '../stats/engine';
 import { TeamTotalsStrip } from '../components/stats/TeamTotalsStrip';
-import { getRalliesForMatch, getRalliesForMatches, findOrCreateOpponent, getContactsForMatches } from '../stats/queries';
+import { getRalliesForMatch, getRalliesForMatches, findOrCreateOpponent, getContactsForMatches, getSetsByPlayer } from '../stats/queries';
 // Export code (PDF/CSV libraries) loads only when a download is tapped.
 const loadExport = () => import('../stats/export');
 import { fmtHitting, fmtPassRating, fmtPct, fmtCount, fmtDate } from '../stats/formatters';
@@ -49,7 +49,7 @@ import { Modal } from '../components/ui/Modal';
 import { TrialUnlockedModal } from '../components/match/TrialUnlockedModal';
 import { usePlan } from '../hooks/usePlan';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
-import { getMaxPrepsTeamId, maxPrepsProblems } from '../utils/maxPreps';
+import { getMaxPrepsTeamId, maxPrepsProblems, withNoStatPlayers } from '../utils/maxPreps';
 import { FORMAT, MATCH_STATUS, ORG_COLOR_HEX } from '../constants';
 import { STORAGE_KEYS, getPlayoffLabel } from '../utils/storage';
 import { matchDateISO, todayLocalDateStr } from '../utils/matchDate';
@@ -1412,10 +1412,11 @@ export function MatchSummaryPage() {
     exportMatchCSV(stats.players, playerNames, `match-${id}-stats.csv`);
   }
 
-  const maxPrepsIdRef = useRef('');
+  const maxPrepsRef = useRef(null); // { uuid, rows, setCounts } for the pending download
   async function downloadMaxPreps() {
     const { exportMaxPrepsCSV, maxPrepsFilename } = await loadExport();
-    exportMaxPrepsCSV(stats.players, playerNames, playerJerseys, stats.setsPlayed, maxPrepsIdRef.current, maxPrepsFilename(match));
+    const { uuid, rows, setCounts } = maxPrepsRef.current;
+    exportMaxPrepsCSV(rows, playerNames, playerJerseys, setCounts, uuid, maxPrepsFilename(match));
   }
 
   // MaxPreps matches players by jersey # and needs this team's ID on line 1 —
@@ -1424,8 +1425,11 @@ export function MatchSummaryPage() {
     if (!stats || !match) return;
     const season = match.season_id != null ? await db.seasons.get(match.season_id) : null;
     const team   = season ? await db.teams.get(season.team_id) : null;
-    maxPrepsIdRef.current = getMaxPrepsTeamId(team);
-    const problems = maxPrepsProblems(maxPrepsIdRef.current, Object.keys(stats.players), playerNames, playerJerseys);
+    const uuid = getMaxPrepsTeamId(team);
+    const setCounts = await getSetsByPlayer(id);
+    const rows = withNoStatPlayers(stats.players, setCounts, playerNames);
+    maxPrepsRef.current = { uuid, rows, setCounts };
+    const problems = maxPrepsProblems(uuid, Object.keys(rows), playerNames, playerJerseys);
     if (problems.length) {
       setMaxPrepsWarn(`${problems.join(' ')} MaxPreps may reject this file.`);
       return;

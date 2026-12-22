@@ -1,6 +1,7 @@
 import { db } from '../db/schema';
 import { addTombstone, otherMatchSharesKey, tombstoneKeyForMatch, tombstoneKeyForMatchUid, tombstoneKeyForSeason } from './merge';
 import { markDeleted } from './deleteMarkers';
+import { setsByPlayer } from '../utils/maxPreps';
 import { STORAGE_KEYS, getIntStorage, setStorageItem } from '../utils/storage';
 
 // Looks up an opponent by exact name, creating it if it doesn't exist yet.
@@ -29,6 +30,18 @@ export async function findOrCreateOpponent(name) {
 
 export const getContactsForMatch = (matchId) =>
   db.contacts.where('match_id').equals(matchId).toArray();
+
+// Sets each player was in, for the MaxPreps file (see setsByPlayer).
+export async function getSetsByPlayer(matchId) {
+  const sets = await db.sets.where('match_id').equals(matchId).toArray();
+  const ids = sets.map((s) => s.id);
+  const [lineups, subs, contacts] = await Promise.all([
+    db.lineups.where('set_id').anyOf(ids).toArray(),
+    db.substitutions.where('set_id').anyOf(ids).toArray(),
+    getContactsForMatch(matchId),
+  ]);
+  return setsByPlayer({ sets, lineups, subs, contacts });
+}
 
 // Count of sets used as denominator in per-set stats (KPS, DiPS, etc.)
 // Counts complete sets + 1 if a set is currently in progress.
