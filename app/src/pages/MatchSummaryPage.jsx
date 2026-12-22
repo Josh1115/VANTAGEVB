@@ -1562,8 +1562,9 @@ export function MatchSummaryPage() {
         <>
           {/* Match header */}
           <div className="px-4 pt-4 pb-2">
-            {/* Top row: match info + Top Performers side by side */}
-            <div className="grid grid-cols-[1fr_24rem] gap-4 items-stretch">
+            {/* Match info + Top Performers: side by side on wide screens, stacked on
+                upright tablets/phones, where both don't fit across. */}
+            <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[1fr_24rem] gap-4 items-stretch">
               {/* Left: match identity + set scores. One ✎ opens the edit menu. */}
               {(() => {
                 const complete = match.status === 'complete';

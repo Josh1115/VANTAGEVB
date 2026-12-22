@@ -26,6 +26,12 @@ describe('teamRank', () => {
     expect(statValue(byId[11], ACES)).toBeCloseTo(0.9);
     expect(teamRank(byId, 11, ACES)).toBe(1);
   });
+  it('zero of a counted stat = no rank; a .000 hitter still ranks', () => {
+    const team = { 1: { sp: 5, dig: 0, hit_pct: 0, ta: 20 }, 2: { sp: 5, dig: 4, hit_pct: 0.2, ta: 20 } };
+    expect(teamRank(team, 1, { key: 'dig' })).toBe(null);
+    expect(teamRank(team, 2, { key: 'dig' })).toBe(1);
+    expect(teamRank(team, 1, HIT)).toBe(2);
+  });
   it('unknown player = no rank', () => expect(teamRank(byId, 99, DIPS)).toBe(null));
 });
 

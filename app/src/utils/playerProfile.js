@@ -19,12 +19,13 @@ const qualifies = (row, stat) => !stat.min || (row?.[stat.min.field] ?? 0) >= st
 
 // 1-based rank of `pid` among teammates for this stat (higher = better).
 // `byId` = computePlayerStats output ({ [playerId]: row }). null when the
-// player has no value or doesn't meet the volume minimum.
+// player has no value, doesn't meet the volume minimum, or has zero of a
+// counted stat ("0 digs, 4th on team" says nothing).
 export function teamRank(byId, pid, stat) {
   const entries = Object.entries(byId ?? {}).filter(([, r]) => (r?.sp ?? 0) > 0 && qualifies(r, stat));
   const me = entries.find(([id]) => String(id) === String(pid));
   const mine = me ? statValue(me[1], stat) : null;
-  if (mine == null) return null;
+  if (mine == null || (mine === 0 && !stat.min)) return null;
   return entries.filter(([, r]) => { const v = statValue(r, stat); return v != null && v > mine; }).length + 1;
 }
 
