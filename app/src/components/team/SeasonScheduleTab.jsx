@@ -172,7 +172,7 @@ export function SeasonScheduleTab({ seasonId }) {
     e.stopPropagation();
     const uuid = getMaxPrepsTeamId(data.team);
     const [stats, setCounts] = await Promise.all([computeMatchStats(matchId), getSetsByPlayer(matchId)]);
-    const rows = withNoStatPlayers(stats.players, setCounts, playerNames);
+    const rows = withNoStatPlayers(stats.players, setCounts, playerNames, stats.servingPoints);
     const match = matches.find((m) => m.id === matchId);
     // Export code (PDF/CSV libraries) loads only when a download is tapped.
     const download = async () => {

@@ -62,8 +62,11 @@ export function setsByPlayer({ sets, lineups, subs, contacts }) {
   return out;
 }
 
-// Adds an empty stat line for rostered players who got in but recorded nothing.
-export function withNoStatPlayers(playerStats, setCounts, playerNames) {
+// Player rows for the MaxPreps file: everyone with a stat, plus an empty line for
+// rostered players who got in but recorded nothing. servingPoints = { [playerId]: n }
+// from computeServingPoints; MaxPreps counts every team point won on a player's serve.
+export function withNoStatPlayers(playerStats, setCounts, playerNames, servingPoints = {}) {
   const extra = Object.keys(setCounts).filter((id) => !playerStats[id] && playerNames[id] != null);
-  return { ...playerStats, ...Object.fromEntries(extra.map((id) => [id, {}])) };
+  const ids = [...Object.keys(playerStats), ...extra];
+  return Object.fromEntries(ids.map((id) => [id, { ...playerStats[id], srv_pt: servingPoints[id] ?? 0 }]));
 }

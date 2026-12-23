@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { setsByPlayer, withNoStatPlayers } from '../maxPreps';
 import { buildMaxPrepsText } from '../../stats/export';
+import { computeServingPoints } from '../../stats/engine';
 
 const sets = [1, 2, 3].map((id) => ({ id, status: 'complete' }));
 const start = (set_id, ...pids) => pids.map((player_id) => ({ set_id, player_id }));
@@ -44,5 +45,18 @@ describe('MaxPreps sets per player', () => {
     expect(lines).toHaveLength(4);
     expect(lines[2].split('|').slice(0, 8)).toEqual(['4', '1', '0', '0', '0', '0', '9', '6']);
     expect(lines[3]).toBe(['7', '3', ...Array(17).fill('0')].join('|'));
+  });
+  it('serving points = every point won on their serve, not just aces', () => {
+    const won = (server_player_id, serve_side = 'us', point_winner = 'us') => ({ server_player_id, serve_side, point_winner });
+    const pts = computeServingPoints([
+      ...Array(8).fill(won(10)), won(10, 'us', 'them'), won(null, 'them', 'us'), won(11),
+    ]);
+    const names = { 10: 'Emma', 11: 'Ana', 12: 'Bea' };
+    const rows = withNoStatPlayers({ 10: { sa: 9, ace: 2 }, 12: { sa: 1, ace: 1 } }, { 11: 1 }, names, pts);
+    const out = buildMaxPrepsText(rows, names, { 10: '4', 11: '7', 12: '9' }, { 10: 1, 11: 1, 12: 1 }).split('\n').slice(1);
+    const col = (jersey) => out.map((l) => l.split('|')).find((l) => l[0] === jersey);
+    expect(col('4').slice(2, 6)).toEqual(['9', '2', '0', '8']);
+    expect(col('7')[5]).toBe('1');  // no stat line, but we won a point on their serve
+    expect(col('9')[5]).toBe('1');  // ace added by hand with no rally still counts
   });
 });

@@ -21,6 +21,14 @@ import { getIntStorage, STORAGE_KEYS } from './storage';
 // 1.0 = Aug 2026 season launch, +1 per month of new features).
 export const RELEASES = [
   {
+    id: '2026-12-23',
+    version: '2.1.2',
+    date: 'Dec 23, 2026',
+    fixes: [
+      "MaxPreps files now count every point your team wins on a player's serve, not just aces. To update a past match, download its file again and re-upload it.",
+    ],
+  },
+  {
     id: '2026-12-22',
     version: '2.1.1',
     date: 'Dec 22, 2026',

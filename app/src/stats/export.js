@@ -82,7 +82,7 @@ export function buildMaxPrepsText(playerStats, playerNames, playerJerseys, setCo
     n(s.sa),
     n(s.ace),
     n(s.se),
-    n(s.ace),                        // ServingPoints = aces (direct serving points)
+    Math.max(n(s.srv_pt), n(s.ace)), // ServingPoints = rallies we won on their serve (never below aces)
     n(s.ta),
     n(s.k),
     n(s.ae),

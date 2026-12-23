@@ -1415,7 +1415,7 @@ export function MatchSummaryPage() {
     const team   = season ? await db.teams.get(season.team_id) : null;
     const uuid = getMaxPrepsTeamId(team);
     const setCounts = await getSetsByPlayer(id);
-    const rows = withNoStatPlayers(stats.players, setCounts, playerNames);
+    const rows = withNoStatPlayers(stats.players, setCounts, playerNames, stats.servingPoints);
     maxPrepsRef.current = { uuid, rows, setCounts };
     const problems = maxPrepsProblems(uuid, Object.keys(rows), playerNames, playerJerseys);
     if (problems.length) {
