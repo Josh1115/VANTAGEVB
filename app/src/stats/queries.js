@@ -88,6 +88,8 @@ export const getRalliesForMatch = async (matchId) => {
 // Saved per-match lists (stats/contactCache.js); same rows/order as anyOf().
 export { getContactsForMatches } from './contactCache';
 
+export const getMatch = (matchId) => db.matches.get(matchId);
+
 export const getMatchesForSeason = (seasonId) =>
   db.matches.where('season_id').equals(seasonId).toArray();
 

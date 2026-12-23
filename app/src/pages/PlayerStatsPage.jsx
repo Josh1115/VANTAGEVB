@@ -14,10 +14,11 @@ import {
 import { db } from '../db/schema';
 import { SCHOOL_YEAR_CLS, ORG_COLOR_HEX } from '../constants';
 import { recordsForPlayer, countDoubles, careerClub, comboClubs, CAREER_CLUB_TIERS } from '../utils/seasonRecords';
-import { computePlayerStats, computePlayerTrends, computeTeamStats, computePlayerWPA, computePQ, computePlayerRotationPassing } from '../stats/engine';
+import { computePlayerStats, computePlayerTrends, computeTeamStats, computePlayerWPA, wpaSetInfo, computePQ, computePlayerRotationPassing } from '../stats/engine';
 import {
   getContactsForMatches,
   getBatchSetsPlayedCount,
+  getSetsForMatches,
   getPlayerPositionsForMatches,
   getOurScoredForMatches,
   getOppScoredForMatches,
@@ -481,21 +482,23 @@ async function loadSeasonGameRows(seasonId, pid) {
     .sortBy('date');
   if (!ms.length) return [];
   const ids = ms.map(m => m.id);
-  const [contacts, setsPerMatch, positions, rallies] = await Promise.all([
+  const [contacts, setsPerMatch, positions, rallies, sets] = await Promise.all([
     getContactsForMatches(ids),
     getBatchSetsPlayedCount(ids),
     getPlayerPositionsForMatches(ids),
     getRalliesForMatchesWithMatchId(ids),
+    getSetsForMatches(ids),
   ]);
   const trends = computePlayerTrends(ms, contacts, setsPerMatch, positions);
-  const { pAlpha, pBeta, qAlpha, qBeta } = computePQ(rallies);
+  const pq = computePQ(rallies);
+  const setInfo = wpaSetInfo(ms, sets);
   const contactByMatch = {};
   for (const c of contacts) (contactByMatch[c.match_id] ??= []).push(c);
   const rallyByMatch = {};
   for (const r of rallies) (rallyByMatch[r.match_id] ??= []).push(r);
   const wpaByMatch = {};
   for (const m of ms) {
-    const wpa = computePlayerWPA(contactByMatch[m.id] ?? [], rallyByMatch[m.id] ?? [], pAlpha, pBeta, qAlpha, qBeta);
+    const wpa = computePlayerWPA(contactByMatch[m.id] ?? [], rallyByMatch[m.id] ?? [], pq, setInfo);
     wpaByMatch[m.id] = wpa[String(pid)] ?? null;
   }
   return buildByGameRows(trends, wpaByMatch, pid);
@@ -667,8 +670,9 @@ function PlayerStatsPageInner() {
       getOurScoredForMatches(matchIds),
       getOppScoredForMatches(matchIds),
       getRalliesForMatchesWithMatchId(matchIds),
+      getSetsForMatches(matchIds),
     ])
-      .then(([contacts, setsPerMatch, playerPositions, teamPoints, oppPoints, rallies]) => {
+      .then(([contacts, setsPerMatch, playerPositions, teamPoints, oppPoints, rallies, sets]) => {
         const allStats  = computePlayerStats(contacts, 1, playerPositions);
         const rotApr    = computePlayerRotationPassing(contacts, pid);
         const playerRow = allStats[pid] ? { ...allStats[pid], ...rotApr } : null;
@@ -677,14 +681,15 @@ function PlayerStatsPageInner() {
         const teamRow   = computeTeamStats(contacts, 1);
 
         // Per-match WPA: group contacts + rallies by match, compute WPA for each
-        const { pAlpha, pBeta, qAlpha, qBeta } = computePQ(rallies);
+        const pq = computePQ(rallies);
+        const setInfo = wpaSetInfo(matches, sets);
         const contactByMatch = {};
         for (const c of contacts) (contactByMatch[c.match_id] ??= []).push(c);
         const rallyByMatch = {};
         for (const r of rallies) (rallyByMatch[r.match_id] ??= []).push(r);
         const wpaByMatch = {};
         for (const m of matches) {
-          const wpa = computePlayerWPA(contactByMatch[m.id] ?? [], rallyByMatch[m.id] ?? [], pAlpha, pBeta, qAlpha, qBeta);
+          const wpa = computePlayerWPA(contactByMatch[m.id] ?? [], rallyByMatch[m.id] ?? [], pq, setInfo);
           wpaByMatch[m.id] = wpa[String(pid)] ?? null;
         }
 

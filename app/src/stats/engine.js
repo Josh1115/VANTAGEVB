@@ -5,9 +5,9 @@ import {
   getContactsForMatches, getMatchesForSeason, getRalliesForMatches,
   getPlayerPositionsForMatches, getBatchSetsPlayedCount, getOppScoredForMatches,
   getOurScoredForMatches, getTimeoutsForMatches, getRalliesForMatchesWithMatchId,
-  getSetsForMatches,
+  getSetsForMatches, getMatch,
 } from './queries';
-import { POSITION_MULTIPLIERS, MATCH_STATUS, SIDE } from '../constants';
+import { POSITION_MULTIPLIERS, MATCH_STATUS, SET_STATUS, FORMAT, SIDE } from '../constants';
 
 // ── Internal helpers ────────────────────────────────────────────────────────
 
@@ -1003,14 +1003,13 @@ export function aggregateXKTeamStats(rows) {
 
 // Every player's numbers for one match, or for one set of it. For one set, pass
 // the whole match's serve/receive rates (`pq`) so its sets' WPA add up to the match.
-export function computeMatchPlayers(contacts, rallies, setsPlayed, playerPositions, pq = computePQ(rallies), rallyMap = buildRallyMap(rallies)) {
+export function computeMatchPlayers(contacts, rallies, setsPlayed, playerPositions, pq = computePQ(rallies), setInfo = {}, rallyMap = buildRallyMap(rallies)) {
   const players = computePlayerStats(contacts, setsPlayed, playerPositions);
   const xkStats = computeXKByPassRating(contacts);
   for (const [pid, xk] of Object.entries(xkStats)) {
     if (players[pid]) Object.assign(players[pid], xk);
   }
-  const { p, q } = pq;
-  const wpaStats = computePlayerWPA(contacts, rallies, p, q);
+  const wpaStats = computePlayerWPA(contacts, rallies, pq, setInfo);
   for (const [pid, wpa] of Object.entries(wpaStats)) {
     if (players[pid]) Object.assign(players[pid], wpa);
   }
@@ -1026,16 +1025,19 @@ export function computeMatchPlayers(contacts, rallies, setsPlayed, playerPositio
  * Returns { players, team, rotation, freeball, setsPlayed }
  */
 export async function computeMatchStats(matchId) {
-  const [contacts, rallies, setsPlayed, playerPositions, timeouts] = await Promise.all([
+  const [contacts, rallies, setsPlayed, playerPositions, timeouts, match, setRows] = await Promise.all([
     getContactsForMatch(matchId),
     getRalliesForMatch(matchId),
     getSetsPlayedCount(matchId),
     getPlayerPositionsForMatches([matchId]),
     getTimeoutsForMatches([matchId]),
+    getMatch(matchId),
+    getSetsForMatches([matchId]),
   ]);
   const rallyMap = buildRallyMap(rallies);
   const pq = computePQ(rallies);
-  const { players, digToKill } = computeMatchPlayers(contacts, rallies, setsPlayed, playerPositions, pq, rallyMap);
+  const setInfo = wpaSetInfo(match ? [match] : [], setRows);
+  const { players, digToKill } = computeMatchPlayers(contacts, rallies, setsPlayed, playerPositions, pq, setInfo, rallyMap);
   return {
     players,
     team:             computeTeamStats(contacts, setsPlayed),
@@ -1055,6 +1057,7 @@ export async function computeMatchStats(matchId) {
     setsPlayed,
     playerPositions,
     pq,
+    setInfo,
     contacts,
   };
 }
@@ -1125,8 +1128,7 @@ export async function computeSeasonStats(seasonId, filters = {}) {
   for (const [pid, xk] of Object.entries(xkStats)) {
     if (players[pid]) Object.assign(players[pid], xk);
   }
-  const { p: seasonP, q: seasonQ } = computePQ(rallies);
-  const wpaStats = computePlayerWPA(contacts, rallies, seasonP, seasonQ);
+  const wpaStats = computePlayerWPA(contacts, rallies, computePQ(rallies), wpaSetInfo(matches, setRows));
   for (const [pid, wpa] of Object.entries(wpaStats)) {
     if (players[pid]) Object.assign(players[pid], wpa);
   }
@@ -1556,6 +1558,17 @@ function calibrateWinProb(rawProb, table) {
 export function calibrateMatchWinProb(rawProb) { return calibrateWinProb(rawProb, MATCH_WP_CALIBRATION); }
 export function calibrateSetWinProb(rawProb)   { return calibrateWinProb(rawProb, SET_WP_CALIBRATION); }
 
+// What WPA needs to know about each set: is it finished, and is it a deciding set
+// played to 15. Returns { [setId]: { done, short } }.
+export function wpaSetInfo(matches, sets) {
+  const byId = Object.fromEntries((matches ?? []).map((m) => [m.id, m]));
+  return Object.fromEntries((sets ?? []).map((s) => {
+    const m = byId[s.match_id];
+    const last = m?.format === FORMAT.BEST_OF_3 ? 3 : 5;
+    return [s.id, { done: s.status === SET_STATUS.COMPLETE, short: s.set_number === last && (m?.last_set_score ?? 15) === 15 }];
+  }));
+}
+
 // Per-player Win Probability Added (WPA) using a rally-by-rally Markov delta.
 // For each rally: compute WP_before and WP_after using the same uncertainty-aware,
 // calibrated model as the live win-probability meter (computeSetWinProbUncertain +
@@ -1572,8 +1585,8 @@ export function calibrateSetWinProb(rawProb)   { return calibrateWinProb(rawProb
 // Returns { [playerId]: { wpa, wpa_pos, wpa_neg, wpa_count } }
 export function computePlayerWPA(
   contacts, rallies,
-  pAlpha = WP_FALLBACK_P * BAYES_K, pBeta = (1 - WP_FALLBACK_P) * BAYES_K,
-  qAlpha = WP_FALLBACK_Q * BAYES_K, qBeta = (1 - WP_FALLBACK_Q) * BAYES_K,
+  { pAlpha, pBeta, qAlpha, qBeta } = computePQ([]),
+  setInfo = {},
 ) {
   if (!rallies?.length || !contacts?.length) return {};
 
@@ -1619,10 +1632,7 @@ export function computePlayerWPA(
 
   for (const setRallies of bySet.values()) {
     if (!setRallies.length) continue;
-    // Detect deciding set by total points: deciding sets end ~15, regular sets end ~25
-    const ourPts = setRallies.filter(r => r.point_winner === 'us').length;
-    const oppPts = setRallies.filter(r => r.point_winner === 'them').length;
-    const isDecider = Math.max(ourPts, oppPts) < 25;
+    const { done = true, short: isDecider = false } = setInfo[setRallies[0].set_id] ?? {};
     const target = isDecider ? 15 : 25;
 
     let ourScore = 0, oppScore = 0;
@@ -1638,10 +1648,11 @@ export function computePlayerWPA(
       const setEnded = (ourScore >= target && ourScore >= oppScore + 2) ||
                        (oppScore >= target && oppScore >= ourScore + 2);
       let wpAfter;
-      if (setEnded || !next) {
+      if (setEnded || (!next && done)) {
         wpAfter = rally.point_winner === 'us' ? 1 : 0;
       } else {
-        wpAfter = wp(ourScore, oppScore, next.serve_side, isDecider);
+        // Set still being played: whoever won the last point serves next.
+        wpAfter = wp(ourScore, oppScore, next?.serve_side ?? rally.point_winner, isDecider);
       }
 
       const delta = wpAfter - wpBefore;

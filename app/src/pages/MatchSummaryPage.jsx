@@ -988,7 +988,7 @@ export function MatchSummaryPage() {
     return {
       ...stats,
       contacts:         fc,
-      ...computeMatchPlayers(fc, fr, 1, stats.playerPositions, stats.pq),
+      ...computeMatchPlayers(fc, fr, 1, stats.playerPositions, stats.pq, stats.setInfo),
       opp:              computeOppDisplayStats(fc),
       team:             computeTeamStats(fc, 1),
       rotation:         computeRotationStats(fr),
