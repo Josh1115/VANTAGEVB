@@ -14,7 +14,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { useOurSeed } from '../hooks/useOurSeed';
 import { computeMatchStats,
-         computePlayerStats, computeTeamStats, computeRotationStats, computePointQuality,
+         computeMatchPlayers, computeOppDisplayStats, computePlayerStats, computeTeamStats, computeRotationStats, computePointQuality,
          computeServeZoneStats, computeISvsOOS, computeTransitionAttack,
          computeServingPoints, computeRunsByRotation,
          computePQ, computeSetWinProb, computeMatchWinProb,
@@ -988,7 +988,8 @@ export function MatchSummaryPage() {
     return {
       ...stats,
       contacts:         fc,
-      players:          computePlayerStats(fc, 1),
+      ...computeMatchPlayers(fc, fr, 1, stats.playerPositions, stats.pq),
+      opp:              computeOppDisplayStats(fc),
       team:             computeTeamStats(fc, 1),
       rotation:         computeRotationStats(fr),
       pointQuality:     computePointQuality(fc),

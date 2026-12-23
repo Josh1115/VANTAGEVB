@@ -1001,6 +1001,26 @@ export function aggregateXKTeamStats(rows) {
 
 // ── Async convenience (report mode) ────────────────────────────────────────
 
+// Every player's numbers for one match, or for one set of it. For one set, pass
+// the whole match's serve/receive rates (`pq`) so its sets' WPA add up to the match.
+export function computeMatchPlayers(contacts, rallies, setsPlayed, playerPositions, pq = computePQ(rallies), rallyMap = buildRallyMap(rallies)) {
+  const players = computePlayerStats(contacts, setsPlayed, playerPositions);
+  const xkStats = computeXKByPassRating(contacts);
+  for (const [pid, xk] of Object.entries(xkStats)) {
+    if (players[pid]) Object.assign(players[pid], xk);
+  }
+  const { p, q } = pq;
+  const wpaStats = computePlayerWPA(contacts, rallies, p, q);
+  for (const [pid, wpa] of Object.entries(wpaStats)) {
+    if (players[pid]) Object.assign(players[pid], wpa);
+  }
+  const digToKill = computeDigToKill(contacts, rallies, rallyMap);
+  for (const [pid, dg] of Object.entries(digToKill.byPlayer)) {
+    if (players[pid]) Object.assign(players[pid], dg);
+  }
+  return { players, digToKill };
+}
+
 /**
  * Fetches and computes all stats for a single match.
  * Returns { players, team, rotation, freeball, setsPlayed }
@@ -1014,20 +1034,8 @@ export async function computeMatchStats(matchId) {
     getTimeoutsForMatches([matchId]),
   ]);
   const rallyMap = buildRallyMap(rallies);
-  const players = computePlayerStats(contacts, setsPlayed, playerPositions);
-  const xkStats = computeXKByPassRating(contacts);
-  for (const [pid, xk] of Object.entries(xkStats)) {
-    if (players[pid]) Object.assign(players[pid], xk);
-  }
-  const { p, q } = computePQ(rallies);
-  const wpaStats = computePlayerWPA(contacts, rallies, p, q);
-  for (const [pid, wpa] of Object.entries(wpaStats)) {
-    if (players[pid]) Object.assign(players[pid], wpa);
-  }
-  const digToKill = computeDigToKill(contacts, rallies, rallyMap);
-  for (const [pid, dg] of Object.entries(digToKill.byPlayer)) {
-    if (players[pid]) Object.assign(players[pid], dg);
-  }
+  const pq = computePQ(rallies);
+  const { players, digToKill } = computeMatchPlayers(contacts, rallies, setsPlayed, playerPositions, pq, rallyMap);
   return {
     players,
     team:             computeTeamStats(contacts, setsPlayed),
@@ -1045,6 +1053,8 @@ export async function computeMatchStats(matchId) {
     timeoutEffect:    computeTimeoutEffectiveness(timeouts, rallies),
     timeouts,
     setsPlayed,
+    playerPositions,
+    pq,
     contacts,
   };
 }
