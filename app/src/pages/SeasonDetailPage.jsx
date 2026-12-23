@@ -14,6 +14,7 @@ import { MATCH_STATUS, PASSES_ENABLED } from '../constants';
 import { fmtDate, fmtHitting, fmtPct } from '../stats/formatters';
 import { computeMatchStats, computeTeamStats, computePlayerStats } from '../stats/engine';
 import { STORAGE_KEYS, getPlayoffLabel } from '../utils/storage';
+import { withLiveScores } from '../utils/liveMatchLine';
 import { getMaxPrepsTeamId, maxPrepsProblems, withNoStatPlayers } from '../utils/maxPreps';
 import { matchDateISO, todayLocalDateStr } from '../utils/matchDate';
 import { deleteMatch, deleteSeason, getContactsForMatches, getSetsByPlayer, findOrCreateOpponent, normOppName } from '../stats/queries';
@@ -67,7 +68,9 @@ export function SeasonDetailPage() {
     const playedIds = rawMatches.filter((m) => m.status !== MATCH_STATUS.SCHEDULED).map((m) => m.id);
     const allSets = playedIds.length ? await db.sets.where('match_id').anyOf(playedIds).sortBy('set_number') : [];
     const setsById = {};
-    for (const st of allSets) (setsById[st.match_id] ??= []).push(st);
+    const liveIds = allSets.filter((st) => st.status === 'in_progress').map((st) => st.id);
+    const liveRallies = liveIds.length ? await db.rallies.where('set_id').anyOf(liveIds).toArray() : [];
+    for (const st of withLiveScores(allSets, liveRallies)) (setsById[st.match_id] ??= []).push(st);
 
     // Uploaded opponent logos: by linked opponent, else by name (ignoring capitals/spaces).
     const allOpps = await db.opponents.toArray();

@@ -16,3 +16,13 @@ export function liveMatchLine(sets, cur, rallies = []) {
 // or (reopened before the mark existed) a later set is already done.
 export const isRedoingSet = (set, sets) => set?.status === 'in_progress'
   && (!!set.revising || sets.some((s) => s.status === 'complete' && s.set_number > set.set_number));
+
+// Set rows with the real score on a set still being played. Its row keeps the
+// score it started with until the set ends, so count its points instead.
+export function withLiveScores(sets, rallies = []) {
+  return sets.map((s) => {
+    if (s.status !== 'in_progress') return s;
+    const pts = (side) => rallies.filter((r) => r.set_id === s.id && r.point_winner === side).length;
+    return { ...s, our_score: pts('us') + (s.our_fudge ?? 0), opp_score: pts('them') + (s.opp_fudge ?? 0) };
+  });
+}

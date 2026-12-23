@@ -143,3 +143,64 @@ describe('two stats tapped at once', () => {
     expect(s.actionHistory.filter((a) => a.type === 'contact')).toHaveLength(2);
   });
 });
+
+describe('a tap while UNDO is still saving', () => {
+  // Holds database deletes open so we can tap in the middle of an undo.
+  const holdDelete = (table) => {
+    let release;
+    db[table].delete.mockImplementationOnce(() => new Promise((ok) => { release = ok; }));
+    return () => release();
+  };
+  const setup = async () => {
+    vi.clearAllMocks();
+    await initMatch();
+    useMatchStore.setState({ lineup: makeLineup(), serveSide: SIDE.US });
+  };
+  const numbers = () => useMatchStore.getState().committedRallies.map((r) => r.rally_number);
+
+  it('keeps a point tapped right after undoing a point', async () => {
+    await setup();
+    const { addPoint, undoLast } = useMatchStore.getState();
+    await addPoint(SIDE.US);
+    await addPoint(SIDE.US);
+    const release = holdDelete('rallies');
+    const undo = undoLast();
+    expect(useMatchStore.getState().ourScore).toBe(1); // the screen changes at once
+    await addPoint(SIDE.US);
+    await addPoint(SIDE.THEM);
+    release();
+    await undo;
+    const s = useMatchStore.getState();
+    expect([s.ourScore, s.oppScore, s.rallyCount]).toEqual([2, 1, 3]);
+    expect(numbers()).toEqual([0, 1, 2]); // no repeated point numbers
+    expect(s.actionHistory).toHaveLength(3);
+    expect(s._undoInFlight).toBe(false);
+  });
+
+  it('keeps a point tapped right after undoing a stat that scored', async () => {
+    await setup();
+    const { addPoint, recordContact, undoLast } = useMatchStore.getState();
+    await addPoint(SIDE.US);
+    await recordContact({ player_id: 10, action: 'attack', result: 'kill', _causedPoint: SIDE.US });
+    const release = holdDelete('contacts');
+    const undo = undoLast();
+    await addPoint(SIDE.THEM);
+    await vi.waitFor(() => expect(db.contacts.delete).toHaveBeenCalledTimes(1));
+    release();
+    await undo;
+    const s = useMatchStore.getState();
+    expect([s.ourScore, s.oppScore]).toEqual([0, 1]);
+    expect(numbers()).toEqual([0]);
+    expect(db.rallies.delete).toHaveBeenCalledTimes(1); // the undone point is still deleted
+  });
+
+  it('undo still works again after a failed save', async () => {
+    await setup();
+    const { addPoint, undoLast } = useMatchStore.getState();
+    await addPoint(SIDE.US);
+    db.rallies.delete.mockRejectedValueOnce(new Error('disk'));
+    await undoLast();
+    const s = useMatchStore.getState();
+    expect([s.ourScore, s._undoInFlight]).toEqual([0, false]);
+  });
+});

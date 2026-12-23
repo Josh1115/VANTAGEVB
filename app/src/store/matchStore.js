@@ -406,13 +406,13 @@ function setFeed(setFn, label) {
 
 // When a contact action also caused a point (causedPoint set), undo both in one step.
 // Returns { finalRest, pointUpdates } — pointUpdates is {} when no linked point is found.
-async function resolveLinkedPoint(s, action, rest) {
+// `later` queues the saves (see undoLast).
+function resolveLinkedPoint(s, action, rest, later) {
   if (!action.causedPoint || !rest.length) return { finalRest: rest, pointUpdates: {} };
   const pa = rest[0];
   if (pa.type !== 'point_us' && pa.type !== 'point_them') return { finalRest: rest, pointUpdates: {} };
-  const paRallyId = await rallyIdFor(pa);
-  if (paRallyId) await db.rallies.delete(paRallyId);
-  if (pa.type === 'point_us') await deleteAutoSwap(s.currentSetId, pa.autoSwapTs);
+  later(() => deleteRallyOf(pa));
+  if (pa.type === 'point_us') later(() => deleteAutoSwap(s.currentSetId, pa.autoSwapTs));
   const base = {
     rallyPhase:       pa.prevRallyPhase ?? 'pre_serve',
     serveSide:        pa.prevServeSide,
@@ -545,6 +545,11 @@ async function rallyIdFor(pa) {
   if (pa.rallyId) return pa.rallyId;
   const pending = pa._actionKey ? pendingRallyWrites.get(pa._actionKey) : null;
   return pending ? await pending : null;
+}
+
+async function deleteRallyOf(pa) {
+  const id = await rallyIdFor(pa);
+  if (id) await db.rallies.delete(id);
 }
 
 const pushAction = (get, set, entry) => {
@@ -865,16 +870,22 @@ export const useMatchStore = create((set, get) => ({
     const [action, ...rest] = s.actionHistory;
     const undoMessage = describeUndo(s, action, rest);
 
+    // Put the screen back first, in one go, and only then touch the database. If
+    // we waited on a save in between, a point tapped in that moment would be
+    // wiped off the screen (but stay saved) when `s` is written back.
+    const saves = [];
+    const later = (save) => saves.push(save);
+
     try {
 
     switch (action.type) {
 
       case 'contact': {
-        await db.contacts.delete(action.contactId);
+        later(() => db.contacts.delete(action.contactId));
         if (action.assistContactId) {
-          await db.contacts.delete(action.assistContactId);
+          later(() => db.contacts.delete(action.assistContactId));
         }
-        const { finalRest: cRest, pointUpdates: cPt } = await resolveLinkedPoint(s, action, rest);
+        const { finalRest: cRest, pointUpdates: cPt } = resolveLinkedPoint(s, action, rest, later);
         set({
           actionHistory:     cRest,
           committedContacts: s.committedContacts
@@ -894,9 +905,9 @@ export const useMatchStore = create((set, get) => ({
 
       // Blocked attack: AE contact for home player + opp BLK contact bundled together.
       case 'blocked_attack': {
-        await db.contacts.delete(action.contactId);
-        if (action.blkContactId) await db.contacts.delete(action.blkContactId);
-        const { finalRest: bRest, pointUpdates: bPt } = await resolveLinkedPoint(s, action, rest);
+        later(() => db.contacts.delete(action.contactId));
+        if (action.blkContactId) later(() => db.contacts.delete(action.blkContactId));
+        const { finalRest: bRest, pointUpdates: bPt } = resolveLinkedPoint(s, action, rest, later);
         set({
           actionHistory:     bRest,
           committedContacts: s.committedContacts
@@ -911,9 +922,9 @@ export const useMatchStore = create((set, get) => ({
       }
 
       case 'hblk_contact': {
-        await db.contacts.delete(action.contactId1);
-        await db.contacts.delete(action.contactId2);
-        const { finalRest: hRest, pointUpdates: hPt } = await resolveLinkedPoint(s, action, rest);
+        later(() => db.contacts.delete(action.contactId1));
+        later(() => db.contacts.delete(action.contactId2));
+        const { finalRest: hRest, pointUpdates: hPt } = resolveLinkedPoint(s, action, rest, later);
         set({
           actionHistory:     hRest,
           committedContacts: s.committedContacts
@@ -925,8 +936,8 @@ export const useMatchStore = create((set, get) => ({
       }
 
       case 'opp_contact': {
-        await db.contacts.delete(action.contactId);
-        const { finalRest: oRest, pointUpdates: oPt } = await resolveLinkedPoint(s, action, rest);
+        later(() => db.contacts.delete(action.contactId));
+        const { finalRest: oRest, pointUpdates: oPt } = resolveLinkedPoint(s, action, rest, later);
         set({
           actionHistory:     oRest,
           committedContacts: s.committedContacts.filter(c => c.id !== action.contactId),
@@ -937,9 +948,8 @@ export const useMatchStore = create((set, get) => ({
       }
 
       case 'point_us': {
-        const usRallyId = await rallyIdFor(action);
-        if (usRallyId) await db.rallies.delete(usRallyId);
-        await deleteAutoSwap(s.currentSetId, action.autoSwapTs);
+        later(() => deleteRallyOf(action));
+        later(() => deleteAutoSwap(s.currentSetId, action.autoSwapTs));
         set({
           actionHistory:    rest,
           ourScore:         Math.max(0, s.ourScore - 1),
@@ -966,9 +976,8 @@ export const useMatchStore = create((set, get) => ({
       }
 
       case 'point_them': {
-        const themRallyId = await rallyIdFor(action);
-        if (themRallyId) await db.rallies.delete(themRallyId);
-        if (action.ratedContactId) await get().setDigRating(action.ratedContactId, null);
+        later(() => deleteRallyOf(action));
+        if (action.ratedContactId) later(() => get().setDigRating(action.ratedContactId, null));
         set({
           actionHistory:    rest,
           oppScore:         Math.max(0, s.oppScore - 1),
@@ -997,7 +1006,7 @@ export const useMatchStore = create((set, get) => ({
       }
 
       case 'sub': {
-        await db.substitutions.delete(action.subId);
+        later(() => db.substitutions.delete(action.subId));
         // Find the incoming player by id — a manual ROT FWD/BACK since the sub
         // isn't on the undo stack, so the original slot index may be stale.
         const inIdx   = action.inPlayerId != null ? s.lineup.findIndex((sl) => sl.playerId === action.inPlayerId) : -1;
@@ -1019,7 +1028,7 @@ export const useMatchStore = create((set, get) => ({
       }
 
       case 'libero_swap': {
-        await db.substitutions.delete(action.subId);
+        later(() => db.substitutions.delete(action.subId));
         // Swap back in place rather than restoring the whole snapshot — a manual
         // ROT FWD/BACK since the swap isn't on the undo stack, and the snapshot
         // would silently undo it. If the incoming player has already left the
@@ -1072,7 +1081,7 @@ export const useMatchStore = create((set, get) => ({
       }
 
       case 'rotate': {
-        await deleteAutoSwap(s.currentSetId, action.autoSwapTs);
+        later(() => deleteAutoSwap(s.currentSetId, action.autoSwapTs));
         saveOnSet(s.currentSetId, { manual_rotation: action.prevManualRotation });
         set({
           actionHistory:               rest,
@@ -1089,8 +1098,11 @@ export const useMatchStore = create((set, get) => ({
       }
     }
 
+    for (const save of saves) await save();
     useUiStore.getState().showToast(undoMessage, 'undo');
 
+    } catch {
+      useUiStore.getState().showToast('Undo may not have saved. Check device storage.', 'error');
     } finally {
       set({ _undoInFlight: false });
     }

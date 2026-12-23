@@ -19,6 +19,7 @@ import { clearMatchTombstone } from '../../stats/merge';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { withLiveScores } from '../../utils/liveMatchLine';
 import { getMaxPrepsTeamId, maxPrepsProblems, withNoStatPlayers } from '../../utils/maxPreps';
 import { SwipeableMatchCard } from '../ui/SwipeableMatchCard';
 import { PostSeasonModal } from '../shared/PostSeasonModal';
@@ -59,7 +60,9 @@ export function SeasonScheduleTab({ seasonId }) {
     const playedIds = rawMatches.filter(m => m.status !== MATCH_STATUS.SCHEDULED).map(m => m.id);
     const allSets = playedIds.length ? await db.sets.where('match_id').anyOf(playedIds).sortBy('set_number') : [];
     const setsById = {};
-    for (const st of allSets) (setsById[st.match_id] ??= []).push(st);
+    const liveIds = allSets.filter((st) => st.status === 'in_progress').map((st) => st.id);
+    const liveRallies = liveIds.length ? await db.rallies.where('set_id').anyOf(liveIds).toArray() : [];
+    for (const st of withLiveScores(allSets, liveRallies)) (setsById[st.match_id] ??= []).push(st);
 
     // Uploaded opponent logos: by linked opponent, else by name (ignoring capitals/spaces).
     const allOpps = await db.opponents.toArray();
