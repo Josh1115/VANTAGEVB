@@ -13,6 +13,8 @@ import { findMatchOpponent } from '../utils/shrinkLogo';
 import { weekdayOf } from '../utils/playerProfile';
 import { getPlayoffLabel } from '../utils/storage';
 import { seasonRecord, lastN, headToHead, seriesLabel, rotationWatch, topPlayer, barShare, isWin } from '../utils/matchPreview';
+import { matchesPlayed, milestoneWatch } from '../utils/milestoneWatch';
+import { fmtRecordValue } from '../stats/liveRecords';
 import { PageHeader } from '../components/layout/PageHeader';
 import { TeamLogo } from '../components/shared/TeamLogo';
 import { Spinner } from '../components/ui/Spinner';
@@ -59,6 +61,24 @@ async function statsFor(matchIds) {
       so:   rot.so_pct,
     },
   };
+}
+
+// Players close to a career milestone. Counts the same matches as the Career
+// Club (started or finished, no exhibitions). null = this match can't count.
+async function loadMilestones(mid) {
+  const match = await db.matches.get(mid);
+  const season = match ? await db.seasons.get(match.season_id) : null;
+  if (!season?.team_id || match.match_type === 'exhibition') return null;
+  const [players, seasonIds] = await Promise.all([
+    db.players.where('team_id').equals(season.team_id).toArray(),
+    db.seasons.where('team_id').equals(season.team_id).primaryKeys(),
+  ]);
+  const games = await db.matches.where('season_id').anyOf(seasonIds)
+    .filter(g => g.status !== MATCH_STATUS.SCHEDULED && g.match_type !== 'exhibition').toArray();
+  const contacts = await getContactsForMatches(games.map(g => g.id));
+  const thisSeason = new Set(games.filter(g => g.season_id === season.id).map(g => g.id));
+  const totals = (cs) => ({ stats: computePlayerStats(cs, 1), played: matchesPlayed(cs) });
+  return milestoneWatch(players, totals(contacts), totals(contacts.filter(c => thisSeason.has(c.match_id))));
 }
 
 const STAT_ROWS = [
@@ -162,6 +182,8 @@ export function MatchPreviewPage() {
       },
     };
   }, [mid]);
+  // Loaded on its own: it reads every season, so the rest of the page doesn't wait for it.
+  const milestones = useLiveQuery(() => loadMilestones(mid).catch(() => null), [mid]);
 
   if (!data) return <div className="flex justify-center py-16"><Spinner size="lg" /></div>;
   if (data.missing) return <Navigate to="/" replace />;
@@ -284,6 +306,33 @@ export function MatchPreviewPage() {
 
           {/* ── Right column ─────────────────────────────────────────── */}
           <div className="space-y-4">
+            {milestones && (
+              <Section title="Milestone Watch">
+                {milestones.length ? (
+                  <div className="divide-y divide-slate-700/60">
+                    {milestones.map(w => (
+                      <button
+                        key={`${w.pid}-${w.key}`}
+                        onClick={() => data.team && navigate(`/teams/${data.team.id}/players/${w.pid}?season=${match.season_id}`)}
+                        className="w-full flex items-center gap-2 py-2 text-left hover:bg-slate-700/40 rounded"
+                      >
+                        <span className="text-sm font-bold text-primary w-10 shrink-0 tabular-nums">{w.jersey != null ? `#${w.jersey}` : ''}</span>
+                        <span className="flex-1 min-w-0">
+                          <span className="block text-sm font-bold text-white truncate">{w.name}</span>
+                          <span className="block text-xs text-slate-300">
+                            Needs <b className="text-white">{fmtRecordValue(w.need)}</b> {w.need === 1 ? w.label.slice(0, -1) : w.label} for {w.target.toLocaleString()} career
+                          </span>
+                        </span>
+                        <span className={`shrink-0 text-[11px] font-bold px-2 py-0.5 rounded ${w.tonight ? 'bg-orange-500/20 text-orange-300' : 'bg-slate-700 text-slate-300'}`}>
+                          {w.tonight ? '🔥 Could be this match' : `About ${w.matches} matches`}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ) : <p className="text-sm text-slate-400">No one is close to a career milestone right now.</p>}
+              </Section>
+            )}
+
             <Section title="Season Leaders">
               {leaders.length ? (
                 <div className="divide-y divide-slate-700/60">
