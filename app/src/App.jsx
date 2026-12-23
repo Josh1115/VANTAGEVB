@@ -8,8 +8,14 @@ const LoginPage         = lazy(() => import('./components/auth/LoginPage').then(
 const SignupWizard      = lazy(() => import('./components/auth/SignupWizard').then(m => ({ default: m.SignupWizard })));
 const ResetPasswordPage = lazy(() => import('./components/auth/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));
 const DataRepairScreen  = lazy(() => import('./components/shared/DataRepairScreen').then(m => ({ default: m.DataRepairScreen })));
+const PublicLegalPage   = lazy(() => import('./components/auth/PublicLegalPage').then(m => ({ default: m.PublicLegalPage })));
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { getRepairState, subscribeRepairState } from './db/openState';
+import { legalPageFor } from './utils/legalPath';
+
+// Opened straight on /terms or /privacy (e.g. from the signup form): show it to
+// anyone. Going there from inside the app still uses the router's pages.
+const openedLegalPage = legalPageFor(window.location.pathname);
 
 // sessionStorage key marking "already redirected home this tab" — see the
 // redirect logic below. Also referenced (as the same literal, to avoid a
@@ -92,6 +98,13 @@ function AppShell() {
 }
 
 export default function App() {
+  if (openedLegalPage) {
+    return (
+      <ErrorBoundary>
+        <Suspense fallback={null}><PublicLegalPage page={openedLegalPage} /></Suspense>
+      </ErrorBoundary>
+    );
+  }
   return (
     <ErrorBoundary>
       <AuthProvider>
