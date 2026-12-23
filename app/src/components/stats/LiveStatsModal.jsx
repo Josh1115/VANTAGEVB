@@ -1,3 +1,4 @@
+import { totalPoints } from '../../stats/setPoints';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { accentHex } from '../../hooks/useSettingsStorage';
 import { useMatchLogos } from '../../utils/opponentLogos';
@@ -298,12 +299,17 @@ export const LiveStatsModal = memo(function LiveStatsModal({ open, onClose, team
     [allMatchContacts]
   );
 
-  // Opponent total points for PointQualityPanel
-  const scopedOppTotal = useMemo(() => {
-    if (scope === 'match') return (allMatchSets ?? []).reduce((sum, s) => sum + (s.opp_score ?? 0), 0);
-    if (scope === setNumber) return oppScore;
-    return (allMatchSets ?? []).find(s => s.set_number === scope)?.opp_score ?? 0;
-  }, [scope, setNumber, oppScore, allMatchSets]);
+  // Scoreboard points for PointQualityPanel; the set being played uses the live score.
+  const scopedPoints = useMemo(() => {
+    const sets = allMatchSets ?? [];
+    const cur  = sets.find((s) => s.set_number === setNumber);
+    if (scope === setNumber) return { us: ourScore, them: oppScore };
+    return totalPoints(
+      scope === 'match' ? sets : sets.filter((s) => s.set_number === scope),
+      allMatchRallies,
+      cur && { setId: cur.id, us: ourScore, them: oppScore },
+    );
+  }, [scope, setNumber, ourScore, oppScore, allMatchSets, allMatchRallies]);
 
   const serveZoneContacts = useMemo(
     () => scopedContacts.filter(c => c.action === 'serve' && c.zone != null),
@@ -643,7 +649,8 @@ export const LiveStatsModal = memo(function LiveStatsModal({ open, onClose, team
                 ? <div className="p-4 space-y-4">
                     <PointQualityPanel
                       pq={scopedPointQuality}
-                      oppScored={scopedOppTotal}
+                      ourScored={scopedPoints.us}
+                      oppScored={scopedPoints.them}
                     />
                     {scoreTimelineCharts.length > 0 && (
                       <div className="space-y-4">

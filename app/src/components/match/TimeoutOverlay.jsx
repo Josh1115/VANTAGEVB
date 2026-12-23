@@ -1,3 +1,4 @@
+import { totalPoints } from '../../stats/setPoints';
 import { useEffect, useMemo, useState } from 'react';
 import { useMatchLogos } from '../../utils/opponentLogos';
 import { TeamLogo } from '../shared/TeamLogo';
@@ -124,6 +125,13 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
     [scope, matchId]
   );
 
+  const allMatchSetsFromDb = useLiveQuery(
+    () => scope === 'match' && matchId
+      ? db.sets.where('match_id').equals(matchId).toArray()
+      : Promise.resolve(null),
+    [scope, matchId]
+  );
+
   const setContacts = useMemo(
     () => scope === 'set'
       ? committedContacts.filter((c) => c.set_id === currentSetId)
@@ -136,6 +144,14 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
       ? committedRallies.filter((r) => r.set_id === currentSetId)
       : (allMatchRalliesFromDb ?? committedRallies),
     [committedRallies, currentSetId, scope, allMatchRalliesFromDb]
+  );
+
+  // Scoreboard points; the set being played uses the live score.
+  const points = useMemo(
+    () => scope === 'match' && allMatchSetsFromDb
+      ? totalPoints(allMatchSetsFromDb, allMatchRalliesFromDb, { setId: currentSetId, us: ourScore, them: oppScore })
+      : { us: ourScore, them: oppScore },
+    [scope, allMatchSetsFromDb, allMatchRalliesFromDb, currentSetId, ourScore, oppScore]
   );
 
   const setsPlayed = scope === 'match' ? Math.max(1, ourSetsWon + oppSetsWon) : 1;
@@ -472,7 +488,7 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
         <div className="flex-1 overflow-y-auto min-h-0 p-3 space-y-3">
 
           {activeTab === 'scoring' && (
-            <PointQualityPanel pq={pointQuality} oppScored={scope === 'set' ? oppScore : setRallies.filter((r) => r.point_winner === 'them').length} />
+            <PointQualityPanel pq={pointQuality} ourScored={points.us} oppScored={points.them} />
           )}
 
           {activeTab === 'insights' && (

@@ -1,3 +1,4 @@
+import { totalPoints } from './setPoints';
 import { usesHalfBlocks } from './blockRules';
 import {
   getContactsForMatch, getRalliesForMatch, getSetsPlayedCount,
@@ -1096,7 +1097,7 @@ export async function computeSeasonStats(seasonId, filters = {}) {
   const playedMatchIds = matches
     .filter(m => m.status !== MATCH_STATUS.SCHEDULED)
     .map(m => m.id);
-  const [contacts, rallies, setsPerMatch, playerPositions, oppScored, ourScored, timeouts] = await Promise.all([
+  const [contacts, rallies, setsPerMatch, playerPositions, oppScored, ourScored, timeouts, setRows] = await Promise.all([
     getContactsForMatches(matchIds),
     getRalliesForMatches(matchIds),
     getBatchSetsPlayedCount(playedMatchIds),
@@ -1104,6 +1105,7 @@ export async function computeSeasonStats(seasonId, filters = {}) {
     getOppScoredForMatches(matchIds),
     getOurScoredForMatches(matchIds),
     getTimeoutsForMatches(matchIds),
+    getSetsForMatches(matchIds),
   ]);
   const setsPlayed = Object.values(setsPerMatch).reduce((a, b) => a + b, 0);
 
@@ -1150,6 +1152,7 @@ export async function computeSeasonStats(seasonId, filters = {}) {
     losses,
     oppScored,
     ourScored,
+    points: totalPoints(setRows, rallies), // scoreboard totals, sets being played included
     contacts,
     rallies,
   };

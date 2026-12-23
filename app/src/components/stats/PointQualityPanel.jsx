@@ -135,7 +135,11 @@ function EarnedVsGiven({ earned, given, divisor = 1 }) {
   );
 }
 
-export function PointQualityPanel({ pq, oppScored, divisor = 1 }) {
+// ourScored / oppScored come from the scoreboard. The breakdown below counts tagged
+// plays, so when the two disagree a small line says by how much.
+export function PointQualityPanel({ pq, ourScored, oppScored, divisor = 1 }) {
+  const ours     = ourScored ?? pq.scored;
+  const untagged = Math.round(ours - pq.scored);
   const sc  = (v) => (v == null ? null : divisor === 1 ? v : v / divisor);
   const fmt = (v) => {
     if (v == null) return '—';
@@ -149,7 +153,7 @@ export function PointQualityPanel({ pq, oppScored, divisor = 1 }) {
     return n > 0 ? `+${s}` : n < 0 ? `-${s}` : s;
   };
 
-  const scored    = sc(pq.scored);
+  const scored    = sc(ours);
   const opp       = sc(oppScored);
   const diff      = scored != null && opp != null ? scored - opp : null;
   const diffColor = diff == null || diff === 0 ? 'text-slate-400' : diff > 0 ? 'text-emerald-400' : 'text-red-400';
@@ -162,12 +166,12 @@ export function PointQualityPanel({ pq, oppScored, divisor = 1 }) {
         <div className="flex justify-around">
           <div className="flex flex-col items-center">
             <div className="text-xs text-slate-400 mb-1 uppercase tracking-wide">Points Scored</div>
-            <div className="text-3xl font-black text-white">{fmt(pq.scored)}</div>
+            <div className="text-3xl font-black text-white">{fmt(ours)}</div>
           </div>
           <div className="w-px bg-slate-700 self-stretch" />
           <div className="flex flex-col items-center">
             <div className="text-xs text-slate-400 mb-1 uppercase tracking-wide">Pts Diff</div>
-            <div className={`text-3xl font-black ${diffColor}`}>{fmtDiff(oppScored != null ? pq.scored - oppScored : null)}</div>
+            <div className={`text-3xl font-black ${diffColor}`}>{fmtDiff(oppScored != null ? ours - oppScored : null)}</div>
           </div>
           <div className="w-px bg-slate-700 self-stretch" />
           <div className="flex flex-col items-center">
@@ -175,6 +179,13 @@ export function PointQualityPanel({ pq, oppScored, divisor = 1 }) {
             <div className="text-3xl font-black text-slate-400">{oppScored != null ? fmt(oppScored) : '—'}</div>
           </div>
         </div>
+        {untagged !== 0 && (
+          <p className="mt-2 text-center text-xs text-slate-400">
+            {untagged > 0
+              ? `${untagged} of our points ${untagged === 1 ? 'was' : 'were'} not tagged to a play`
+              : `Tagged plays add up to ${-untagged} more than the scoreboard`}
+          </p>
+        )}
       </div>
 
       <EarnedVsGiven earned={sc(pq.earned.total)} given={sc(pq.given.total)} divisor={divisor} />

@@ -1,3 +1,4 @@
+import { totalPoints } from '../stats/setPoints';
 import { NextSetPrompt } from '../components/match/NextSetPrompt';
 import { needsNextSetChoice } from '../stats/matchSettle';
 import { blockTotal } from '../stats/blockRules';
@@ -1016,14 +1017,11 @@ export function MatchSummaryPage() {
     ? Object.fromEntries(Object.entries(players).map(([pid, p]) => [Number(pid), p.position]))
     : {}, [players]);
 
-  const oppScored = useMemo(() => {
-    if (!sets?.length) return null;
-    if (selectedSetId) {
-      const s = sets.find((s) => s.id === selectedSetId);
-      return s?.opp_score ?? null;
-    }
-    return sets.filter((s) => s.status === 'complete').reduce((sum, s) => sum + (s.opp_score ?? 0), 0);
-  }, [sets, selectedSetId]);
+  // Scoreboard points for the match, or for the set picked above.
+  const points = useMemo(() => {
+    const shown = selectedSetId ? (sets ?? []).filter((s) => s.id === selectedSetId) : (sets ?? []);
+    return shown.length ? totalPoints(shown, rawRallies) : null;
+  }, [sets, selectedSetId, rawRallies]);
 
   const correctedPlayerIds = useMemo(
     () => new Set((correctionContacts ?? []).map((c) => c.player_id)),
@@ -1729,7 +1727,7 @@ export function MatchSummaryPage() {
             {tab === 'scoring' && displayStats && (
               <div className="space-y-6">
                 <>
-                    <PointQualityPanel pq={displayStats.pointQuality} oppScored={oppScored} />
+                    <PointQualityPanel pq={displayStats.pointQuality} ourScored={points?.us} oppScored={points?.them} />
                     <ScoreTimeline
                       rawRallies={selectedSetId ? rawRallies.filter(r => r.set_id === selectedSetId) : rawRallies}
                       sets={selectedSetId ? (sets ?? []).filter(s => s.id === selectedSetId) : (sets ?? [])}

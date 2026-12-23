@@ -957,8 +957,9 @@ export function ReportsPage() {
                 {stats.pointQuality && (
                   <PointQualityPanel
                     pq={stats.pointQuality}
-                    oppScored={stats.oppScored}
-                    divisor={teamView === 'totals' ? 1 : (stats.setsPlayed || 1)}
+                    ourScored={stats.points?.us}
+                    oppScored={stats.points?.them}
+                    divisor={teamViewDivisor}
                   />
                 )}
 
