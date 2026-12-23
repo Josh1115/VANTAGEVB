@@ -74,9 +74,8 @@ export function SettingsPage() {
             src="/logo.png"
             alt="VANTAGE"
             className="h-auto w-full block"
-            style={{ transform: 'translateX(-3%)' }}
           />
-          <span className="absolute text-slate-400 select-none" style={{ top: '6%', right: '2%', fontSize: 'min(2.2vw, 11px)' }}>™</span>
+          <span className="absolute text-slate-400 select-none" style={{ top: '6%', right: '-1%', fontSize: 'min(2.2vw, 11px)' }}>™</span>
         </div>
         <span className="text-lg font-bold text-white tracking-wide">Settings</span>
       </header>

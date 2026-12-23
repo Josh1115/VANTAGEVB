@@ -184,21 +184,21 @@ export function LoginPage({ onSignup }) {
         className="w-full mb-6"
         style={{ opacity: phase >= 1 ? 1 : 0, transition: 'opacity 1.3s ease' }}
       >
-        <div className="relative mx-auto" style={{ width: 'min(92vw, 720px)' }}>
+        {/* left-1/2 centering: on phones 92vw is wider than the padded page, so mx-auto can't center it */}
+        <div className="relative left-1/2 -translate-x-1/2" style={{ width: 'min(92vw, 720px)' }}>
           <img
             src="/logo.png"
             alt="VANTAGE"
             className="h-auto w-full block"
-            style={{ transform: 'translateX(-3%)' }}
           />
-          <span className="absolute text-slate-400 select-none" style={{ top: '6%', right: '2%', fontSize: 'min(3.8vw, 30px)' }}>™</span>
+          <span className="absolute text-slate-400 select-none" style={{ top: '6%', right: '-1%', fontSize: 'min(3.8vw, 30px)' }}>™</span>
         </div>
       </div>
 
       <div className="flex flex-col items-center w-full max-w-sm flex-1">
 
         <div className="flex flex-col items-center gap-5 w-full">
-          <p className="text-2xl font-semibold tracking-[0.25em] text-slate-400 flex flex-col items-center gap-1 md:flex-row md:gap-3">
+          <p className="pl-[0.25em] text-2xl font-semibold tracking-[0.25em] text-slate-400 flex flex-col items-center gap-1 md:flex-row md:gap-3">
             {['IMMEDIATE', 'IMPACT', 'ANALYTICS'].map((word, i) => (
               <span
                 key={word}

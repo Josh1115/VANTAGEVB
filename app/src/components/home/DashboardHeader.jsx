@@ -149,15 +149,14 @@ export function DashboardHeader() {
             src="/logo.png"
             alt="VANTAGE"
             className="h-auto w-full block"
-            style={{ transform: 'translateX(-3%)' }}
             onClick={handleLogoClick}
             onPointerDown={handleLogoPointerDown}
             onPointerUp={handleLogoPointerUp}
             onPointerLeave={handleLogoPointerUp}
           />
-          <span className="absolute text-slate-400 select-none" style={{ top: '6%', right: '2%', fontSize: 'min(2.6vw, 20px)' }}>™</span>
+          <span className="absolute text-slate-400 select-none" style={{ top: '6%', right: '-1%', fontSize: 'min(2.6vw, 20px)' }}>™</span>
         </div>
-        <span className="text-[17.5px] font-semibold tracking-[0.22em] text-slate-300 uppercase" style={{ transform: 'translateY(-8px)' }}>
+        <span className="pl-[0.22em] text-[17.5px] font-semibold tracking-[0.22em] text-slate-300 uppercase" style={{ transform: 'translateY(-8px)' }}>
           Immediate Impact Analytics
         </span>
       </h1>

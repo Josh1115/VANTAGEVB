@@ -40,11 +40,10 @@ export function AboutTab() {
               src="/logo.png"
               alt="VANTAGE"
               className="h-auto w-full block"
-              style={{ transform: 'translateX(-3%)' }}
             />
-            <span className="absolute text-slate-400 select-none" style={{ top: '6%', right: '2%', fontSize: 'min(3vw, 14px)' }}>™</span>
+            <span className="absolute text-slate-400 select-none" style={{ top: '6%', right: '-1%', fontSize: 'min(3vw, 14px)' }}>™</span>
           </div>
-          <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-slate-400 mt-1">Immediate Impact Analytics</p>
+          <p className="pl-[0.18em] text-[11px] font-semibold tracking-[0.18em] uppercase text-slate-400 mt-1">Immediate Impact Analytics</p>
         </div>
         <div className="border-t border-slate-700 mb-4" />
         <p className="text-[10px] font-bold tracking-[0.18em] uppercase text-slate-500 mb-2 text-center">Mission Statement</p>
