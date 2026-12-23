@@ -51,8 +51,6 @@ const TABS = [
 
 const CIRCUMFERENCE = 2 * Math.PI * 54; // ≈ 339.3
 
-const MILESTONE_ORDER = ['beat', 'tie', 'one_away', 'pct90', 'pct80'];
-
 // Classify the decisive contact of a rally into a short label
 function classifyPoint(lastContact, pointWinner) {
   if (!lastContact) return { label: '?', ours: pointWinner === 'us' };
@@ -940,16 +938,11 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
         </div>
 
         {/* Record alerts */}
-        {recordAlerts.length > 0 && (() => {
-          const sorted = [...recordAlerts].sort(
-            (a, b) => MILESTONE_ORDER.indexOf(a.milestone) - MILESTONE_ORDER.indexOf(b.milestone)
-          );
-          return (
-            <div className="w-full overflow-y-auto max-h-24">
-              <RecordAlertPanel alerts={sorted.slice(0, 3)} />
-            </div>
-          );
-        })()}
+        {recordAlerts.length > 0 && (
+          <div className="w-full overflow-y-auto max-h-24">
+            <RecordAlertPanel alerts={recordAlerts.slice(0, 3)} />
+          </div>
+        )}
 
         {/* Countdown ring */}
         <svg width="100" height="100" viewBox="0 0 140 140">

@@ -155,7 +155,7 @@ function pickActiveSeason(seasons) {
 
 // Also used by the dashboard for all-time ranks; loaded on demand so this page stays lazy.
 // eslint-disable-next-line react-refresh/only-export-components
-export async function computeLeaderboards(tab, teamId) {
+export async function computeLeaderboards(tab, teamId, { excludeMatchId = null } = {}) {
   const statsForTab = tab === 'team_season' ? TEAM_SEASON_STATS : RECORD_STATS;
 
   const historicalAll = await db.historical_records
@@ -345,7 +345,7 @@ export async function computeLeaderboards(tab, teamId) {
 
   const allMatches = await db.matches
     .where('season_id').anyOf(seasons.map(s => s.id))
-    .filter(m => m.status !== MATCH_STATUS.SCHEDULED && m.match_type !== 'exhibition')
+    .filter(m => m.status !== MATCH_STATUS.SCHEDULED && m.match_type !== 'exhibition' && m.id !== excludeMatchId)
     .toArray();
 
   if (!allMatches.length) return Object.fromEntries(statsForTab.map(s => [s.key, mergeAndRank([], historicalRows(s.key))]));

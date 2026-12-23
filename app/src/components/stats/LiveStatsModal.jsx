@@ -430,13 +430,18 @@ export const LiveStatsModal = memo(function LiveStatsModal({ open, onClose, team
           <button
             key={key}
             onPointerDown={(e) => { e.preventDefault(); setActiveView(key); }}
-            className={`flex-1 py-2.5 text-sm font-bold tracking-wide ${
+            className={`relative flex-1 py-2.5 text-sm font-bold tracking-wide ${
               activeView === key
                 ? 'text-primary border-b-2 border-primary'
                 : 'text-slate-500 hover:text-slate-300'
             }`}
           >
             {label}
+            {key === 'stats' && recordAlerts.length > 0 && (
+              <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-yellow-500 text-black text-[9px] font-black flex items-center justify-center leading-none">
+                {recordAlerts.length}
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -797,7 +802,6 @@ export const LiveStatsModal = memo(function LiveStatsModal({ open, onClose, team
                     records={records}
                     playerStats={matchPlayerStats}
                     teamStats={matchTeamStats}
-                    lineup={lineup}
                     roster={roster}
                   />
                 : (

@@ -154,8 +154,8 @@ export function LiveMatchPage() {
     currentRun:           s.currentRun,
   })));
   const lineupProblem = useMemo(() => findLineupProblem(lineup), [lineup]);
-  const records = useLiveQuery(
-    () => teamId ? db.records.where('team_id').equals(teamId).toArray() : [],
+  const teamPlayers = useLiveQuery(
+    () => teamId ? db.players.where('team_id').equals(teamId).toArray() : [],
     [teamId], []
   );
 
@@ -198,7 +198,7 @@ export function LiveMatchPage() {
     [allMatchContacts, setNumber]
   );
 
-  const { activeAlerts } = useRecordAlerts(records ?? [], matchPlayerStats, matchTeamStats);
+  const { records, activeAlerts } = useRecordAlerts(teamId, matchId, matchPlayerStats, matchTeamStats, teamPlayers);
 
   const pendingSetConfirmRef = useRef(false);
 

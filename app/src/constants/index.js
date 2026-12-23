@@ -97,20 +97,6 @@ export const FORMAT = {
   BEST_OF_5: 'best_of_5',
 };
 
-// Trackable stats for live record alerts
-export const TRACKABLE_STATS = [
-  { label: 'Kills',           key: 'k',       type: 'count' },
-  { label: 'Aces',            key: 'ace',     type: 'count' },
-  { label: 'Digs',            key: 'dig',     type: 'count' },
-  { label: 'Solo Blocks',     key: 'bs',      type: 'count' },
-  { label: 'Block Assists',   key: 'ba',      type: 'count' },
-  { label: 'Assists',         key: 'ast',     type: 'count' },
-  { label: 'Attack Attempts', key: 'ta',      type: 'count' },
-  { label: 'Hitting %',       key: 'hit_pct', type: 'rate'  },
-  { label: 'Kill %',          key: 'k_pct',   type: 'rate'  },
-  { label: 'Avg Pass Rating', key: 'apr',     type: 'rate'  },
-];
-
 // VER position multipliers — calibrated against real season data (2026), not guessed.
 // Every position was tested by computing an actual best-player-of-the-season's raw
 // (pre-multiplier) VER and solving for the multiplier that placed that season in its
