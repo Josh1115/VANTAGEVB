@@ -204,3 +204,56 @@ describe('a tap while UNDO is still saving', () => {
     expect([s.ourScore, s._undoInFlight]).toEqual([0, false]);
   });
 });
+
+describe('a tap while a libero swap is still saving', () => {
+  const libero = { id: 20, name: 'Lib Ero', jersey_number: '9' };
+  // Holds the swap's save open so we can tap in the middle of it.
+  const setup = async () => {
+    vi.clearAllMocks();
+    await initMatch();
+    useMatchStore.setState({ lineup: makeLineup(), serveSide: SIDE.THEM });
+    await useMatchStore.getState().addPoint(SIDE.THEM);
+    let release, fail;
+    db.substitutions.add.mockImplementationOnce(() => new Promise((ok, no) => { release = () => ok(55); fail = () => no(new Error('disk')); }));
+    const swap = useMatchStore.getState().swapLibero(libero, 4);
+    return { swap, release, fail };
+  };
+  const onCourt = () => useMatchStore.getState().lineup.map((sl) => sl.playerId);
+
+  it('instant UNDO takes the libero back out, not the last point', async () => {
+    const { swap, release } = await setup();
+    expect(onCourt()).toContain(20);
+    const undo = useMatchStore.getState().undoLast();
+    release();
+    await Promise.all([swap, undo]);
+    const s = useMatchStore.getState();
+    expect(s.oppScore).toBe(1);
+    expect(s.liberoOnCourt).toBe(false);
+    expect(onCourt()).not.toContain(20);
+    expect(db.substitutions.delete).toHaveBeenCalledWith(55);
+    expect(s.actionHistory.map((a) => a.type)).toEqual(['point_them']);
+  });
+
+  it('a point tapped mid-save goes on top, so UNDO removes the point first', async () => {
+    const { swap, release } = await setup();
+    const point = useMatchStore.getState().addPoint(SIDE.THEM);
+    release();
+    await Promise.all([swap, point]);
+    expect(useMatchStore.getState().actionHistory.map((a) => a.type)).toEqual(['point_them', 'libero_swap', 'point_them']);
+    await useMatchStore.getState().undoLast();
+    expect(useMatchStore.getState().oppScore).toBe(1);
+    expect(onCourt()).toContain(20);
+    await useMatchStore.getState().undoLast();
+    expect(onCourt()).not.toContain(20);
+    expect(db.substitutions.delete).toHaveBeenCalledWith(55);
+  });
+
+  it('a failed save puts the court back and leaves nothing to undo', async () => {
+    const { swap, fail } = await setup();
+    fail();
+    await swap;
+    const s = useMatchStore.getState();
+    expect(onCourt()).not.toContain(20);
+    expect(s.actionHistory.map((a) => a.type)).toEqual(['point_them']);
+  });
+});

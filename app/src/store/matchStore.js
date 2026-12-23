@@ -552,6 +552,14 @@ async function deleteRallyOf(pa) {
   if (id) await db.rallies.delete(id);
 }
 
+// Same idea for libero swaps: undo entry → Promise<subId|null> while its row is
+// still being written, so an instant UNDO can still find the row to delete.
+const pendingSwapWrites = new Map();
+async function deleteSwapOf(action) {
+  const id = action.subId ?? await pendingSwapWrites.get(action._actionKey);
+  if (id != null) await db.substitutions.delete(id);
+}
+
 const pushAction = (get, set, entry) => {
   const prev = get().actionHistory;
   set({ actionHistory: [entry, ...prev] });
@@ -1028,7 +1036,7 @@ export const useMatchStore = create((set, get) => ({
       }
 
       case 'libero_swap': {
-        later(() => db.substitutions.delete(action.subId));
+        later(() => deleteSwapOf(action));
         // Swap back in place rather than restoring the whole snapshot — a manual
         // ROT FWD/BACK since the swap isn't on the undo stack, and the snapshot
         // would silently undo it. If the incoming player has already left the
@@ -1548,21 +1556,49 @@ export const useMatchStore = create((set, get) => ({
       });
     }
 
-    let subDbId;
-    try {
-      subDbId = await db.substitutions.add({
-        set_id:            s.currentSetId,
-        rally_number:      0,
-        player_out:        subPlayerOut,
-        player_in:         subPlayerIn,
-        position:          subPosition,
-        libero_swap:       true,
-        in_position_label: subInPositionLabel,
-        timestamp:         Date.now(),
-      });
-    } catch {
+    // On the undo list right away, before the save: a point or UNDO tapped while
+    // it saves must find the swap in its proper place.
+    const actionKey = Symbol('libero_swap');
+    pushAction(get, set, {
+      type:                    'libero_swap',
+      subId:                   null, // filled in once saved
+      _actionKey:              actionKey,
+      inPlayerId:              subPlayerIn,
+      outSlot:                 prevLineup.find((sl) => sl.playerId === subPlayerOut) ?? null,
+      prevLiberoOnCourt:       prevLiberoOnCourt,
+      prevLineup:              prevLineup,
+      prevLiberoId:            prevLiberoId,
+      prevLiberoName:          prevLiberoName,
+      prevLiberoJersey:        prevLiberoJersey,
+      prevLibero2Id:           prevLibero2Id,
+      prevLibero2Name:         prevLibero2Name,
+      prevLibero2Jersey:       prevLibero2Jersey,
+      prevReplacedId:          prevReplacedId,
+      prevReplacedName:        prevReplacedName,
+      prevReplacedJersey:      prevReplacedJersey,
+      prevReplacedPositionLabel,
+    });
+
+    const write = db.substitutions.add({
+      set_id:            s.currentSetId,
+      rally_number:      0,
+      player_out:        subPlayerOut,
+      player_in:         subPlayerIn,
+      position:          subPosition,
+      libero_swap:       true,
+      in_position_label: subInPositionLabel,
+      timestamp:         Date.now(),
+    }).catch(() => null);
+    pendingSwapWrites.set(actionKey, write);
+    const subId = await write;
+    pendingSwapWrites.delete(actionKey);
+
+    if (subId == null) {
       useUiStore.getState().showToast('Libero swap failed. Check device storage.', 'error');
+      const { actionHistory } = get();
+      if (!actionHistory.some((a) => a._actionKey === actionKey)) return; // already undone
       set({
+        actionHistory:               actionHistory.filter((a) => a._actionKey !== actionKey),
         lineup:                      prevLineup,
         liberoOnCourt:               prevLiberoOnCourt,
         liberoId:                    prevLiberoId,
@@ -1579,24 +1615,9 @@ export const useMatchStore = create((set, get) => ({
       return;
     }
 
-    pushAction(get, set, {
-      type:                    'libero_swap',
-      subId:                   subDbId,
-      inPlayerId:              subPlayerIn,
-      outSlot:                 prevLineup.find((sl) => sl.playerId === subPlayerOut) ?? null,
-      prevLiberoOnCourt:       prevLiberoOnCourt,
-      prevLineup:              prevLineup,
-      prevLiberoId:            prevLiberoId,
-      prevLiberoName:          prevLiberoName,
-      prevLiberoJersey:        prevLiberoJersey,
-      prevLibero2Id:           prevLibero2Id,
-      prevLibero2Name:         prevLibero2Name,
-      prevLibero2Jersey:       prevLibero2Jersey,
-      prevReplacedId:          prevReplacedId,
-      prevReplacedName:        prevReplacedName,
-      prevReplacedJersey:      prevReplacedJersey,
-      prevReplacedPositionLabel,
-    });
+    set((cur) => ({
+      actionHistory: cur.actionHistory.map((a) => (a._actionKey === actionKey ? { ...a, subId } : a)),
+    }));
   },
 
   recordHomeRotError: async () => {
