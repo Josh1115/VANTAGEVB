@@ -251,6 +251,7 @@ export function reconstructSetState({
     }
     const idx = lineup.findIndex((sl) => sl.playerId === row.player_out);
     const outSlotLabel = idx !== -1 ? lineup[idx].positionLabel : null;
+    const serveOrder   = idx !== -1 ? lineup[idx].serveOrder : row.position ?? 1;
     if (idx !== -1) {
       const p = playersById?.[row.player_in];
       lineup = lineup.map((sl, i) => i === idx
@@ -299,10 +300,9 @@ export function reconstructSetState({
       continue;
     }
     if (row.is_correction) continue;
-    const slotIdx = (row.position ?? 1) - 1;
-    if (subPairs[row.player_in] === slotIdx) exhaustedPlayerIds.push(row.player_out, row.player_in);
-    subPairs[row.player_out] = slotIdx;
-    subPairs[row.player_in]  = slotIdx;
+    if (subPairs[row.player_in] === serveOrder) exhaustedPlayerIds.push(row.player_out, row.player_in);
+    subPairs[row.player_out] = serveOrder;
+    subPairs[row.player_in]  = serveOrder;
   }
   const rotOffset = ((rotationNum - baseRotation) % 6 + 6) % 6;
   for (let i = 0; i < rotOffset; i++) lineup = rotateFwd(lineup);
@@ -618,7 +618,7 @@ const INITIAL_STATE = {
   oppTimeouts:           0,
   subsUsed:              0,
   maxSubsPerSet:         NFHS.MAX_SUBS_PER_SET,
-  subPairs:              {}, // { [playerId]: slotIdx } — permanent per-set pairing
+  subPairs:              {}, // { [playerId]: serveOrder } — permanent per-set pairing (serve order, not court spot: spots rotate)
   exhaustedPlayerIds:    [], // players who have completed their one allowed return sub
 
   teamJerseyColor:       'black',
@@ -1393,8 +1393,10 @@ export const useMatchStore = create((set, get) => ({
     const inPositionLabel       = positionOverride ?? inPlayer.position ?? '';
 
     // "Return sub" = incoming player is returning to a slot they previously occupied
-    const isReturnSub = s.subPairs[inPlayer.id] !== undefined && s.subPairs[inPlayer.id] === slotIdx;
-    const newSubPairs = { ...s.subPairs, [outPlayerId]: slotIdx, [inPlayer.id]: slotIdx };
+    // Fixing a lineup mistake isn't a sub, so it uses nobody up.
+    const { serveOrder } = outPlayer;
+    const isReturnSub = !isCorrection && s.subPairs[inPlayer.id] !== undefined && s.subPairs[inPlayer.id] === serveOrder;
+    const newSubPairs = isCorrection ? s.subPairs : { ...s.subPairs, [outPlayerId]: serveOrder, [inPlayer.id]: serveOrder };
     const newExhausted = isReturnSub
       ? [...s.exhaustedPlayerIds, outPlayerId, inPlayer.id]
       : s.exhaustedPlayerIds;

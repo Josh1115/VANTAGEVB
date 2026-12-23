@@ -139,7 +139,7 @@ describe('reconstructSetState', () => {
     expect(slot.positionLabel).toBe('MB');
     expect(out.lineup.some(sl => sl.playerId === 3)).toBe(false);
     expect(out.subsUsed).toBe(1);
-    expect(out.subPairs).toEqual({ 3: 2, 9: 2 });
+    expect(out.subPairs).toEqual({ 3: 3, 9: 3 }); // serve order
   });
 
   it('marks a return sub as exhausting both players', () => {
@@ -152,6 +152,16 @@ describe('reconstructSetState', () => {
     expect(out.subsUsed).toBe(2);
     expect(out.exhaustedPlayerIds).toEqual([9, 3]);
     expect(out.lineup.some(sl => sl.playerId === 3)).toBe(true);
+  });
+
+  it('still sees a return sub after the team rotated in between', () => {
+    const out = reconstructSetState(base({
+      subRows: [
+        { player_out: 3, player_in: 9, position: 3, libero_swap: false, timestamp: 100 },
+        { player_out: 9, player_in: 3, position: 2, libero_swap: false, timestamp: 200 }, // one spot later
+      ],
+    }));
+    expect(out.exhaustedPlayerIds).toEqual([9, 3]);
   });
 
   it('ignores libero swap rows for sub counting and lineup replay', () => {

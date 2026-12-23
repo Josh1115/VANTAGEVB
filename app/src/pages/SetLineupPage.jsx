@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useUiStore, selectShowToast } from '../store/uiStore';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -23,6 +23,8 @@ export function SetLineupPage() {
   const setLibero     = useMatchStore((s) => s.setLibero);
   const setLibero2    = useMatchStore((s) => s.setLibero2);
   const storeServeSide = useMatchStore((s) => s.serveSide);
+
+  const topRef = useRef(null); // the set picker, top of the form
 
   const [allSets,   setAllSets]   = useState([]);
   const [maxSets,   setMaxSets]   = useState(3);
@@ -105,6 +107,11 @@ export function SetLineupPage() {
       if (firstRow) setStartZone(firstRow.position);
     }
 
+    // Who served first: what this set has on record. A new set starts from the live
+    // page's side; a finished set with nothing on record stays unanswered.
+    setServingSide(set.serving_first
+      ?? (set.status === SET_STATUS.COMPLETE ? null : useMatchStore.getState().serveSide ?? SIDE.US));
+
     // Pre-populate libero(s) if set
     if (set.libero_player_id) {
       setLiberoId(String(set.libero_player_id));
@@ -145,6 +152,11 @@ export function SetLineupPage() {
     if (new Set(filled).size !== filled.length) { setError('Each player can only appear once in the lineup.'); return; }
     if (!setId) return;
 
+    // Fixing a finished set while the next one waits for its lineup: save it, then
+    // come back for the next set. Going live from here would open an empty court.
+    const finished = !isRevising && allSets.find((s) => s.id === setId)?.status === SET_STATUS.COMPLETE;
+    const nextSet  = finished ? allSets.find((s) => s.status === SET_STATUS.IN_PROGRESS) : null;
+
     setSaving(true);
     // Rotation number is derived purely from where Player I starts.
     const startRotation = rotationFromStartZone(startZone);
@@ -153,10 +165,11 @@ export function SetLineupPage() {
       await db.sets.update(setId, {
         libero_player_id:         liberoId  ? Number(liberoId)  : null,
         libero2_player_id:        libero2Id ? Number(libero2Id) : null,
-        serve_receive_formations: (useFormations  && pendingFormations)  ? pendingFormations  : null,
-        planned_subs:             pendingPlannedSubs,
+        // A finished set keeps the ones it was played with unless a saved lineup was loaded.
+        ...(finished && !pendingFormations  ? {} : { serve_receive_formations: (useFormations && pendingFormations) ? pendingFormations : null }),
+        ...(finished && !pendingPlannedSubs ? {} : { planned_subs: pendingPlannedSubs }),
         start_rotation:           startRotation,
-        serving_first:            servingSide, // persisted so the live page survives remount/reload
+        ...(servingSide ? { serving_first: servingSide } : {}), // persisted so the live page survives remount/reload
       });
 
       // Replace existing lineup rows for this set
@@ -170,6 +183,17 @@ export function SetLineupPage() {
           position_label: slotPositions[i] || '',
         }))
       );
+
+      if (nextSet) {
+        const sets = await db.sets.where('match_id').equals(matchId).sortBy('set_number');
+        setAllSets(sets);
+        setPendingFormations(null);
+        setPendingPlannedSubs(null);
+        await loadSetData(sets.find((s) => s.id === nextSet.id) ?? nextSet);
+        showToast(`Set ${setNumber} lineup saved. Now set the lineup for Set ${nextSet.set_number}.`, 'success');
+        topRef.current?.scrollIntoView({ block: 'center' });
+        return;
+      }
 
       // Update store so live page has the corrected lineup immediately
       const playerObjs = await db.players.bulkGet(lineup.map(Number));
@@ -246,7 +270,7 @@ export function SetLineupPage() {
       <div className={showBoard ? 'space-y-5 lg:order-1 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:py-6' : 'space-y-5'}>
 
         {/* Set selector — always 3 fixed buttons */}
-        <div>
+        <div ref={topRef}>
           <label className="block text-xs text-slate-400 mb-1 font-semibold uppercase tracking-wide">
             Set
           </label>

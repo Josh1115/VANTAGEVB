@@ -318,6 +318,13 @@ export function LiveMatchPage() {
         db.lineups.where('set_id').equals(currentSet.id).toArray(),
       ]);
 
+      // New set, no lineup yet (app closed between sets, then Resume): go pick one
+      // instead of opening an empty court.
+      if (!lineupRows.length && !(await db.rallies.where('set_id').equals(currentSet.id).count())) {
+        navigate(`/matches/${matchId}/set-lineup${isRevising ? `?revise=1&setId=${currentSet.id}` : ''}`, { replace: true });
+        return;
+      }
+
       // Level 3: team + lineup players + explicit libero(s) in parallel
       const playerIds = lineupRows.map((r) => r.player_id);
       const [team, players, explicitLibero, explicitLibero2] = await Promise.all([

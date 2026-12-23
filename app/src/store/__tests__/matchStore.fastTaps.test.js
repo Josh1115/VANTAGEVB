@@ -116,6 +116,27 @@ describe('a stat that fails to save', () => {
     });
 });
 
+describe('"Sub used" tag', () => {
+  const sub = (out, inn, opts) => store().substitutePlayer(out, { id: inn, name: `P${inn}`, jersey_number: String(inn), position: 'OH' }, undefined, opts);
+
+  it('tags both players when the starter comes back after a rotation', async () => {
+    await sub(12, 30);
+    await store().addPoint('them');
+    await store().addPoint('us'); // side-out: everyone rotates
+    await sub(30, 12);
+    expect(store().exhaustedPlayerIds).toEqual([30, 12]);
+    await store().undoLast();
+    expect(store().exhaustedPlayerIds).toEqual([]);
+  });
+
+  it('a lineup fix uses nobody up', async () => {
+    await sub(12, 30, { isCorrection: true });
+    await sub(30, 12);
+    expect(store().exhaustedPlayerIds).toEqual([]);
+    expect(store().subsUsed).toBe(1);
+  });
+});
+
 it('correctSetScore ignores a tie', async () => {
   h.tables.sets.set(1, { our_score: 25, opp_score: 20, winner: 'us' });
   await store().correctSetScore(1, 25, 25);
