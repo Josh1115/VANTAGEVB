@@ -1822,7 +1822,7 @@ export function ReportsPage() {
                     { label: 'SE',   raw: stats.opp.se,   desc: 'Serve errors'         },
                     { label: 'K',    raw: stats.opp.k,    desc: 'Kills'                },
                     { label: 'AE',   raw: stats.opp.ae,   desc: 'Attack errors'        },
-                    { label: 'BLK',  raw: stats.opp.blk,  desc: 'Blocked by us'        },
+                    { label: 'BLK',  raw: stats.opp.blk,  desc: 'Blocks vs us'         },
                     { label: 'ERR',  raw: stats.opp.errs, desc: 'Ball handling errors' },
                   ].map(({ label, raw, desc }) => {
                     const divisor = oppView === 'per_set' ? (stats.setsPlayed || 1) : oppView === 'per_match' ? (stats.matchCount || 1) : 1;

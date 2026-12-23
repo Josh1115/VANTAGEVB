@@ -716,7 +716,7 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
                   { label: 'SE',   val: oppStats.se,   desc: 'Serve errors'         },
                   { label: 'K',    val: oppStats.k,    desc: 'Kills'                },
                   { label: 'AE',   val: oppStats.ae,   desc: 'Attack errors'        },
-                  { label: 'BLK',  val: oppStats.blk,  desc: 'Blocked by us'        },
+                  { label: 'BLK',  val: oppStats.blk,  desc: 'Blocks vs us'         },
                   { label: 'ERR',  val: oppStats.errs, desc: 'Ball handling errors' },
                 ].map(({ label, val, desc }) => (
                   <div key={label} className="bg-surface rounded-xl p-3 text-center">

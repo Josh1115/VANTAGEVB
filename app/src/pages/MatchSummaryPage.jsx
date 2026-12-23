@@ -1049,7 +1049,8 @@ export function MatchSummaryPage() {
     if (!playerRows.length) return null;
     const sum = (key) => playerRows.reduce((acc, r) => acc + (r[key] ?? 0), 0);
 
-    const sp = sum('sp'), mp = sum('mp');
+    // Team sets and matches, not every player's added together.
+    const sp = selectedSetId ? 1 : (displayStats.setsPlayed || 1), mp = 1;
 
     // Serving
     const sa = sum('sa'), ace = sum('ace'), se = sum('se'),
@@ -1060,7 +1061,7 @@ export function MatchSummaryPage() {
     // Passing & setting
     const pa = sum('pa'), p0 = sum('p0'), p1 = sum('p1'),
           p2 = sum('p2'), p3 = sum('p3');
-    const ast = sum('ast'), bhe = sum('bhe'), lift = sum('lift'), dbl = sum('dbl'), net = sum('net');
+    const ast = sum('ast'), bhe = sum('bhe'), lift = sum('lift'), dbl = sum('dbl');
 
     // Attacking & blocking
     const ta = sum('ta'), k = sum('k'), ae = sum('ae');
@@ -1073,23 +1074,8 @@ export function MatchSummaryPage() {
     const dig = sum('dig'), fb_dig = sum('fb_dig'), de = sum('de'),
           fbr = sum('fbr'), fbs = sum('fbs'), fbe = sum('fbe');
 
-    // Team VER — same formula as individual but no position multiplier (whole-team aggregate)
-    const teamVer = sp > 0
-      ? (1 / sp) * (
-          4.0  * k    +
-          4.0  * ace  +
-          3.5  * bs   +
-          1.75 * ba   +
-          1.5  * ast  +
-          1.25 * (dig + fb_dig) -
-          2.5  * ae   -
-          2.5  * se   -
-          1.5  * bhe  -
-          1.5  * fbe  -
-          1.5  * lift -
-          1.5  * net
-        )
-      : null;
+    // Same formula as the season average it's compared with (no position multiplier).
+    const teamVer = displayStats.team?.ver ?? null;
 
     return {
       // Serving views
@@ -1159,7 +1145,7 @@ export function MatchSummaryPage() {
         pos_label: null, pos_mult: null, ver: teamVer,
       },
     };
-  }, [playerRows]);
+  }, [playerRows, displayStats, selectedSetId]);
 
   const topPerformers = useMemo(() => {
     if (!playerRows.length) return null;
@@ -2167,7 +2153,7 @@ export function MatchSummaryPage() {
                     { label: 'APR',      val: t.apr != null ? t.apr.toFixed(2) : '—' },
                     { label: '3-Opt%',   val: fmtPct(t.pp_pct)     },
                     { label: 'Passes',   val: t.pa  ?? 0             },
-                    { label: 'Errors',   val: t.pe  ?? 0             },
+                    { label: 'Aced',     val: t.p0  ?? 0             },
                   ],
                   note: (t.apr ?? 0) >= 2.4 ? 'Excellent ball control' : (t.apr ?? 0) >= 1.8 ? 'Serviceable passing' : 'Passing broke down',
                 },
