@@ -40,6 +40,7 @@ import { SchoolLogoPopup } from '../components/home/SchoolLogoPopup';
 import { SyncDoneModal } from '../components/shared/SyncDoneModal';
 import { shouldShowSyncSteps, SYNC_DONE_TOAST } from '../utils/syncSteps';
 import { returningProgress } from '../utils/setupChecklist';
+import { matchResult, isLoss } from '../utils/matchResult';
 
 // Dashboard pop-ups load the first time they open (not part of the startup download).
 const StartSeasonWizard = lazy(() => import('../components/home/StartSeasonWizard').then(m => ({ default: m.StartSeasonWizard })));
@@ -408,11 +409,11 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
                     <div className="text-right flex flex-col items-end gap-1">
                       <div className="flex items-center gap-1.5">
                         {match.status === MATCH_STATUS.COMPLETE && (() => {
-                          const won = (match.our_sets_won ?? 0) > (match.opp_sets_won ?? 0);
+                          const { label, badge } = matchResult(match);
                           return (
                             <>
-                              <span className={`text-sm font-black px-1.5 py-0.5 rounded ${won ? 'bg-emerald-900/60 text-emerald-400' : 'bg-red-900/60 text-red-400'}`}>
-                                {won ? 'W' : 'L'}
+                              <span className={`text-sm font-black px-1.5 py-0.5 rounded ${badge}`}>
+                                {label}
                               </span>
                               <span className="text-sm font-semibold text-slate-400">({match.our_sets_won ?? 0}-{match.opp_sets_won ?? 0})</span>
                             </>
@@ -701,26 +702,26 @@ export function HomePage() {
       .filter(h => String(h.year) === String(season.year) || (season.name != null && String(h.year) === season.name))
       .first();
     const wins   = matches.filter(isWin).length;
-    const losses = matches.length - wins;
+    const losses = matches.filter(isLoss).length;
     const setsW  = matches.reduce((n, m) => n + (m.our_sets_won ?? 0), 0);
     const setsL  = matches.reduce((n, m) => n + (m.opp_sets_won ?? 0), 0);
     const homeW  = matches.filter(m => m.location === 'home'    &&  isWin(m)).length;
-    const homeL  = matches.filter(m => m.location === 'home'    && !isWin(m)).length;
+    const homeL  = matches.filter(m => m.location === 'home'    &&  isLoss(m)).length;
     const awayW  = matches.filter(m => m.location === 'away'    &&  isWin(m)).length;
-    const awayL  = matches.filter(m => m.location === 'away'    && !isWin(m)).length;
+    const awayL  = matches.filter(m => m.location === 'away'    &&  isLoss(m)).length;
     const neutW  = matches.filter(m => m.location === 'neutral' &&  isWin(m)).length;
-    const neutL  = matches.filter(m => m.location === 'neutral' && !isWin(m)).length;
+    const neutL  = matches.filter(m => m.location === 'neutral' &&  isLoss(m)).length;
     const confW   = matches.filter(m => m.conference === 'conference' &&  isWin(m)).length;
-    const confL   = matches.filter(m => m.conference === 'conference' && !isWin(m)).length;
+    const confL   = matches.filter(m => m.conference === 'conference' &&  isLoss(m)).length;
     const tourneyW = matches.filter(m => m.match_type === 'tourney' &&  isWin(m)).length;
-    const tourneyL = matches.filter(m => m.match_type === 'tourney' && !isWin(m)).length;
+    const tourneyL = matches.filter(m => m.match_type === 'tourney' &&  isLoss(m)).length;
     const last5  = [...matches].sort(sortByDateTime).reverse().slice(0, 5);
     const streak = currentStreak(matches);
     // Season opener shown while nothing has been played yet.
     const opener = matches.length ? null : seasonOpener(allSeasonMatches, MATCH_STATUS.COMPLETE);
     const org = team?.org_id ? await db.organizations.get(team.org_id).catch(() => null) : null;
     const last5W = last5.filter(isWin).length;
-    const last5L = last5.length - last5W;
+    const last5L = last5.filter(isLoss).length;
     // Progress bar only tracks the regular-season slate (reg-season + tourney),
     // so playoff matches don't count toward "season" completion.
     const progressMatches = allSeasonMatches.filter(m => m.match_type === 'reg-season' || m.match_type === 'tourney');
@@ -1943,11 +1944,11 @@ export function HomePage() {
                       <div className="flex items-center gap-1.5">
                         {/* Fixed-width W/L and (sets) columns so every card lines up. */}
                         {match.status === MATCH_STATUS.COMPLETE ? (() => {
-                          const won = (match.our_sets_won ?? 0) > (match.opp_sets_won ?? 0);
+                          const { label, badge } = matchResult(match);
                           return (
                             <>
-                              <span className={`w-7 text-center text-sm font-black py-0.5 rounded ${won ? 'bg-emerald-900/60 text-emerald-400' : 'bg-red-900/60 text-red-400'}`}>
-                                {won ? 'W' : 'L'}
+                              <span className={`w-7 text-center text-sm font-black py-0.5 rounded ${badge}`}>
+                                {label}
                               </span>
                               <span className="w-12 text-center text-sm font-semibold text-slate-400 tabular-nums">({match.our_sets_won ?? 0}-{match.opp_sets_won ?? 0})</span>
                             </>

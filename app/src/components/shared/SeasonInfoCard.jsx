@@ -133,7 +133,7 @@ export function SeasonInfoCard({ season, team: teamProp = null, matches = [], hi
         {dot}{rec(neutRec, 'NEUT')}
         {dot}{rec(confRec, 'CONF')}
         {dot}{rec(tourneyRec, 'TOURN')}
-        {dot}{rec({ w: last5W, l: last5.length - last5W }, `LAST ${last5.length || 5}`)}
+        {dot}{rec({ w: last5W, l: last5.filter(lost).length }, `LAST ${last5.length || 5}`)}
       </div>
 
       {/* Season progress (static) */}

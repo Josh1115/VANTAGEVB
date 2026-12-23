@@ -742,7 +742,7 @@ export async function executeMerge(preview, decisions, { isMaster = true, matchL
     // A match both devices already have keeps the local copy, but earlier
     // versions of sync never carried timeouts — so a game recorded elsewhere can
     // be sitting here with none. Back-fill them from the incoming copy (only when
-    // this device has zero for the match), pairing sets by set_number.
+    // this device has zero for the match), pairing sets by uid, else set_number.
     async function backfillTimeouts(impMatch, localMatchId) {
       const impTos = impTimeoutsByMatch.get(impMatch.id) ?? [];
       if (!impTos.length) return;
@@ -750,9 +750,13 @@ export async function executeMerge(preview, decisions, { isMaster = true, matchL
       const impSetNum = new Map((impSetsByMatch.get(impMatch.id) ?? []).map(s => [s.id, s.set_number]));
       const localSets = await db.sets.where('match_id').equals(localMatchId).toArray();
       const localSetByNum = new Map(localSets.map(s => [s.set_number, s.id]));
+      // Deleting a set renumbers the rest, so go by uid when the two copies share them.
+      const localSetByUid = new Map(localSets.filter(s => s.uid).map(s => [s.uid, s.id]));
+      const impSetUid = new Map((impSetsByMatch.get(impMatch.id) ?? []).map(s => [s.id, s.uid]));
+      const sharedUids = [...impSetUid.values()].some(uid => localSetByUid.has(uid));
       const rows = [];
       for (const to of impTos) {
-        const setId = localSetByNum.get(impSetNum.get(to.set_id));
+        const setId = sharedUids ? localSetByUid.get(impSetUid.get(to.set_id)) : localSetByNum.get(impSetNum.get(to.set_id));
         if (setId == null) continue;
         const row = { ...to, match_id: localMatchId, set_id: setId };
         delete row.id;

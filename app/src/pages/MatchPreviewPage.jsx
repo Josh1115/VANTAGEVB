@@ -12,7 +12,7 @@ import { fmtDate, fmtHitting, fmtPct, fmtPassRating } from '../stats/formatters'
 import { findMatchOpponent } from '../utils/shrinkLogo';
 import { weekdayOf } from '../utils/playerProfile';
 import { getPlayoffLabel } from '../utils/storage';
-import { seasonRecord, lastN, headToHead, seriesLabel, rotationWatch, topPlayer, barShare, isWin } from '../utils/matchPreview';
+import { seasonRecord, lastN, headToHead, seriesLabel, rotationWatch, topPlayer, barShare } from '../utils/matchPreview';
 import { matchesPlayed, milestoneWatch } from '../utils/milestoneWatch';
 import { fmtRecordValue } from '../stats/liveRecords';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -20,6 +20,7 @@ import { TeamLogo } from '../components/shared/TeamLogo';
 import { Spinner } from '../components/ui/Spinner';
 import { Button } from '../components/ui/Button';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { matchResult } from '../utils/matchResult';
 
 const EditScheduledMatchModal = lazy(() => import('../components/home/EditScheduledMatchModal').then(m => ({ default: m.EditScheduledMatchModal })));
 
@@ -105,10 +106,10 @@ function Section({ title, children, right = null }) {
 }
 
 function ResultChip({ m, onClick }) {
-  const won = isWin(m);
+  const { label, badge } = matchResult(m);
   return (
     <button onClick={onClick} className="flex flex-col items-center gap-1 min-w-0 flex-1 rounded-lg py-2 hover:bg-slate-700/50 transition-colors">
-      <span className={`text-sm font-black w-8 py-1 rounded ${won ? 'bg-emerald-900/60 text-emerald-400' : 'bg-red-900/60 text-red-400'}`}>{won ? 'W' : 'L'}</span>
+      <span className={`text-sm font-black w-8 py-1 rounded ${badge}`}>{label}</span>
       <span className="text-xs font-mono text-slate-300">{m.our_sets_won ?? 0}–{m.opp_sets_won ?? 0}</span>
       <span className="text-[11px] text-slate-400 truncate max-w-full px-1">{m.opponent_name ?? '—'}</span>
     </button>
@@ -357,12 +358,12 @@ export function MatchPreviewPage() {
               {h2h.games.length ? (
                 <div className="space-y-1">
                   {h2h.games.map(g => {
-                    const won = isWin(g);
+                    const { label, badge } = matchResult(g);
                     const sets = setsByMatch[g.id] ?? [];
                     return (
                       <button key={g.id} onClick={() => navigate(`/matches/${g.id}/summary`)}
                         className="w-full flex items-center gap-2 text-sm px-2 py-2 rounded-lg bg-slate-800/50 hover:bg-slate-700/50 transition-colors text-left">
-                        <span className={`text-[10px] font-black w-5 text-center py-0.5 rounded shrink-0 ${won ? 'bg-emerald-900/60 text-emerald-400' : 'bg-red-900/60 text-red-400'}`}>{won ? 'W' : 'L'}</span>
+                        <span className={`text-[10px] font-black w-5 text-center py-0.5 rounded shrink-0 ${badge}`}>{label}</span>
                         <span className="text-slate-400 text-xs w-16 shrink-0">{fmtDate(g.date)}</span>
                         <span className="font-mono font-bold text-white shrink-0">{g.our_sets_won ?? 0}–{g.opp_sets_won ?? 0}</span>
                         <span className="text-xs text-slate-400 font-mono truncate">{sets.map(s => `${s.our_score}-${s.opp_score}`).join(', ')}</span>

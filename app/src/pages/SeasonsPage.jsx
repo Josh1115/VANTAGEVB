@@ -12,6 +12,7 @@ import { DeleteSeasonDialog } from '../components/shared/DeleteSeasonDialog';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useUiStore, selectShowToast } from '../store/uiStore';
 import { STORAGE_KEYS, getIntStorage, setStorageItem } from '../utils/storage';
+import { isLoss } from '../utils/matchResult';
 
 const JERSEY_HEX = Object.fromEntries(JERSEY_COLORS.map(c => [c.id, c.bg]));
 const DEFAULT_ACCENT = '#e8530b'; // app orange
@@ -163,7 +164,7 @@ export function SeasonsPage() {
       const matches = matchesBySeason[s.id] ?? [];
       const completed = matches.filter((m) => m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition');
       const wins   = completed.filter((m) => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)).length;
-      const losses = completed.length - wins;
+      const losses = completed.filter(isLoss).length;
       const isActive = s.status !== 'ended';
       return {
         ...s,

@@ -62,6 +62,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine,
   ResponsiveContainer,
 } from 'recharts';
+import { matchResult, isLoss } from '../utils/matchResult';
 
 // Zone layout (server's perspective, top = back row)
 //   [1, 6, 5]
@@ -482,7 +483,6 @@ const SHARE_WHITE        = '#f4f5f7';
 const ShareCard = ({ cardRef, match, sets, stats, teamColors, seasonRecord, playerNames, oppLogo = null }) => {
   if (!match || !stats) return null;
 
-  const won = (match.our_sets_won ?? 0) > (match.opp_sets_won ?? 0);
   const completedSets = (sets ?? []).filter(s => s.status === 'complete');
   const homeTeamName = teamColors?.orgName ?? 'Home';
 
@@ -546,10 +546,10 @@ const ShareCard = ({ cardRef, match, sets, stats, teamColors, seasonRecord, play
           </div>
           <div style={{
             fontSize: 27, fontWeight: 400, lineHeight: 0.85, fontVariantNumeric: 'tabular-nums',
-            letterSpacing: '-0.02em', marginTop: 3, color: won ? SHARE_WIN : SHARE_LOSS,
-            textShadow: won ? '0 0 22px rgba(52,214,122,0.35)' : '0 0 22px rgba(242,84,91,0.35)',
+            letterSpacing: '-0.02em', marginTop: 3, color: { W: SHARE_WIN, L: SHARE_LOSS, T: '#dfe2e8' }[matchResult(match).label],
+            textShadow: { W: '0 0 22px rgba(52,214,122,0.35)', L: '0 0 22px rgba(242,84,91,0.35)', T: 'none' }[matchResult(match).label],
           }}>
-            {won ? 'W' : 'L'}
+            {matchResult(match).label}
           </div>
           <div style={{ fontSize: 18, fontWeight: 400, color: '#dfe2e8', fontVariantNumeric: 'tabular-nums', marginTop: 2 }}>
             {match.our_sets_won ?? 0}–{match.opp_sets_won ?? 0}
@@ -942,7 +942,7 @@ export function MatchSummaryPage() {
       .filter(m => m.status === 'complete' && m.match_type !== 'exhibition')
       .toArray();
     const w = all.filter(m => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)).length;
-    return { w, l: all.length - w };
+    return { w, l: all.filter(isLoss).length };
   }, [match?.season_id]);
 
   const handlePlayerClick = useCallback((row) => {
@@ -1578,7 +1578,7 @@ export function MatchSummaryPage() {
                       const cols = doneSets;
                       const rows = [
                         { key: 'us',   name: teamColors?.orgName || match.team_name || 'Us', logo: teamColors?.logoDataUrl ? ourLogoTrim : null, mine: true,  sets: match.our_sets_won ?? 0, winner: complete && won },
-                        { key: 'them', name: match.opponent_name || 'Opponent', logo: oppLogo ? oppLogoTrim : null,                mine: false, sets: match.opp_sets_won ?? 0, winner: complete && !won },
+                        { key: 'them', name: match.opponent_name || 'Opponent', logo: oppLogo ? oppLogoTrim : null,                mine: false, sets: match.opp_sets_won ?? 0, winner: complete && isLoss(match) },
                       ];
                       return (
                         <table className="w-full text-3xl tabular-nums border-collapse">

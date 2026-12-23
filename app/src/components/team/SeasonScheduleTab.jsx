@@ -34,6 +34,7 @@ import { useMatchAccess } from '../../hooks/usePasses';
 import { consumeMatchSlotStrict } from '../../utils/supabase';
 import { readTrialCreated, noteTrialMatchCreated, raiseTrialCreatedFloor } from '../../utils/trialMatchCount';
 import { useUiStore, selectShowToast, selectShowUpgradeNudge } from '../../store/uiStore';
+import { matchResult } from '../../utils/matchResult';
 
 export function SeasonScheduleTab({ seasonId }) {
   const navigate = useNavigate();
@@ -488,7 +489,7 @@ export function SeasonScheduleTab({ seasonId }) {
                             <div className="flex items-center gap-2 min-w-0">
                               {m.status === MATCH_STATUS.COMPLETE ? (
                                 <span className={`text-[10px] font-black w-5 text-center py-0.5 rounded shrink-0 ${won ? 'bg-emerald-900/60 text-emerald-400' : lost ? 'bg-red-900/60 text-red-400' : 'bg-slate-700 text-slate-400'}`}>
-                                  {won ? 'W' : 'L'}
+                                  {matchResult(m).label}
                                 </span>
                               ) : (
                                 <span aria-hidden className="w-5 shrink-0" />

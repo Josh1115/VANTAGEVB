@@ -2085,6 +2085,12 @@ export const useMatchStore = create((set, get) => ({
       const usWins  = remaining.filter(s => s.winner === SIDE.US).length;
       const oppWins = remaining.filter(s => s.winner === SIDE.THEM).length;
       const winner  = usWins > oppWins ? SIDE.US : oppWins > usWins ? SIDE.THEM : null;
+      // Close the gap in the numbering (2, 3 → 1, 2): the set number decides which
+      // set is the last one, and so what score it's played to.
+      const inOrder = [...remaining].sort((a, b) => (a.set_number ?? 0) - (b.set_number ?? 0));
+      for (const [i, row] of inOrder.entries()) {
+        if (row.set_number !== i + 1) await db.sets.update(row.id, { set_number: i + 1 });
+      }
       // A match still being played stays open until a team has really won it. One
       // that was already finished stays finished unless the delete leaves a tie.
       const match = await db.matches.get(setRow.match_id);
@@ -2110,6 +2116,12 @@ export const useMatchStore = create((set, get) => ({
     if (ourScore === oppScore) return; // a finished set always has a winner
     const winner = ourScore > oppScore ? SIDE.US : SIDE.THEM;
     await db.sets.update(setId, { our_score: ourScore, opp_score: oppScore, winner });
+
+    // The set changed hands: the match may no longer be won (the summary then asks
+    // what's next), or may be won now.
+    const oldWinner = setRow.winner
+      ?? (setRow.our_score > setRow.opp_score ? SIDE.US : setRow.opp_score > setRow.our_score ? SIDE.THEM : null);
+    if (setRow.match_id && winner !== oldWinner) { await settleMatch(setRow.match_id); return; }
 
     if (setRow.match_id) {
       const allComplete = await db.sets

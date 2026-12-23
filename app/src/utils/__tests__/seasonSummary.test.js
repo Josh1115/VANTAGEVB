@@ -26,3 +26,11 @@ describe('seasonOpener', () => {
   });
   it('is null with nothing scheduled', () => expect(seasonOpener([], 'complete')).toBeNull());
 });
+
+describe('currentStreak with a tie', () => {
+  const m = (day, us, them) => ({ date: `2026-10-0${day}`, our_sets_won: us, opp_sets_won: them });
+  it('a tie is never a losing streak, and it ends a streak', () => {
+    expect(currentStreak([m(1, 0, 2), m(2, 1, 1)])).toBe(null);
+    expect(currentStreak([m(1, 0, 2), m(2, 1, 1), m(3, 0, 2)])).toEqual({ win: false, count: 1 });
+  });
+});

@@ -18,6 +18,7 @@ import { useIsGone } from '../hooks/useIsGone';
 import { TeamLogo } from '../components/shared/TeamLogo';
 import { OppLogo } from '../components/shared/OppLogo';
 import { fmtVal, fmtPct, fmtHit } from '../utils/seasonUtils';
+import { isLoss } from '../utils/matchResult';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -277,7 +278,7 @@ export function TeamSeasonPage() {
     const completed = matches.filter(m => m.status === 'complete' && m.match_type !== 'exhibition');
     if (!completed.length) return null;
     const w = completed.filter(m => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)).length;
-    const l = completed.length - w;
+    const l = completed.filter(isLoss).length;
     return `${w}–${l}`;
   }, [matches]);
 

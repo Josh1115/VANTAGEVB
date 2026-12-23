@@ -1,6 +1,6 @@
 // Pure helpers for the dashboard season box.
 
-const isWin = (m) => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0);
+import { matchResult } from './matchResult';
 
 // Sort matches by date, breaking same-day ties with match_time ("HH:MM" 24h). No time = sorts last within the day.
 export function sortByDateTime(a, b) {
@@ -12,14 +12,15 @@ export function sortByDateTime(a, b) {
   return ta < tb ? -1 : ta > tb ? 1 : 0;
 }
 
-// Current streak from completed matches: { win, count } or null if none played.
+// Current streak from completed matches: { win, count } or null if none played or the last one was a tie.
 export function currentStreak(completed) {
   const byNewest = [...completed].sort(sortByDateTime).reverse();
   if (!byNewest.length) return null;
-  const win = isWin(byNewest[0]);
+  const { label } = matchResult(byNewest[0]);
+  if (label === 'T') return null; // a tie ends any streak
   let count = 0;
-  for (const m of byNewest) { if (isWin(m) === win) count++; else break; }
-  return { win, count };
+  for (const m of byNewest) { if (matchResult(m).label === label) count++; else break; }
+  return { win: label === 'W', count };
 }
 
 // Earliest not-yet-played match with a date, or null.

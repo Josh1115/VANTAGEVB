@@ -2,6 +2,7 @@ import { PlayoffSeed } from '../ui/PlayoffSeed';
 import { TeamLogo } from './TeamLogo';
 import { MATCH_STATUS } from '../../constants';
 import { fmtDate } from '../../stats/formatters';
+import { matchResult } from '../../utils/matchResult';
 
 // Finished / live match card used on the season page and the Team Schedule tab:
 // green/red left edge, big W/L, (sets won), set scores with a win/loss tick.
@@ -12,7 +13,7 @@ export function MatchResultCard({ match, playoffLabel, onOpen, onMaxPreps, onDel
       onClick={onOpen}
       className={`group w-full bg-surface rounded-xl px-4 py-3 text-left flex flex-wrap items-center justify-between hover:bg-slate-700 transition-colors cursor-pointer border-l-4 ${
         match.status === MATCH_STATUS.COMPLETE
-          ? (match.our_sets_won ?? 0) > (match.opp_sets_won ?? 0) ? 'border-emerald-600' : 'border-red-700'
+          ? { W: 'border-emerald-600', L: 'border-red-700', T: 'border-slate-500' }[matchResult(match).label]
           : match.status === MATCH_STATUS.IN_PROGRESS ? 'border-primary' : 'border-transparent'
       }`}
     >
@@ -89,11 +90,11 @@ export function MatchResultCard({ match, playoffLabel, onOpen, onMaxPreps, onDel
         <div className="text-right flex flex-col items-end gap-1">
           <div className="flex items-center gap-1.5 flex-wrap justify-end">
             {match.status === MATCH_STATUS.COMPLETE && (() => {
-              const won = (match.our_sets_won ?? 0) > (match.opp_sets_won ?? 0);
+              const { label, badge } = matchResult(match);
               return (
                 <>
-                  <span className={`text-sm font-black px-1.5 py-0.5 rounded ${won ? 'bg-emerald-900/60 text-emerald-400' : 'bg-red-900/60 text-red-400'}`}>
-                    {won ? 'W' : 'L'}
+                  <span className={`text-sm font-black px-1.5 py-0.5 rounded ${badge}`}>
+                    {label}
                   </span>
                   <span className="text-sm font-semibold text-slate-400">({match.our_sets_won ?? 0}-{match.opp_sets_won ?? 0})</span>
                 </>
