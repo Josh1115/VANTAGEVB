@@ -21,10 +21,12 @@ export function ReviseSetModal({ set, matchId, onClose, onBoxScore }) {
   const [oppScoreInput, setOppScoreInput] = useState(String(set.opp_score));
   const [savingScore, setSavingScore] = useState(false);
 
+  const us  = parseInt(ourScoreInput, 10);
+  const opp = parseInt(oppScoreInput, 10);
+  const tied = us === opp;
+
   const handleSaveScore = async () => {
-    const us  = parseInt(ourScoreInput, 10);
-    const opp = parseInt(oppScoreInput, 10);
-    if (isNaN(us) || isNaN(opp) || us < 0 || opp < 0) return;
+    if (isNaN(us) || isNaN(opp) || us < 0 || opp < 0 || tied) return;
     setSavingScore(true);
     try {
       await correctSetScore(set.id, us, opp);
@@ -101,9 +103,13 @@ export function ReviseSetModal({ set, matchId, onClose, onBoxScore }) {
               </div>
             </div>
 
+            {tied && (
+              <p className="text-sm text-amber-400 text-center">A set can't end in a tie. Check the score.</p>
+            )}
+
             <div className="space-y-2">
               <button
-                disabled={savingScore}
+                disabled={savingScore || tied}
                 onClick={handleSaveScore}
                 className="w-full py-3 px-4 bg-primary hover:brightness-110 text-white font-bold rounded-xl text-sm tracking-wide disabled:opacity-50"
               >

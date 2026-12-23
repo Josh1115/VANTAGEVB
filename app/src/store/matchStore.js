@@ -411,7 +411,7 @@ function resolveLinkedPoint(s, action, rest, later) {
   if (!action.causedPoint || !rest.length) return { finalRest: rest, pointUpdates: {} };
   const pa = rest[0];
   if (pa.type !== 'point_us' && pa.type !== 'point_them') return { finalRest: rest, pointUpdates: {} };
-  later(() => deleteRallyOf(pa));
+  later(deleteRallyOf(pa));
   if (pa.type === 'point_us') later(() => deleteAutoSwap(s.currentSetId, pa.autoSwapTs));
   const base = {
     rallyPhase:       pa.prevRallyPhase ?? 'pre_serve',
@@ -547,9 +547,14 @@ async function rallyIdFor(pa) {
   return pending ? await pending : null;
 }
 
-async function deleteRallyOf(pa) {
-  const id = await rallyIdFor(pa);
-  if (id) await db.rallies.delete(id);
+// Looks the row up right away and returns the delete to run later: by then the
+// write may have finished and left the map, and the row would be missed.
+function deleteRallyOf(pa) {
+  const pendingId = rallyIdFor(pa);
+  return async () => {
+    const id = await pendingId;
+    if (id) await db.rallies.delete(id);
+  };
 }
 
 // Same idea for libero swaps: undo entry → Promise<subId|null> while its row is
@@ -564,6 +569,35 @@ const pushAction = (get, set, entry) => {
   const prev = get().actionHistory;
   set({ actionHistory: [entry, ...prev] });
 };
+
+// Stats and timeouts: undo entry → { ids, undone } while the rows are still being
+// written. The entry goes on the undo list BEFORE the save, so whatever is tapped
+// while it saves lands on top of it, in the order the coach tapped.
+// `write` resolves to the ids to fill in on the entry, or null when it failed.
+// Resolves to { ids, undone }; a failed save takes its entry off the list again.
+const pendingStatWrites = new Map();
+async function pushWhileSaving(get, set, entry, write) {
+  const actionKey = Symbol(entry.type);
+  pushAction(get, set, { ...entry, _actionKey: actionKey });
+  const pending = { ids: write().catch(() => null), undone: false };
+  pendingStatWrites.set(actionKey, pending);
+  const ids = await pending.ids;
+  pendingStatWrites.delete(actionKey);
+  set((cur) => ({
+    actionHistory: ids
+      ? cur.actionHistory.map((a) => (a._actionKey === actionKey ? { ...a, ...ids } : a))
+      : cur.actionHistory.filter((a) => a._actionKey !== actionKey),
+  }));
+  return { ids, undone: pending.undone };
+}
+
+// For undo: marks a save still under way as undone, and returns how to get its ids.
+function savedIdsOf(action) {
+  const pending = pendingStatWrites.get(action._actionKey);
+  if (!pending) return async () => action;
+  pending.undone = true;
+  return async () => (await pending.ids) ?? {};
+}
 
 const INITIAL_STATE = {
   matchId:               null,
@@ -883,13 +917,18 @@ export const useMatchStore = create((set, get) => ({
     // wiped off the screen (but stay saved) when `s` is written back.
     const saves = [];
     const later = (save) => saves.push(save);
+    const savedIds = savedIdsOf(action);
+    const deleteContact = (field) => later(async () => {
+      const id = (await savedIds())[field];
+      if (id != null) await db.contacts.delete(id);
+    });
 
     try {
 
     switch (action.type) {
 
       case 'contact': {
-        later(() => db.contacts.delete(action.contactId));
+        deleteContact('contactId');
         if (action.assistContactId) {
           later(() => db.contacts.delete(action.assistContactId));
         }
@@ -913,7 +952,7 @@ export const useMatchStore = create((set, get) => ({
 
       // Blocked attack: AE contact for home player + opp BLK contact bundled together.
       case 'blocked_attack': {
-        later(() => db.contacts.delete(action.contactId));
+        deleteContact('contactId');
         if (action.blkContactId) later(() => db.contacts.delete(action.blkContactId));
         const { finalRest: bRest, pointUpdates: bPt } = resolveLinkedPoint(s, action, rest, later);
         set({
@@ -930,8 +969,8 @@ export const useMatchStore = create((set, get) => ({
       }
 
       case 'hblk_contact': {
-        later(() => db.contacts.delete(action.contactId1));
-        later(() => db.contacts.delete(action.contactId2));
+        deleteContact('contactId1');
+        deleteContact('contactId2');
         const { finalRest: hRest, pointUpdates: hPt } = resolveLinkedPoint(s, action, rest, later);
         set({
           actionHistory:     hRest,
@@ -944,7 +983,7 @@ export const useMatchStore = create((set, get) => ({
       }
 
       case 'opp_contact': {
-        later(() => db.contacts.delete(action.contactId));
+        deleteContact('contactId');
         const { finalRest: oRest, pointUpdates: oPt } = resolveLinkedPoint(s, action, rest, later);
         set({
           actionHistory:     oRest,
@@ -956,7 +995,7 @@ export const useMatchStore = create((set, get) => ({
       }
 
       case 'point_us': {
-        later(() => deleteRallyOf(action));
+        later(deleteRallyOf(action));
         later(() => deleteAutoSwap(s.currentSetId, action.autoSwapTs));
         set({
           actionHistory:    rest,
@@ -984,7 +1023,7 @@ export const useMatchStore = create((set, get) => ({
       }
 
       case 'point_them': {
-        later(() => deleteRallyOf(action));
+        later(deleteRallyOf(action));
         if (action.ratedContactId) later(() => get().setDigRating(action.ratedContactId, null));
         set({
           actionHistory:    rest,
@@ -1007,9 +1046,9 @@ export const useMatchStore = create((set, get) => ({
           set({ actionHistory: rest, ourTimeouts: Math.max(0, s.ourTimeouts - 1) });
         else
           set({ actionHistory: rest, oppTimeouts: Math.max(0, s.oppTimeouts - 1) });
-        if (action.timeoutId != null) {
-          db.timeouts.delete(action.timeoutId).catch(() => {});
-        }
+        savedIds()
+          .then(({ timeoutId }) => (timeoutId != null ? db.timeouts.delete(timeoutId) : null))
+          .catch(() => {});
         break;
       }
 
@@ -1132,29 +1171,32 @@ export const useMatchStore = create((set, get) => ({
       timestamp:    Date.now(),
       ...contactFields,
     };
-    let id;
-    try {
-      id = await db.contacts.add(contactFull);
-    } catch {
+    // Only transition to in_rally when the ball is live:
+    //   - a successful serve (IN) puts the ball in play
+    //   - a pass follows a live serve
+    // An ACE ends the rally immediately — addPoint already set pre_serve and
+    // must not be overwritten here or isServer stays false for the next rally.
+    // Set before the save, or a point tapped meanwhile would be put back in_rally.
+    if (contactData.action === ACTION.PASS ||
+        (contactData.action === ACTION.SERVE && contactData.result === RESULT.IN)) {
+      set({ rallyPhase: 'in_rally' });
+    }
+    const { ids, undone } = await pushWhileSaving(get, set,
+      { type: 'contact', contactId: null, prevRallyPhase: s.rallyPhase, causedPoint: _causedPoint ?? null },
+      async () => ({ contactId: await db.contacts.add(contactFull) }));
+    if (!ids) {
       useUiStore.getState().showToast('Failed to record contact. Check storage.', 'error');
       return null;
     }
+    if (undone) return null; // UNDO tapped while it was saving
+    const id = ids.contactId;
 
     // Functional set: read the CURRENT list, not the one from before the await,
     // or two fast taps would drop the first stat from the live screens.
     set((cur) => ({
-      actionHistory:     [{ type: 'contact', contactId: id, prevRallyPhase: s.rallyPhase, causedPoint: _causedPoint ?? null }, ...cur.actionHistory],
       committedContacts: [...cur.committedContacts, { ...contactFull, id }],
       // Track last SET contact id so assist back-assignment is O(1) instead of O(n)
       ...(contactData.action === ACTION.SET ? { lastSetContactId: id } : {}),
-      // Only transition to in_rally when the ball is live:
-      //   - a successful serve (IN) puts the ball in play
-      //   - a pass follows a live serve
-      // An ACE ends the rally immediately — addPoint already set pre_serve and
-      // must not be overwritten here or isServer stays false for the next rally.
-      ...((contactData.action === ACTION.PASS ||
-           (contactData.action === ACTION.SERVE && contactData.result === RESULT.IN))
-        ? { rallyPhase: 'in_rally' } : {}),
     }));
 
     const slot = s.lineup.find((p) => p.playerId === contactData.player_id);
@@ -1287,29 +1329,34 @@ export const useMatchStore = create((set, get) => ({
             serve_side:   s.serveSide,
             timestamp:    now + 1,
           };
-          try {
-            const id1 = await db.contacts.add(contact1);
-            const id2 = await db.contacts.add(contact2);
-            // Point first, like every other scoring stat: undo expects the point
-            // right underneath the stat that caused it.
-            const point = get().addPoint(SIDE.US);
+          // Point first, like every other scoring stat: undo expects the point
+          // right underneath the stat that caused it. Both go on before the save.
+          const point = get().addPoint(SIDE.US);
+          const slot1 = s.lineup.find((p) => p.playerId === pendingHblk.playerId);
+          const slot2 = s.lineup.find((p) => p.playerId === playerId);
+          const n1 = slot1?.playerName?.split(' ').pop() ?? '';
+          const n2 = slot2?.playerName?.split(' ').pop() ?? '';
+          setFeed(set, `+1 ${n1} & ${n2} Blk Ast`);
+
+          const { ids, undone } = await pushWhileSaving(get, set,
+            { type: 'hblk_contact', contactId1: null, contactId2: null, causedPoint: SIDE.US },
+            async () => {
+              const contactId1 = await db.contacts.add(contact1);
+              try {
+                return { contactId1, contactId2: await db.contacts.add(contact2) };
+              } catch (err) {
+                await db.contacts.delete(contactId1); // both players or neither
+                throw err;
+              }
+            });
+          if (!ids) {
+            useUiStore.getState().showToast('Point counted, but the block stat was not recorded.', 'error');
+          } else if (!undone) {
             set((cur) => ({
-              pendingHblk:   null,
-              actionHistory: [{ type: 'hblk_contact', contactId1: id1, contactId2: id2, causedPoint: SIDE.US }, ...cur.actionHistory],
-              committedContacts: [...cur.committedContacts, { ...contact1, id: id1 }, { ...contact2, id: id2 }],
+              committedContacts: [...cur.committedContacts, { ...contact1, id: ids.contactId1 }, { ...contact2, id: ids.contactId2 }],
             }));
-
-            const slot1 = s.lineup.find((p) => p.playerId === pendingHblk.playerId);
-            const slot2 = s.lineup.find((p) => p.playerId === playerId);
-            const n1 = slot1?.playerName?.split(' ').pop() ?? '';
-            const n2 = slot2?.playerName?.split(' ').pop() ?? '';
-            setFeed(set, `+1 ${n1} & ${n2} Blk Ast`);
-
-            await point;
-          } catch {
-            useUiStore.getState().showToast('Block record failed. Try again.', 'error');
-            set({ pendingHblk: null });
           }
+          await point;
         }
       } else {
         set({ pendingHblk: { playerId } });
@@ -1623,7 +1670,7 @@ export const useMatchStore = create((set, get) => ({
   recordHomeRotError: async () => {
     const s = get();
     const currentRally = s.rallyCount;
-    await get().addPoint(SIDE.THEM);
+    const point = get().addPoint(SIDE.THEM);
     setFeed(set, 'ROT Violation');
     const contactFull = {
       match_id:         s.matchId,
@@ -1637,15 +1684,15 @@ export const useMatchStore = create((set, get) => ({
       opponent_contact: false,
       timestamp:        Date.now(),
     };
-    try {
-      const id = await db.contacts.add(contactFull);
-      set((cur) => ({
-        committedContacts: [...cur.committedContacts, { ...contactFull, id }],
-        actionHistory: [{ type: 'opp_contact', contactId: id, causedPoint: SIDE.THEM }, ...cur.actionHistory],
-      }));
-    } catch {
+    const { ids, undone } = await pushWhileSaving(get, set,
+      { type: 'opp_contact', contactId: null, causedPoint: SIDE.THEM },
+      async () => ({ contactId: await db.contacts.add(contactFull) }));
+    if (!ids) {
       useUiStore.getState().showToast('Rotation error not recorded. Try again.', 'error');
+    } else if (!undone) {
+      set((cur) => ({ committedContacts: [...cur.committedContacts, { ...contactFull, id: ids.contactId }] }));
     }
+    await point;
   },
 
   addOppPoint: async (reason) => {
@@ -1665,17 +1712,16 @@ export const useMatchStore = create((set, get) => ({
     };
     // Score update is independent of the DB write — call it first so the
     // scoreboard always reflects the tap even if the contact write fails.
-    await get().addPoint(pointSide);
+    const point = get().addPoint(pointSide);
     setFeed(set, feedLabel);
-    try {
-      const id = await db.contacts.add(contactFull);
-      set((cur) => ({
-        committedContacts: [...cur.committedContacts, { ...contactFull, id }],
-        actionHistory: [{ type: 'opp_contact', contactId: id, causedPoint: pointSide }, ...cur.actionHistory],
-      }));
-    } catch {
-      // Contact write failed — score already applied, not worth surfacing mid-rally.
+    const { ids, undone } = await pushWhileSaving(get, set,
+      { type: 'opp_contact', contactId: null, causedPoint: pointSide },
+      async () => ({ contactId: await db.contacts.add(contactFull) }));
+    // Contact write failed — score already applied, not worth surfacing mid-rally.
+    if (ids && !undone) {
+      set((cur) => ({ committedContacts: [...cur.committedContacts, { ...contactFull, id: ids.contactId }] }));
     }
+    await point;
   },
 
   useTimeout: async (side) => {
@@ -1687,20 +1733,22 @@ export const useMatchStore = create((set, get) => ({
       if (s.oppTimeouts >= NFHS.MAX_TIMEOUTS_PER_SET) return;
       set({ oppTimeouts: s.oppTimeouts + 1 });
     }
-    let timeoutId = null;
-    try {
-      timeoutId = await db.timeouts.add({
-        match_id:     s.matchId,
-        set_id:       s.currentSetId,
-        rally_number: s.rallyCount,
-        our_score:    s.ourScore,
-        opp_score:    s.oppScore,
-        side,
-      });
-    } catch {
-      // Timeout write failed — local state still tracks it; DB row just won't exist for undo/history.
-    }
-    pushAction(get, set, { type: 'timeout', side, timeoutId });
+    await pushWhileSaving(get, set, { type: 'timeout', side, timeoutId: null }, async () => {
+      try {
+        return { timeoutId: await db.timeouts.add({
+          match_id:     s.matchId,
+          set_id:       s.currentSetId,
+          rally_number: s.rallyCount,
+          our_score:    s.ourScore,
+          opp_score:    s.oppScore,
+          side,
+        }) };
+      } catch {
+        // Timeout write failed — local state still tracks it, so it stays undoable;
+        // the DB row just won't exist for history.
+        return { timeoutId: null };
+      }
+    });
   },
 
   // Restores the set's true starting rotation, lineup, and serving side (not
@@ -2057,7 +2105,8 @@ export const useMatchStore = create((set, get) => ({
   correctSetScore: async (setId, ourScore, oppScore) => {
     const setRow = await db.sets.get(setId);
     if (!setRow) return;
-    const winner = ourScore > oppScore ? SIDE.US : oppScore > ourScore ? SIDE.THEM : null;
+    if (ourScore === oppScore) return; // a finished set always has a winner
+    const winner = ourScore > oppScore ? SIDE.US : SIDE.THEM;
     await db.sets.update(setId, { our_score: ourScore, opp_score: oppScore, winner });
 
     if (setRow.match_id) {
