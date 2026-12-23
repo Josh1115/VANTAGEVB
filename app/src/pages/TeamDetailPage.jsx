@@ -9,6 +9,8 @@ import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { EmptyState } from '../components/ui/EmptyState';
+import { GoneNotice } from '../components/ui/GoneNotice';
+import { useIsGone } from '../hooks/useIsGone';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Modal } from '../components/ui/Modal';
 import { deleteSeason } from '../stats/queries';
@@ -151,6 +153,7 @@ export function TeamDetailPage() {
   const navigate = useNavigate();
   const id = Number(teamId);
   const team    = useTeam(id);
+  const teamGone = useIsGone('teams', id);
   const players = usePlayers(id);
   const seasons = useSeasons(id);
 
@@ -304,6 +307,8 @@ export function TeamDetailPage() {
     }
   };
 
+
+  if (teamGone) return <GoneNotice what="Team" backTo="/teams" backLabel="Back to Teams" />;
 
   return (
     <div>

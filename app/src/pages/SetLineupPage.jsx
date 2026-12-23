@@ -52,7 +52,7 @@ export function SetLineupPage() {
     async function load() {
       try {
       const match = await db.matches.get(matchId);
-      if (!match) return;
+      if (!match) { navigate('/', { replace: true }); return; } // deleted, or an old link
 
       const season = match.season_id ? await db.seasons.get(match.season_id) : null;
       const team   = season?.team_id  ? await db.teams.get(season.team_id)   : null;
@@ -65,7 +65,10 @@ export function SetLineupPage() {
       const currentSet = revisingSetId
         ? sets.find((s) => s.id === revisingSetId)
         : (sets.find((s) => s.status === SET_STATUS.IN_PROGRESS) ?? sets[sets.length - 1]);
-      if (!currentSet) return;
+      if (!currentSet) { // this set was deleted, or the match isn't set up yet
+        navigate(sets.length ? `/matches/${matchId}/summary` : `/matches/new?match=${matchId}`, { replace: true });
+        return;
+      }
 
       await loadSetData(currentSet);
       } catch (err) {
@@ -74,7 +77,7 @@ export function SetLineupPage() {
       }
     }
     load();
-  }, [matchId, revisingSetId]);
+  }, [matchId, revisingSetId, navigate]);
 
   async function loadSetData(set) {
     setSetId(set.id);

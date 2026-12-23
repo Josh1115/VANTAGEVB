@@ -10,6 +10,8 @@ import { PageHeader } from '../components/layout/PageHeader';
 import { TabBar } from '../components/ui/Tab';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
+import { GoneNotice } from '../components/ui/GoneNotice';
+import { useIsGone } from '../hooks/useIsGone';
 import { Spinner } from '../components/ui/Spinner';
 import { LogoPickerModal } from '../components/team/LogoPickerModal';
 import { shrinkLogo } from '../utils/shrinkLogo';
@@ -350,6 +352,7 @@ export function OpponentDetailPage() {
   const [deleting,   setDeleting]   = useState(false);
 
   const opp   = useLiveQuery(() => db.opponents.get(oid), [oid]);
+  const oppGone = useIsGone('opponents', oid);
   const teams  = useLiveQuery(() => db.teams.toArray(), []);
   const seasons = useLiveQuery(async () => {
     if (!selectedTeamId) return [];
@@ -385,6 +388,7 @@ export function OpponentDetailPage() {
     }
   }
 
+  if (oppGone && !deleting) return <GoneNotice what="Opponent" backTo="/opponents" backLabel="Back to Opponents" />;
   if (!opp) {
     return <div className="flex items-center justify-center h-48"><Spinner /></div>;
   }

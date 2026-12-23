@@ -41,6 +41,8 @@ const AWARDS_FILTERS = [
 import { StatTable } from '../components/stats/StatTable';
 import { Spinner } from '../components/ui/Spinner';
 import { EmptyState } from '../components/ui/EmptyState';
+import { GoneNotice } from '../components/ui/GoneNotice';
+import { useIsGone } from '../hooks/useIsGone';
 import { PlayerShotChartBox } from '../components/stats/AttackShotChart';
 import { ServeReticlePlot } from '../components/stats/ServeReticlePlot';
 import { PlayerHero } from '../components/player/PlayerHero';
@@ -579,6 +581,7 @@ function PlayerStatsPageInner() {
   const [stats,     setStats]     = useState(null); // { playerRow, trends, matches }
 
   const player = useLiveQuery(() => db.players.get(pid), [pid]);
+  const playerGone = useIsGone('players', pid);
   const { session: authSession } = useAuth() ?? {};
 
   const awardTypes = useLiveQuery(
@@ -912,6 +915,7 @@ function PlayerStatsPageInner() {
     return computeSplits(stats.contacts, matches, pid, (cs) => computePlayerStats(cs, 1, {})[pid] ?? null);
   }, [mainTab, stats, matches, pid]);
 
+  if (playerGone) return <GoneNotice what="Player" backTo="/teams" backLabel="Back to Teams" />;
   if (!player) {
     return (
       <div className="flex items-center justify-center h-48">

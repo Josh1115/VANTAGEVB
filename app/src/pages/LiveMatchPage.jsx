@@ -278,7 +278,7 @@ export function LiveMatchPage() {
           ? db.sets.get(revisingSetId)
           : db.sets.where('match_id').equals(matchId).filter((s) => s.status === SET_STATUS.IN_PROGRESS).first(),
       ]);
-      if (!match) return;
+      if (!match) { navigate('/', { replace: true }); return; } // deleted, or an old link
       if (match.status === MATCH_STATUS.COMPLETE) {
         navigate(`/matches/${matchId}/summary`);
         return;

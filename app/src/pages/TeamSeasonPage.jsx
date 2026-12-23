@@ -13,6 +13,8 @@ import { getContactsForMatches, getBatchSetsPlayedCount } from '../stats/queries
 import { PageHeader } from '../components/layout/PageHeader';
 import { Spinner } from '../components/ui/Spinner';
 import { EmptyState } from '../components/ui/EmptyState';
+import { GoneNotice } from '../components/ui/GoneNotice';
+import { useIsGone } from '../hooks/useIsGone';
 import { TeamLogo } from '../components/shared/TeamLogo';
 import { OppLogo } from '../components/shared/OppLogo';
 import { fmtVal, fmtPct, fmtHit } from '../utils/seasonUtils';
@@ -213,6 +215,7 @@ export function TeamSeasonPage() {
   const [seasonTotals, setSeasonTotals] = useState(null);
 
   const season = useLiveQuery(() => db.seasons.get(id), [id]);
+  const seasonGone = useIsGone('seasons', id);
   const team   = useLiveQuery(
     () => season ? db.teams.get(season.team_id) : null,
     [season?.team_id]
@@ -285,6 +288,7 @@ export function TeamSeasonPage() {
     })) ?? [],
   [matchStats]);
 
+  if (seasonGone) return <GoneNotice what="Season" backTo="/seasons" backLabel="Back to Seasons" />;
   if (!season || !team) {
     return <div className="flex items-center justify-center h-48"><Spinner /></div>;
   }
