@@ -751,8 +751,8 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
         )}
       </div>
 
-      {/* Right panel */}
-      <div className="flex flex-col items-center justify-center gap-3 flex-1 px-3">
+      {/* Right panel. Tablets: tighter, and it scrolls under Resume if it's still too tall. */}
+      <div className="flex flex-col items-center justify-center gap-3 flex-1 px-3 tablet:[justify-content:safe_center] tablet:gap-[clamp(3px,calc(8vh_-_48px),12px)] tablet:py-1 tablet:overflow-y-auto">
 
         {/* Current score */}
         <div className="text-center">
@@ -939,13 +939,14 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
 
         {/* Record alerts */}
         {recordAlerts.length > 0 && (
-          <div className="w-full overflow-y-auto max-h-24">
+          <div className="w-full overflow-y-auto max-h-24 tablet:max-h-none tablet:overflow-visible tablet:shrink-0">
             <RecordAlertPanel alerts={recordAlerts.slice(0, 3)} />
           </div>
         )}
 
-        {/* Countdown ring */}
-        <svg width="100" height="100" viewBox="0 0 140 140">
+        {/* Countdown ring + Resume: side by side on tablets, always on screen */}
+        <div className="contents tablet:flex tablet:items-center tablet:justify-center tablet:gap-5 tablet:w-full tablet:shrink-0 tablet:sticky tablet:bottom-0">
+        <svg width="100" height="100" viewBox="0 0 140 140" className="tablet:w-[10vh] tablet:h-[10vh] tablet:shrink-0">
           <circle cx="70" cy="70" r="54" fill="none" stroke="#334155" strokeWidth="10" />
           <circle
             cx="70" cy="70" r="54"
@@ -977,6 +978,7 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
         >
           Resume
         </button>
+        </div>
       </div>
 
       {showWhiteboard && (

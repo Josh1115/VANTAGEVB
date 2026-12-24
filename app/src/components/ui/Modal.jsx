@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
-export function Modal({ title, children, onClose, footer, hideClose = false }) {
+// pinFooter: on tablets a tall pop-up scrolls inside itself, so the title and the
+// footer buttons never leave the screen.
+export function Modal({ title, children, onClose, footer, hideClose = false, pinFooter = false }) {
   useEffect(() => {
     const handler = (e) => { if (e.key === 'Escape') onClose?.(); };
     document.addEventListener('keydown', handler);
@@ -15,7 +17,7 @@ export function Modal({ title, children, onClose, footer, hideClose = false }) {
     >
       <div className="flex min-h-full items-center justify-center p-4">
         <div
-          className="w-full max-w-lg flex flex-col bg-surface rounded-2xl animate-modal-up"
+          className={`w-full max-w-lg flex flex-col bg-surface rounded-2xl animate-modal-up ${pinFooter ? 'tablet:max-h-[calc(100dvh_-_2rem)]' : ''}`}
           onClick={(e) => e.stopPropagation()}
         >
           {title && (

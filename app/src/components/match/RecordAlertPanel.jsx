@@ -11,11 +11,11 @@ const MILESTONE_CONFIG = {
 
 export function RecordAlertPanel({ alerts }) {
   return (
-    <div className="space-y-1 px-4">
+    <div className="space-y-1 px-4 tablet:px-0">
       {alerts.map((alert) => {
         const cfg = MILESTONE_CONFIG[alert.milestone];
         return (
-          <div key={alert.key} className={`flex items-center gap-2 px-3 py-1 rounded-lg border ${cfg.cls}`}>
+          <div key={alert.key} className={`flex items-center gap-2 px-3 py-1 tablet:py-0.5 rounded-lg border ${cfg.cls}`}>
             <span className="text-sm leading-none flex-shrink-0">{cfg.icon}</span>
             <span className="text-xs font-semibold text-white">{cfg.label(alert)}</span>
           </div>

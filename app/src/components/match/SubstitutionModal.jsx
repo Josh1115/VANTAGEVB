@@ -5,6 +5,13 @@ import { Button } from '../ui/Button';
 import { useMatchStore } from '../../store/matchStore';
 import { db } from '../../db/schema';
 
+// Tablets: the pop-up scrolls inside itself (pinFooter), so bring Sub 2 into view
+// when it's added. Same rule as `tablet:` in tailwind.config.js.
+const TABLET_MQ = '(pointer: coarse) and (min-width: 700px) and (min-height: 500px)';
+const revealOnTablet = (el) => {
+  if (el && window.matchMedia(TABLET_MQ).matches) el.scrollIntoView({ block: 'start' });
+};
+
 const POSITION_OPTIONS = ['OH', 'OPP', 'MB', 'S', 'L', 'DS', 'RS'];
 
 // ─── Shared sub-components ────────────────────────────────────────────────────
@@ -299,6 +306,7 @@ export function SubstitutionModal({ onClose, initialCorrection = false }) {
     <Modal
       title="Substitution"
       onClose={onClose}
+      pinFooter
       footer={
         <>
           <Button variant="ghost" size="sm" onPointerDown={(e) => { e.preventDefault(); onClose(); }}>Cancel</Button>
@@ -415,7 +423,7 @@ export function SubstitutionModal({ onClose, initialCorrection = false }) {
 
         {/* ══ SUB 2 ══ */}
         {showSecondSub && (
-          <div className="space-y-3 pt-1 border-t border-slate-700/60">
+          <div ref={revealOnTablet} className="space-y-3 pt-1 border-t border-slate-700/60">
             <div className="flex items-center justify-between">
               <SectionLabel color="amber">Sub 2</SectionLabel>
               <button
