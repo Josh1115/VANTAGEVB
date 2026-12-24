@@ -28,11 +28,6 @@ export function cropRectWH(imgW, imgH, box, boxH, zoom, dx, dy) {
   return { sx: imgW / 2 - sw / 2 - cx / s, sy: imgH / 2 - sh / 2 - cy / s, sw, sh };
 }
 
-export function cropRect(imgW, imgH, box, zoom, dx, dy) {
-  const { sx, sy, sw } = cropRectWH(imgW, imgH, box, box, zoom, dx, dy);
-  return { sx, sy, size: sw };
-}
-
 // Draw the crop to a JPEG data URL (browser only). Square by default (profile
 // photo); pass boxH/outH/quality for a rectangle (team photo).
 export function renderCrop(img, box, zoom, dx, dy, out = PHOTO_OUT, { boxH = box, outH = out, quality = PHOTO_QUALITY } = {}) {

@@ -106,7 +106,6 @@ const makeSetResetState = () => ({
   committedContacts:           [],
   committedRallies:            [],
   actionHistory:               [],
-  lastSetContactId:            null,
   pendingHblk:                 null,
   lastFeedItem:                null,
   rallyPhase:                  'pre_serve',
@@ -673,7 +672,6 @@ const INITIAL_STATE = {
   rotationNum:           1,
 
   actionHistory:         [],   // array of up to 10 action descriptors, newest first
-  lastSetContactId:      null, // id of the most recent SET contact this set (O(1) assist lookup)
   pendingHblk:           null, // { playerId } | null — waiting for block assist partner
   lastFeedItem:          null, // { label: string, id: number }
   rallyPhase:            'pre_serve', // 'pre_serve' | 'in_rally'
@@ -969,7 +967,6 @@ export const useMatchStore = create((set, get) => ({
             .filter(c => c.id !== action.contactId && c.id !== action.assistContactId),
           lastFeedItem: null,
           rallyPhase: cPt.rallyPhase ?? action.prevRallyPhase ?? 'pre_serve',
-          ...(s.lastSetContactId === action.contactId ? { lastSetContactId: null } : {}),
           serveReticles: s.serveReticles.filter(r => r.contactId !== action.contactId),
           pendingServeContact: s.pendingServeContact?.contactId === action.contactId
             ? null : s.pendingServeContact,
@@ -1225,8 +1222,6 @@ export const useMatchStore = create((set, get) => ({
     // or two fast taps would drop the first stat from the live screens.
     set((cur) => ({
       committedContacts: [...cur.committedContacts, { ...contactFull, id }],
-      // Track last SET contact id so assist back-assignment is O(1) instead of O(n)
-      ...(contactData.action === ACTION.SET ? { lastSetContactId: id } : {}),
     }));
 
     const slot = s.lineup.find((p) => p.playerId === contactData.player_id);

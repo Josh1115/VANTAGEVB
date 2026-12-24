@@ -96,13 +96,6 @@
   }
 }
 
-@keyframes stat-flash {
-  0%   { opacity: 0; transform: translateX(10px) scale(0.95); }
-  10%  { opacity: 1; transform: translateX(0)    scale(1);    }
-  70%  { opacity: 1; }
-  100% { opacity: 0; }
-}
-
 @keyframes serve-pulse {
   0%, 100% { opacity: 1;   }
   50%       { opacity: 0.2; }
@@ -179,14 +172,6 @@
   .streak-glow    { animation: none; }
 }
 
-.stat-feed {
-  animation: stat-flash 3s ease-in-out forwards;
-  white-space: nowrap;
-  background-color: rgb(217 119 6 / 0.15);
-  border: 1px solid rgb(217 119 6 / 0.3);
-  border-radius: 4px;
-  padding: 2px 8px;
-}
 
 /* ── Item 2: Page transition ── */
 @keyframes page-enter {
@@ -314,19 +299,6 @@
   animation: progress-fill-glow 1.6s ease-in-out infinite;
 }
 
-@keyframes section-twinkle {
-  0%, 100% { text-shadow: 0 0 6px rgba(232,83,11,0.55), 0 0 14px rgba(232,83,11,0.2); }
-  18%       { text-shadow: 0 0 12px #e8530b, 0 0 24px rgba(232,83,11,0.55), 0 0 38px rgba(232,83,11,0.2); }
-  36%       { text-shadow: 0 0 3px rgba(232,83,11,0.25); }
-  54%       { text-shadow: 0 0 16px #e8530b, 0 0 30px rgba(232,83,11,0.6), 0 0 46px rgba(232,83,11,0.25); }
-  72%       { text-shadow: 0 0 5px rgba(232,83,11,0.35), 0 0 10px rgba(232,83,11,0.15); }
-  88%       { text-shadow: 0 0 10px #e8530b, 0 0 20px rgba(232,83,11,0.45); }
-}
-
-.section-twinkle {
-  animation: section-twinkle 7s ease-in-out infinite;
-}
-
 /* ── Item 10: Gradient accent top border ── */
 .card-top-glow {
   position: relative;
@@ -345,63 +317,7 @@
   z-index: 1;
 }
 
-/* ── PWA update banner ── */
-@keyframes slide-down {
-  from { transform: translateY(-100%); }
-  to   { transform: translateY(0); }
-}
-.animate-slide-down {
-  animation: slide-down 280ms var(--ease-spring) both;
-  will-change: transform;
-}
-
-/* ── Item 25: NavBar icon bounce on activate ── */
-@keyframes icon-bounce {
-  0%   { transform: scale(1); }
-  40%  { transform: scale(1.32); }
-  70%  { transform: scale(0.92); }
-  100% { transform: scale(1); }
-}
-
-.animate-icon-bounce {
-  animation: icon-bounce 220ms var(--ease-spring) forwards;
-  will-change: transform;
-}
-
 /* ── NavBar idle icon animations ── */
-@keyframes gear-spin {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
-}
-.animate-gear-spin {
-  animation: gear-spin 12s linear infinite;
-}
-
-@keyframes chart-float {
-  0%, 100% { transform: translateY(0px); }
-  50%       { transform: translateY(-3px); }
-}
-.animate-chart-float {
-  animation: chart-float 2.4s ease-in-out infinite;
-}
-
-@keyframes home-pulse {
-  0%, 100% { transform: scale(1);    }
-  50%       { transform: scale(1.12); }
-}
-.animate-home-pulse {
-  animation: home-pulse 3s ease-in-out infinite;
-}
-
-@keyframes teams-wobble {
-  0%, 100% { transform: rotate(0deg);  }
-  25%       { transform: rotate(-8deg); }
-  75%       { transform: rotate(8deg);  }
-}
-.animate-teams-wobble {
-  animation: teams-wobble 2.8s ease-in-out infinite;
-}
-
 @keyframes trophy-twinkle {
   /* pop in on activate */
   0%   { transform: scale(1);    filter: drop-shadow(0 0 0px transparent); }
@@ -418,18 +334,6 @@
 }
 .animate-trophy-twinkle {
   animation: trophy-twinkle 3.6s ease-in-out infinite;
-}
-
-@keyframes book-open {
-  0%   { transform: scale(1);            filter: drop-shadow(0 0 0px transparent); }
-  8%   { transform: scale(1.22);         filter: drop-shadow(0 0 7px rgb(var(--color-primary-rgb))) drop-shadow(0 0 14px rgba(var(--color-primary-rgb),0.45)); }
-  18%  { transform: scale(1);            filter: drop-shadow(0 0 3px rgb(var(--color-primary-rgb))); }
-  28%  { transform: scale(1.06) rotate(-5deg); filter: drop-shadow(0 0 0px transparent); }
-  38%  { transform: scale(1)   rotate(0deg);  }
-  100% { transform: scale(1);            filter: drop-shadow(0 0 0px transparent); }
-}
-.animate-book-open {
-  animation: book-open 3.4s ease-in-out infinite;
 }
 
 @keyframes pen-scribble {
@@ -598,32 +502,10 @@
   animation: modal-in 200ms var(--ease-out) both;
 }
 
-/* ── Serve side slide ── */
-@keyframes serve-from-left {
-  from { transform: translateX(-22px); opacity: 0; }
-  to   { transform: translateX(0);     opacity: 1; }
-}
-@keyframes serve-from-right {
-  from { transform: translateX(22px); opacity: 0; }
-  to   { transform: translateX(0);    opacity: 1; }
-}
-.animate-serve-from-left  { animation: serve-from-left  220ms var(--ease-out) both; }
-.animate-serve-from-right { animation: serve-from-right 220ms var(--ease-out) both; }
-
 /* ── Run intensity background pulse ── */
 @keyframes run-intensity-pulse {
   0%, 100% { box-shadow: inset 0 0 0px  0px transparent; }
   50%       { box-shadow: inset 0 0 28px 4px var(--run-glow, rgba(232,83,11,0.4)); }
-}
-
-/* ── Rotation tile sweep ── */
-@keyframes tile-rotate-flash {
-  0%   { box-shadow: inset 0 0 0 0 rgba(232,83,11,0.0); }
-  40%  { box-shadow: inset 0 0 0 2px rgba(232,83,11,0.8); }
-  100% { box-shadow: inset 0 0 0 0 rgba(232,83,11,0.0); }
-}
-.tile-rotating {
-  animation: tile-rotate-flash 300ms ease-out both;
 }
 
 /* ── Substitution flash (double pulse) ── */
@@ -728,21 +610,6 @@
   pointer-events: none;
 }
 
-/* ── Ball bounce for empty state ── */
-@keyframes ball-bounce {
-  0%   { transform: translateY(-36px); animation-timing-function: ease-in; }
-  38%  { transform: translateY(0);     animation-timing-function: ease-out; }
-  53%  { transform: translateY(-16px); animation-timing-function: ease-in; }
-  68%  { transform: translateY(0);     animation-timing-function: ease-out; }
-  80%  { transform: translateY(-7px);  animation-timing-function: ease-in; }
-  90%  { transform: translateY(0);     animation-timing-function: ease-out; }
-  96%  { transform: translateY(-3px);  animation-timing-function: ease-in; }
-  100% { transform: translateY(0); }
-}
-.animate-ball-bounce {
-  animation: ball-bounce 0.85s both;
-}
-
 /* ── Spike volleyball bounce in header ── */
 @keyframes spike-drop {
   /* Ball drops in from above */
@@ -826,15 +693,6 @@
 }
 .first-contact-overlay {
   animation: first-contact-dim 400ms ease-out both;
-}
-
-/* ── Set summary modal entrance ── */
-@keyframes set-summary-in {
-  from { opacity: 0; transform: translateY(24px) scale(0.97); }
-  to   { opacity: 1; transform: translateY(0)    scale(1);    }
-}
-.animate-set-summary-in {
-  animation: set-summary-in 420ms var(--ease-spring) both;
 }
 
 /* ── #8 Jersey number pop on contact record ── */
@@ -1130,16 +988,6 @@
   transform-box: fill-box;
   transform-origin: center top;
   animation: court-line-scale-v 400ms ease-out both;
-}
-
-/* ── Serve indicator ghost trail ── */
-@keyframes serve-trail {
-  0%   { opacity: 0.55; filter: blur(0px) saturate(1); transform: scale(1.1); }
-  100% { opacity: 0;    filter: blur(7px) saturate(0); transform: scale(0.4); }
-}
-.serve-trail {
-  animation: serve-trail 430ms ease-out forwards;
-  pointer-events: none;
 }
 
 /* ── Kill burst emoji variant ── */
