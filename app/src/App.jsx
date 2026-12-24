@@ -39,7 +39,7 @@ function AppShell() {
 
   useEffect(() => {
     if (!loading) {
-      document.title = session ? 'VANTAGE' : 'Vantage: Immediate Impact Analytics';
+      document.title = session ? 'VANTAGE' : 'Vantage: Volleyball Stats App for Coaches';
     }
   }, [session, loading]);
 

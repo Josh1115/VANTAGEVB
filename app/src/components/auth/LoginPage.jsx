@@ -69,7 +69,7 @@ export function LoginPage({ onSignup }) {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
-    document.title = 'Vantage: Immediate Impact Analytics';
+    document.title = 'Vantage: Volleyball Stats App for Coaches';
     trackPageView('login');
   }, []);
 
