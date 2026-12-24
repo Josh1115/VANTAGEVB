@@ -1,8 +1,8 @@
-import { fmtHitting } from '../../stats/formatters';
+import { fmtHitting, fmtPassRating } from '../../stats/formatters';
 
 const n = (v) => (v == null ? '—' : Number.isInteger(v) ? v : Math.round(v * 10) / 10);
-const CAREER_COLS = [['sp', 'SP'], ['k', 'K'], ['kps', 'K/S'], ['hit_pct', 'HIT%'], ['ace', 'ACE'], ['dig', 'DIG'], ['ast', 'AST'], ['blk', 'BLK']];
-const cell = (r, k) => (r.pending ? '-' : k === 'hit_pct' ? (r[k] == null ? '—' : fmtHitting(r[k])) : k === 'kps' ? (r[k] == null ? '—' : r[k].toFixed(1)) : n(r[k]));
+const CAREER_COLS = [['sp', 'SP'], ['k', 'K'], ['kps', 'K/S'], ['hit_pct', 'HIT%'], ['ace', 'ACE'], ['apr', 'APR'], ['dig', 'DIG'], ['ast', 'AST'], ['blk', 'BLK']];
+const cell = (r, k) => (r.pending ? '-' : k === 'hit_pct' ? (r[k] == null ? '—' : fmtHitting(r[k])) : k === 'apr' ? fmtPassRating(r.apr) : k === 'kps' ? (r[k] == null ? '—' : r[k].toFixed(1)) : n(r[k]));
 
 // One row per season + career total. `career` = buildCareerTable() output.
 // Shown on the Overview tab ("Career Stats") and the Splits tab ("By Season").

@@ -1,8 +1,8 @@
 import { Fragment } from 'react';
-import { fmtHitting } from '../../stats/formatters';
+import { fmtHitting, fmtPassRating } from '../../stats/formatters';
 import { CareerTable } from './CareerTable';
 
-const COLS = [['mp', 'MP'], ['sp', 'SP'], ['k', 'K'], ['kps', 'K/S'], ['hit_pct', 'HIT%'], ['ace', 'ACE'], ['dig', 'DIG'], ['ast', 'AST'], ['blk', 'BLK']];
+const COLS = [['mp', 'MP'], ['sp', 'SP'], ['k', 'K'], ['kps', 'K/S'], ['hit_pct', 'HIT%'], ['ace', 'ACE'], ['apr', 'APR'], ['dig', 'DIG'], ['ast', 'AST'], ['blk', 'BLK']];
 const GROUP_TITLE = { Season: 'Overall', Recent: 'Overall', Location: 'Home / Away', Result: 'Wins / Losses', Month: 'By Month', Postseason: 'Regular Season / Postseason', Weekday: 'By Day of Week', Rotation: 'By Rotation' };
 const n = (v) => (v == null ? '—' : Number.isInteger(v) ? v : Math.round(v * 10) / 10);
 
@@ -11,6 +11,7 @@ function cell(split, key) {
   if (key === 'mp') return split.mp ?? '—';
   if (!split.perSet && (key === 'sp' || key === 'kps')) return '—'; // rotations: totals only
   if (key === 'hit_pct') return r.hit_pct == null ? '—' : fmtHitting(r.hit_pct);
+  if (key === 'apr') return fmtPassRating(r.apr);
   if (key === 'kps') return r.kps == null ? '—' : r.kps.toFixed(1);
   return n(r[key]);
 }

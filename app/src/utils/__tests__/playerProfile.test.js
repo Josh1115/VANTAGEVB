@@ -286,3 +286,21 @@ describe('matchResult', () => {
     expect(matchResult(null, null)).toEqual({ result: null, score: '' });
   });
 });
+
+describe('APR on the profile tables', () => {
+  it('career APR weighs every pass equally; no passes = null; pre-app totals do not break it', () => {
+    const base = { sp: 10, k: 0, ae: 0, ta: 0 };
+    const { rows, career } = buildCareerTable([
+      { year: 2025, row: { ...base, pa: 4, p1: 0, p2: 0, p3: 4 } },
+      { year: 2026, row: { ...base, pa: 16, p1: 16, p2: 0, p3: 0 } },
+    ], { pre_vbstat_k: 50 });
+    expect(rows.map((r) => r.apr ?? null)).toEqual([null, 3, 1]);
+    expect(career.apr).toBeCloseTo(28 / 20);
+    expect(buildCareerTable([{ year: 2026, row: base }], null).career.apr).toBeNull();
+  });
+  it('a rotation where the player only passed still shows', () => {
+    const rows = computeSplits([{ player_id: 7, match_id: 1, rotation_num: 3 }], [], 7,
+      (cs) => (cs.length ? { sp: 0, pa: cs.length, apr: 2 } : null));
+    expect(rows.map((r) => r.label)).toEqual(['Rotation 3']);
+  });
+});

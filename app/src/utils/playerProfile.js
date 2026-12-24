@@ -67,11 +67,12 @@ export function lastGames(byGameRows, matches, n = 5) {
 // seasonRows = [{ year, row }] (row = computePlayerStats row for that season,
 // oldest first). preApp = player record (pre_vbstat_* totals from before the
 // app). Rates in the career row are rebuilt from summed counts.
-const CAREER_SUM = ['sp', 'k', 'ae', 'ta', 'ace', 'dig', 'ast', 'blk'];
+const CAREER_SUM = ['sp', 'k', 'ae', 'ta', 'ace', 'dig', 'ast', 'blk', 'pa', 'p1', 'p2', 'p3'];
 const rates = (r) => ({
   ...r,
   kps: r.sp > 0 ? r.k / r.sp : null,
   hit_pct: r.ta > 0 ? (r.k - r.ae) / r.ta : null,
+  apr: r.pa > 0 ? (r.p1 + r.p2 * 2 + r.p3 * 3) / r.pa : null,
 });
 // current = { year, started } for the team's newest season: if the player has
 // no row for it yet, a placeholder row is added (pending = no game started yet,
@@ -214,7 +215,7 @@ export function computeSplits(contacts, matches, pid, statsFor) {
   }
   for (let r = 1; r <= 6; r++) {
     const row = statsFor(mine.filter((c) => c.rotation_num === r));
-    if (row && ((row.k ?? 0) + (row.ace ?? 0) + (row.dig ?? 0) + (row.ast ?? 0) + (row.ta ?? 0) + (row.sa ?? 0)) > 0) {
+    if (row && ((row.k ?? 0) + (row.ace ?? 0) + (row.dig ?? 0) + (row.ast ?? 0) + (row.ta ?? 0) + (row.sa ?? 0) + (row.pa ?? 0)) > 0) {
       rows.push({ group: 'Rotation', label: `Rotation ${r}`, mp: null, row, perSet: false });
     }
   }

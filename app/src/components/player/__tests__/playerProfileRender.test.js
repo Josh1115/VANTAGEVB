@@ -86,6 +86,15 @@ describe('PlayerSplits renders', () => {
     for (const s of ['Overall', 'Home / Away', 'By Rotation', 'Rotation 1', '+0.250', 'per-set numbers']) expect(html).toContain(s);
     expect(clean(renderToString(h(PlayerSplits, { splits: [] })))).toContain('No stats to split yet');
   });
+  it('shows APR with two decimals, and a dash when there were no passes', async () => {
+    const { PlayerSplits } = await import('../PlayerSplits');
+    const render = (apr) => clean(renderToString(h(PlayerSplits, { splits: [
+      { group: 'Rotation', label: 'Rotation 1', mp: null, perSet: false, row: { k: 1, kps: 1, hit_pct: 0.1, ace: 1, apr, dig: 1, ast: 1, blk: 1 } },
+    ] })));
+    expect(render(2.137)).toContain('>APR<');
+    expect(render(2.137)).toContain('2.14');
+    expect(render(null)).not.toContain('0.00');
+  });
   it('shows every season side by side, right after Overall', async () => {
     const { PlayerSplits } = await import('../PlayerSplits');
     const row = { sp: 30, k: 90, kps: 3, hit_pct: 0.25, ace: 5, dig: 40, ast: 2, blk: 3 };

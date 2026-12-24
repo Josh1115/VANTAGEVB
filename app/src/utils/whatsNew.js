@@ -21,6 +21,14 @@ import { getIntStorage, STORAGE_KEYS } from './storage';
 // 1.0 = Aug 2026 season launch, +1 per month of new features).
 export const RELEASES = [
   {
+    id: '2026-12-24',
+    version: '2.1.3',
+    date: 'Dec 24, 2026',
+    improvements: [
+      'Player profiles now show APR (pass rating) in Splits, Game Log and Career Stats.',
+    ],
+  },
+  {
     id: '2026-12-23',
     version: '2.1.2',
     date: 'Dec 23, 2026',

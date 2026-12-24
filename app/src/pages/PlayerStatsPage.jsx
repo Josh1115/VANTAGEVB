@@ -472,7 +472,7 @@ function buildByGameRows(trends, wpaByMatch = {}, pid) {
     const oppAbbr  = m.opponentAbbr || m.opponentName?.slice(0, 4).toUpperCase() || dateStr;
     // A match still being played has no result yet (sets can be 1-0 mid-match).
     const wpaFields = { wpa: wpa?.wpa ?? null, wpa_pos: wpa?.wpa_pos ?? null, wpa_neg: wpa?.wpa_neg ?? null, playoff: m.matchType === 'ihsa-playoffs', away: m.location === 'away', ...(m.status === 'in_progress' ? null : matchResult(m.ourSets, m.oppSets)) };
-    if (!row) return { _key: m.id, date: dateStr, day, opp, oppAbbr, si_pct: null, ace: null, se: null, k: null, ae: null, hit_pct: null, blks: null, dig: null, ast: null, ver: null, ...wpaFields };
+    if (!row) return { _key: m.id, date: dateStr, day, opp, oppAbbr, si_pct: null, ace: null, se: null, k: null, ae: null, hit_pct: null, blks: null, apr: null, dig: null, ast: null, ver: null, ...wpaFields };
     return { _key: m.id, date: dateStr, day, opp, oppAbbr, ...row, blks: blockTotal(row), ...wpaFields };
   });
 }
@@ -517,6 +517,7 @@ const BY_GAME_COLS = [
   { key: 'ae',     label: 'AE',   fmt: fmtCount     },
   { key: 'hit_pct',label: 'HIT%', fmt: fmtHitting   },
   { key: 'blks',   label: 'BLKS', fmt: fmtBlocks    },
+  { key: 'apr',    label: 'APR',  fmt: fmtPassRating },
   { key: 'dig',    label: 'DIG',  fmt: fmtCount     },
   { key: 'ast',    label: 'AST',  fmt: fmtCount     },
   { key: 'ver',    label: 'VER',  fmt: fmtVER       },
