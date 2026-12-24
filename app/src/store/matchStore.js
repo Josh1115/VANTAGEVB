@@ -209,6 +209,9 @@ export function reconstructSetState({
   let currentLibero2Id     = libero2Id ?? null;
   let currentLibero2Name   = playersById?.[libero2Id]?.name ?? '';
   let currentLibero2Jersey = playersById?.[libero2Id]?.jersey_number ?? '';
+  // Their position may have been changed since, so 'L' alone doesn't tell.
+  const bringsLiberoIn = (row) => row.libero_swap && (row.in_position_label === 'L'
+    || (row.player_in != null && (row.player_in === libero1Id || row.player_in === libero2Id)));
   for (const row of allSubsOrdered) {
     if (row.reset) {
       lineup                      = baseLineup;
@@ -240,7 +243,7 @@ export function reconstructSetState({
     // row arrives while the replay still has the libero on court for someone
     // else, the libero must have auto-swapped out in between — put the player
     // they replaced back first, or the libero ends up on court twice.
-    if (row.libero_swap && row.in_position_label === 'L' && liberoOnCourt
+    if (bringsLiberoIn(row) && liberoOnCourt
         && row.player_out !== libero1Id && row.player_out !== libero2Id) {
       const lIdx = lineup.findIndex((sl) => sl.playerId === currentLiberoId);
       if (lIdx !== -1 && liberoReplacedPlayerId) {
@@ -259,7 +262,7 @@ export function reconstructSetState({
         : sl);
     }
     if (row.libero_swap) {
-      if (row.in_position_label === 'L') {
+      if (bringsLiberoIn(row)) {
         const pIn = playersById?.[row.player_in];
         liberoOnCourt = true;
         // If the incoming player is the OTHER dressed libero, they swap places
@@ -557,13 +560,18 @@ function deleteRallyOf(pa) {
   };
 }
 
-// Same idea for libero swaps: undo entry → Promise<subId|null> while its row is
+// Same idea for subs and libero swaps: undo entry → Promise<subId|null> while its row is
 // still being written, so an instant UNDO can still find the row to delete.
 const pendingSwapWrites = new Map();
 async function deleteSwapOf(action) {
   const id = action.subId ?? await pendingSwapWrites.get(action._actionKey);
   if (id != null) await db.substitutions.delete(id);
 }
+
+// A stat that was on the list before a save and is gone after it was undone (unless
+// the set has moved on, which empties the list).
+const undoneMeanwhile = (get, contact) => get().currentSetId === contact.set_id
+  && !get().committedContacts.some((c) => c.id === contact.id);
 
 const pushAction = (get, set, entry) => {
   const prev = get().actionHistory;
@@ -598,6 +606,27 @@ function savedIdsOf(action) {
   pending.undone = true;
   return async () => (await pending.ids) ?? {};
 }
+
+// A position fix isn't an undo step, so the lineups remembered for UNDO must learn
+// it too, or undoing something older would put the old position back on screen.
+function relabelUndoEntry(entry, playerId, label) {
+  const next = { ...entry };
+  const fix = (idKey, labelKey) => { if (next[idKey] === playerId) next[labelKey] = label; };
+  if (next.prevLineup) next.prevLineup = relabelLineup(next.prevLineup, playerId, label);
+  if (next.outSlot?.playerId === playerId) next.outSlot = { ...next.outSlot, positionLabel: label };
+  fix('prevPlayerId', 'prevPositionLabel');
+  fix('prevReplacedId', 'prevReplacedPositionLabel');
+  fix('prevLiberoReplacedPlayerId', 'prevLiberoReplacedPositionLabel');
+  if (next.prev?.liberoReplacedPlayerId === playerId) {
+    next.prev = { ...next.prev, liberoReplacedPositionLabel: label };
+  }
+  if (next.prev?.liberoPending?.player_id === playerId) {
+    next.prev = { ...next.prev, liberoPending: { ...next.prev.liberoPending, label } };
+  }
+  return next;
+}
+const relabelLineup = (lineup, playerId, label) =>
+  lineup.map((sl) => (sl.playerId === playerId ? { ...sl, positionLabel: label } : sl));
 
 const INITIAL_STATE = {
   matchId:               null,
@@ -700,26 +729,27 @@ export const useMatchStore = create((set, get) => ({
   rotateBackward: () => manualRotate(get, set, 'back'),
 
   // Fix a player's position mid-set. Updates the live lineup AND saves it to
-  // the DB (starter → lineups row; subbed-in player → their latest sub row) so
+  // the DB (starter → lineups row; everyone → the rows that brought them in) so
   // the correction survives a reload, syncs, and feeds position-based stats.
   setPositionLabel: (playerId, label) => {
     set((s) => ({
-      lineup: s.lineup.map((sl) =>
-        sl.playerId === playerId ? { ...sl, positionLabel: label } : sl
-      ),
+      lineup:        relabelLineup(s.lineup, playerId, label),
+      actionHistory: s.actionHistory.map((a) => relabelUndoEntry(a, playerId, label)),
+      ...(s.liberoReplacedPlayerId === playerId ? { liberoReplacedPositionLabel: label } : {}),
     }));
-    const setId = get().currentSetId;
+    const { currentSetId: setId, liberoPending } = get();
     if (!setId || !playerId) return;
+    if (liberoPending?.player_id === playerId) { // the queued libero swap remembers it too
+      set({ liberoPending: { ...liberoPending, label } });
+      saveOnSet(setId, { libero_pending: { ...liberoPending, label } });
+    }
     (async () => {
       try {
         const starters = await db.lineups.where('set_id').equals(setId).filter((r) => r.player_id === playerId).toArray();
-        if (starters.length) {
-          await Promise.all(starters.map((r) => db.lineups.update(r.id, { position_label: label })));
-          return;
-        }
         const subsIn = await db.substitutions.where('set_id').equals(setId).filter((r) => r.player_in === playerId).toArray();
-        const latest = subsIn.sort((a, b) => (a.rally_number ?? 0) - (b.rally_number ?? 0) || (a.id ?? 0) - (b.id ?? 0)).pop();
-        if (latest) await db.substitutions.update(latest.id, { in_position_label: label });
+        await Promise.all(starters.map((r) => db.lineups.update(r.id, { position_label: label })));
+        // Every time they came in, or a reload would replay the old position.
+        await Promise.all(subsIn.map((r) => db.substitutions.update(r.id, { in_position_label: label })));
       } catch (err) {
         console.error('[setPositionLabel] failed to save position', err);
       }
@@ -1053,7 +1083,7 @@ export const useMatchStore = create((set, get) => ({
       }
 
       case 'sub': {
-        later(() => db.substitutions.delete(action.subId));
+        later(() => deleteSwapOf(action));
         // Find the incoming player by id — a manual ROT FWD/BACK since the sub
         // isn't on the undo stack, so the original slot index may be stale.
         const inIdx   = action.inPlayerId != null ? s.lineup.findIndex((sl) => sl.playerId === action.inPlayerId) : -1;
@@ -1240,6 +1270,10 @@ export const useMatchStore = create((set, get) => ({
     let assistId;
     try {
       assistId = await db.contacts.add(assistContact);
+      if (killContact && undoneMeanwhile(get, killContact)) { // UNDO tapped while it was saving
+        await db.contacts.delete(assistId);
+        return;
+      }
     } catch {
       return;
     }
@@ -1281,6 +1315,10 @@ export const useMatchStore = create((set, get) => ({
     };
     try {
       const blkId = await db.contacts.add(contactFull);
+      if (ae && undoneMeanwhile(get, ae)) { // UNDO tapped while it was saving
+        await db.contacts.delete(blkId);
+        return;
+      }
       set((cur) => ({
         committedContacts: [...cur.committedContacts, { ...contactFull, id: blkId }],
         // Upgrade the matching 'contact' entry so undo removes both contacts together
@@ -1401,24 +1439,8 @@ export const useMatchStore = create((set, get) => ({
       ? [...s.exhaustedPlayerIds, outPlayerId, inPlayer.id]
       : s.exhaustedPlayerIds;
 
-    let subDbId;
-    try {
-      subDbId = await db.substitutions.add({
-        set_id:            s.currentSetId,
-        rally_number:      0,
-        player_out:        outPlayerId,
-        player_in:         inPlayer.id,
-        position:          slotIdx + 1,
-        libero_swap:       false,
-        in_position_label: inPositionLabel,
-        timestamp:         Date.now(),
-        is_correction:     isCorrection,
-      });
-    } catch {
-      useUiStore.getState().showToast('Sub failed. Check device storage.', 'error');
-      return false;
-    }
-
+    // On court and on the undo list right away, before the save: a point or UNDO
+    // tapped while it saves must find the sub in its proper place.
     set({
       lineup: s.lineup.map((sl, i) =>
         i === slotIdx
@@ -1432,9 +1454,11 @@ export const useMatchStore = create((set, get) => ({
       ...(liberoGoingOut && { liberoOnCourt: false }),
     });
 
+    const actionKey = Symbol('sub');
     pushAction(get, set, {
       type:                    'sub',
-      subId:                   subDbId,
+      subId:                   null, // filled in once saved
+      _actionKey:              actionKey,
       slotIdx:                 slotIdx,
       inPlayerId:              inPlayer.id,
       prevPlayerId:            outPlayer.playerId,
@@ -1447,6 +1471,41 @@ export const useMatchStore = create((set, get) => ({
       prevLiberoOnCourt:       s.liberoOnCourt,
     });
 
+    const write = db.substitutions.add({
+      set_id:            s.currentSetId,
+      rally_number:      0,
+      player_out:        outPlayerId,
+      player_in:         inPlayer.id,
+      position:          slotIdx + 1,
+      libero_swap:       false,
+      in_position_label: inPositionLabel,
+      timestamp:         Date.now(),
+      is_correction:     isCorrection,
+    }).catch(() => null);
+    pendingSwapWrites.set(actionKey, write);
+    const subId = await write;
+    pendingSwapWrites.delete(actionKey);
+
+    if (subId == null) {
+      useUiStore.getState().showToast('Sub failed. Check device storage.', 'error');
+      const cur = get();
+      if (!cur.actionHistory.some((a) => a._actionKey === actionKey)) return false; // already undone
+      set({
+        actionHistory:      cur.actionHistory.filter((a) => a._actionKey !== actionKey),
+        lineup:             cur.lineup.map((sl) => (sl.playerId === inPlayer.id
+          ? { ...sl, playerId: outPlayer.playerId, playerName: outPlayer.playerName, jersey: outPlayer.jersey, positionLabel: outPlayer.positionLabel }
+          : sl)),
+        subsUsed:           prevSubsUsed,
+        subPairs:           prevSubPairs,
+        exhaustedPlayerIds: prevExhaustedPlayerIds,
+        ...(liberoGoingOut && { liberoOnCourt: s.liberoOnCourt }),
+      });
+      return false;
+    }
+
+    set((cur) => ({
+      actionHistory: cur.actionHistory.map((a) => (a._actionKey === actionKey ? { ...a, subId } : a)),
+    }));
     return true;
   },
 
@@ -1923,11 +1982,14 @@ export const useMatchStore = create((set, get) => ({
     set({ pendingAttackContact: null });
     if (!get().committedContacts.some((c) => c.id === contactId)) return; // undone meanwhile
     const patch = { ...(shot ?? {}), ...(errorType ? { error_type: errorType } : {}) };
+    let saved = null;
     if (Object.keys(patch).length) {
       set((cur) => ({ committedContacts: replaceOneContact(cur.committedContacts, contactId, patch) }));
-      try { await db.contacts.update(contactId, patch); } catch { /* stat already saved */ }
+      saved = db.contacts.update(contactId, patch).catch(() => {}); // stat already saved
     }
-    if (errorType === 'blk') await get().recordOppBlock(contactId); // their block, same undo step
+    // Their block, same undo step. Started before waiting, so an UNDO can't slip in between.
+    if (errorType === 'blk') await get().recordOppBlock(contactId);
+    await saved;
   },
 
   // Saves the kill pop-up's choices. shot = location patch or null (skipped).
@@ -1935,11 +1997,14 @@ export const useMatchStore = create((set, get) => ({
     set({ pendingAttackContact: null });
     if (!get().committedContacts.some((c) => c.id === contactId)) return; // undone meanwhile
     const patch = { ...(shot ?? {}), ...(killType !== 'pure' ? { kill_type: killType } : {}) };
+    let saved = null;
     if (Object.keys(patch).length) {
       set((cur) => ({ committedContacts: replaceOneContact(cur.committedContacts, contactId, patch) }));
-      try { await db.contacts.update(contactId, patch); } catch { /* stat already saved */ }
+      saved = db.contacts.update(contactId, patch).catch(() => {}); // stat already saved
     }
+    // Started before waiting, so an UNDO can't slip in between.
     if (assistId) await get().recordAssistForKill(contactId, assistId);
+    await saved;
   },
 
   loadSetFormationData: (setRecord) => {
