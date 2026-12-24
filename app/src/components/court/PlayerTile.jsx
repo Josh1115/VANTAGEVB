@@ -37,6 +37,10 @@ function flashEl(el, cls = 'btn-flash') {
   requestAnimationFrame(() => el.classList.add(cls));
 }
 
+// Row headings (Serving, Hitting…). On tablets they take only the height they need:
+// the serving player's extra row used to squash that player's name.
+const ROW_LABEL = 'tablet:h-[2vmin] tablet:flex tablet:items-center';
+
 // Generic full-fill tap button
 const Btn = memo(function Btn({ label, onTap, cls, style }) {
   const ref = useRef(null);
@@ -424,7 +428,7 @@ export const PlayerTile = memo(function PlayerTile({ slot, position, isServer, h
         {/* Serve outcome row — FL / TS / ATT / ACE / SE — only visible when this player is serving */}
         {showServeRow && (
           <div className="serve-row-in">
-            <div className="px-[7.5%] flex items-center justify-between">
+            <div className={`px-[7.5%] flex items-center justify-between ${ROW_LABEL}`}>
               <span className={`text-[1.3vmin] font-bold uppercase tracking-wide leading-none ${sePending ? 'text-red-300' : 'text-slate-500'}`}>
                 {sePending ? 'Serve Error — OB, Net, or Foot?' : 'Serving'}
               </span>
@@ -460,12 +464,12 @@ export const PlayerTile = memo(function PlayerTile({ slot, position, isServer, h
                     cls={serveType === SERVE_TYPE.TOPSPIN ? 'bg-teal-600/80 text-white' : 'bg-violet-900/70 text-violet-400 hover:bg-violet-800/70'} />
                   <Btn key={`att-${!!serveType}`} label={serveType ? 'ATT' : '← PICK'}
                     onTap={serveType ? () => { tap(ACTION.SERVE, RESULT.IN, { serve_type: serveType }); setServeRecorded(true); } : undefined}
-                    cls={`${!serveType ? 'bg-slate-800/40 text-slate-600 cursor-not-allowed pointer-events-none text-[0.9vmin]'
+                    cls={`${!serveType ? 'bg-slate-800/40 text-slate-600 cursor-not-allowed pointer-events-none text-[0.9vmin] tablet:!text-[1.8vmin] tablet:whitespace-nowrap'
                       : serveType === SERVE_TYPE.FLOAT ? 'bg-emerald-950/80 text-emerald-300 hover:bg-emerald-900/80'
                       : 'bg-teal-950/80 text-teal-300 hover:bg-teal-900/80'}${serveType ? ' serve-unlock-btn' : ''}`} />
                   <Btn key={`ace-${!!serveType}`} label={serveType ? 'ACE' : '← TYPE'}
                     onTap={serveType ? () => { tapAndScore(ACTION.SERVE, RESULT.ACE, { serve_type: serveType }); setServeRecorded(true); } : undefined}
-                    cls={`${!serveType ? 'bg-slate-800/40 text-slate-600 cursor-not-allowed pointer-events-none text-[0.9vmin]'
+                    cls={`${!serveType ? 'bg-slate-800/40 text-slate-600 cursor-not-allowed pointer-events-none text-[0.9vmin] tablet:!text-[1.8vmin] tablet:whitespace-nowrap'
                       : serveType === SERVE_TYPE.FLOAT ? 'bg-emerald-700/80 text-white hover:bg-emerald-600/90'
                       : 'bg-teal-600/80 text-white hover:bg-teal-500/90'}${serveType ? ' serve-unlock-btn' : ''}`}
                     style={serveType ? { animationDelay: '50ms' } : undefined} />
@@ -480,7 +484,7 @@ export const PlayerTile = memo(function PlayerTile({ slot, position, isServer, h
         )}
 
         {/* Row 2 — Attack: ATT FREE K AE (or kill-type sub-panel, or AE reason sub-panel) */}
-        <div className="px-[7.5%]">
+        <div className={`px-[7.5%] ${ROW_LABEL}`}>
           <span className={`text-[1.3vmin] font-bold uppercase tracking-wide leading-none text-white`}>
             Hitting
           </span>
@@ -511,7 +515,7 @@ export const PlayerTile = memo(function PlayerTile({ slot, position, isServer, h
           </div>
 
         {/* Row 3 — Defense: DIG FREE SBLK HBLK (or DigRTG/FreeRTG rating sub-panel) */}
-        <div className="px-[7.5%]">
+        <div className={`px-[7.5%] ${ROW_LABEL}`}>
           <span className={`text-[1.3vmin] font-bold uppercase tracking-wide leading-none ${pendingRating ? 'text-sky-300' : 'text-white'}`}>
             {pendingRating ? (pendingRating.isFree ? 'Rate Free — Offensive Options' : 'Rate Dig — Offensive Options') : 'Defense'}
           </span>
@@ -565,7 +569,7 @@ export const PlayerTile = memo(function PlayerTile({ slot, position, isServer, h
         )}
 
         {/* Row 4 — S/R label */}
-        <div className="px-[7.5%]"><span className="text-[1.3vmin] font-bold uppercase tracking-wide text-white leading-none">S/R</span></div>
+        <div className={`px-[7.5%] ${ROW_LABEL}`}><span className="text-[1.3vmin] font-bold uppercase tracking-wide text-white leading-none">S/R</span></div>
 
         {/* Row 5 — Receive type: FL / TP toggle */}
         <div className="flex flex-none h-[2.8vmin] py-0 px-[7.5%] gap-[0.5vmin]">
@@ -588,7 +592,7 @@ export const PlayerTile = memo(function PlayerTile({ slot, position, isServer, h
         </div>
 
         {/* Row 6 — Penalty errors: L DBL NET BHE (opponent scores) */}
-        <div className="px-[7.5%]"><span className="text-[1.3vmin] font-bold uppercase tracking-wide text-white leading-none">Errors</span></div>
+        <div className={`px-[7.5%] ${ROW_LABEL}`}><span className="text-[1.3vmin] font-bold uppercase tracking-wide text-white leading-none">Errors</span></div>
         <div className="flex flex-none h-[3.837vmin] py-0 px-[7.5%] gap-[0.5vmin]">
           <Btn label="L"   onTap={() => tapAndScoreThem(ACTION.ERROR, RESULT.LIFT)}                    cls="bg-rose-950/60 text-rose-300 border border-rose-800/50 hover:bg-rose-900/70" />
           <Btn label="DBL" onTap={() => tapAndScoreThem(ACTION.ERROR, RESULT.DOUBLE)}                  cls="bg-rose-950/60 text-rose-300 border border-rose-800/50 hover:bg-rose-900/70" />

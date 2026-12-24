@@ -55,5 +55,8 @@ export default {
     // layout shrunk evenly (PlayerHero sets the zoom). Touch-only, so computer
     // browsers look exactly the same at every window size.
     ({ addVariant }) => addVariant('hero', ['@media (min-width: 1024px)', '@media (pointer: coarse) and (min-width: 700px)']),
+    // `tablet:` — touch-screen tablets only (iPads), either way up. Computers and
+    // phones never match, so their layout can't change.
+    ({ addVariant }) => addVariant('tablet', '@media (pointer: coarse) and (min-width: 700px) and (min-height: 500px)'),
   ],
 }

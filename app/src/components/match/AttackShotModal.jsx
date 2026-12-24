@@ -10,6 +10,10 @@ const KILL_TYPES = [
   ['pure', 'PURE'], ['touch', 'TOUCH'], ['tool', 'TOOL'],
   ['tip', 'TIP/ROLL'], ['bk', 'BACK ROW'], ['over', 'OVER PASS'],
 ];
+// Tablets: bigger pills above the court, and the court sized (22:13) so it, the
+// prompt and the buttons all fit the screen without cutting off the team names.
+const KILL_COURT = 'tablet:mx-auto tablet:w-[min(98vw,calc((100dvh_-_104px_-_12vmin)*22/13))]';
+const ERR_COURT  = 'tablet:mx-auto tablet:w-[min(98vw,calc((100dvh_-_104px_-_6.5vmin)*22/13))]';
 const BACK_ROW_X = 1 / 3; // our 10-ft line, as a fraction of court length
 
 // Kill extras (one-screen kill): kill type chips + who set it. Defaults are
@@ -22,7 +26,7 @@ function KillOptions({ kill, attackerId, killType, onType, assistId, onAssist, b
   const setter = onCourt.find((sl) => sl.positionLabel === 'S');
   const libero = onCourt.find((sl) => sl.playerId === kill.liberoId);
   const ordered = [setter, libero, ...onCourt.filter((sl) => sl !== setter && sl !== libero)].filter(Boolean);
-  const size = big ? 'px-3 py-2 text-sm' : compact ? 'px-[1.2vmin] py-[0.35vmin] text-[1.5vmin] leading-none' : 'px-2.5 py-1 text-xs';
+  const size = big ? 'px-3 py-2 text-sm' : compact ? 'px-[1.2vmin] py-[0.35vmin] text-[1.5vmin] leading-none tablet:px-[1.5vmin] tablet:py-[1.2vmin] tablet:text-[2.1vmin]' : 'px-2.5 py-1 text-xs';
   const chip = (active) => `pointer-events-auto rounded-full font-bold whitespace-nowrap select-none active:brightness-75 ${size} ${active ? 'bg-primary text-white' : 'bg-slate-800/90 text-slate-300'}`;
   const tag = `self-center font-black uppercase tracking-wider text-slate-400 mr-1 ${compact ? 'text-[1.3vmin]' : 'text-[11px]'}`;
   const gap = compact ? 'gap-[0.5vmin]' : 'gap-1.5';
@@ -60,7 +64,7 @@ const NET_STOP_X = 0.4995;
 
 // Attack-error reason pills (one-screen attack error).
 function ErrorOptions({ errType, onType, big = false, compact = false }) {
-  const size = big ? 'px-5 py-3 text-base' : compact ? 'px-[1.6vmin] py-[0.45vmin] text-[1.6vmin] leading-none' : 'px-3 py-1 text-xs';
+  const size = big ? 'px-5 py-3 text-base' : compact ? 'px-[1.6vmin] py-[0.45vmin] text-[1.6vmin] leading-none tablet:px-[3vmin] tablet:py-[1.2vmin] tablet:text-[2.1vmin]' : 'px-3 py-1 text-xs';
   const chip = (active) => `pointer-events-auto rounded-full font-bold whitespace-nowrap select-none active:brightness-75 ${size} ${active ? 'bg-red-600 text-white' : 'bg-slate-800/90 text-slate-300'}`;
   const press = (fn) => (e) => { e.preventDefault(); e.stopPropagation(); fn(); };
   return (
@@ -233,11 +237,12 @@ export function AttackShotModal({ pending, playerLabel, priorShots = [], showHin
       {/* Outer box: on kills it adds room on top for the name + pills, pushing
           the court down toward US / THEM. Taps are measured on the inner court. */}
       <div
-        className="relative rounded overflow-hidden"
+        className={`relative rounded overflow-hidden ${kill ? 'tablet:!pt-[12vmin]' : aerr ? 'tablet:!pt-[6.5vmin]' : ''} ${extras ? 'tablet:!w-[98vw]' : ''}`}
         style={{ width: 'min(98vw, 145vh)', background: '#0b1220', paddingTop: kill ? '7vmin' : aerr ? '4.5vmin' : 0 }}
       >
       <div
         ref={courtRef}
+        className={kill ? KILL_COURT : aerr ? ERR_COURT : undefined}
         style={{ touchAction: 'none', cursor: 'crosshair' }}
         onPointerDown={handleTap}
         onPointerMove={handleMove}
