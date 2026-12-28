@@ -8,7 +8,7 @@ import { fmtHitting, fmtPassRating, fmtPct } from '../../stats/formatters';
 
 const STAT_OPTIONS = [
   { key: 'ver',     label: 'VER',   fmtY: v => v?.toFixed(1) ?? '',      fmtTip: v => v?.toFixed(2) ?? '—'  },
-  { key: 'hit_pct', label: 'HIT%',  fmtY: v => v != null ? ((v >= 0 ? '+' : '') + (v * 100).toFixed(0) + '%') : '', fmtTip: fmtHitting, domain: [() => -1, () => 1] },
+  { key: 'hit_pct', label: 'HIT%',  fmtY: fmtHitting, fmtTip: fmtHitting, domain: [() => -1, () => 1] },
   { key: 'k_pct',   label: 'K%',    fmtY: v => v != null ? (v * 100).toFixed(0) + '%' : '', fmtTip: fmtPct,  domain: [0, () => 1] },
   { key: 'apr',     label: 'APR',   fmtY: v => v?.toFixed(1) ?? '',      fmtTip: fmtPassRating               },
   { key: 'kps',     label: 'K/S',   fmtY: v => v?.toFixed(1) ?? '',      fmtTip: v => v?.toFixed(2) ?? '—'  },

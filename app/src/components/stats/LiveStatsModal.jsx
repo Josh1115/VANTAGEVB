@@ -67,8 +67,8 @@ const INSIGHT_METRICS = [
   { label: 'Kill %',        key: 'k_pct',      src: 'team',  fmt: pct,                                    higherBetter: true  },
   { label: 'Kills',         key: 'k',          src: 'team',  fmt: (v) => v != null ? String(Math.round(v)) : '—', higherBetter: true  },
   { label: 'Attack Errors', key: 'ae',         src: 'team',  fmt: (v) => v != null ? String(Math.round(v)) : '—', higherBetter: false },
-  { label: 'Hitting Eff.',  key: 'hit_pct',    src: 'team',  fmt: (v) => v != null ? (v >= 0 ? '+' : '') + v.toFixed(3) : '—', higherBetter: true  },
-  { label: 'Earned Pts %',  key: 'earned_pct', src: 'pq',    fmt: pct,                                    higherBetter: true  },
+  { label: 'Hitting Eff.',  key: 'hit_pct',    src: 'team',  fmt: fmtHitting, higherBetter: true  },
+  { label: 'Earned % of Our Pts', key: 'earned_pct', src: 'pq',    fmt: pct,                                    higherBetter: true  },
   { label: 'Ace %',         key: 'ace_pct',    src: 'team',  fmt: pct,                                    higherBetter: true  },
 ];
 

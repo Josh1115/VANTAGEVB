@@ -14,7 +14,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { useOurSeed } from '../hooks/useOurSeed';
 import { computeMatchStats,
-         computeMatchPlayers, computeOppDisplayStats, computePlayerStats, computeTeamStats, computeRotationStats, computePointQuality,
+         computeMatchPlayers, computeOppDisplayStats, computePlayerStats, computeTeamStats, computeRotationStats, computePointQuality, computePointGaps,
          computeServeZoneStats, computeISvsOOS, computeTransitionAttack,
          computeServingPoints, computeRunsByRotation,
          computePQ, computeSetWinProb, computeMatchWinProb,
@@ -659,8 +659,8 @@ const INSIGHT_METRICS = [
   { label: 'Kill %',              key: 'k_pct',      src: 'team',         fmt: pctFmt,                      higherBetter: true  },
   { label: 'Kills / Set',         key: 'kps',        src: 'team',         fmt: (v) => v?.toFixed(1) ?? '—', higherBetter: true  },
   { label: 'Attack Errors / Set', key: 'aeps',       src: 'team',         fmt: (v) => v?.toFixed(1) ?? '—', higherBetter: false },
-  { label: 'Hitting Eff.',        key: 'hit_pct',    src: 'team',         fmt: (v) => v?.toFixed(3) ?? '—', higherBetter: true  },
-  { label: 'Earned Pts %',        key: 'earned_pct', src: 'pointQuality', fmt: pctFmt,                      higherBetter: true  },
+  { label: 'Hitting Eff.',        key: 'hit_pct',    src: 'team',         fmt: fmtHitting, higherBetter: true  },
+  { label: 'Earned % of Our Pts', key: 'earned_pct', src: 'pointQuality', fmt: pctFmt,                      higherBetter: true  },
   { label: 'Ace %',               key: 'ace_pct',    src: 'team',         fmt: pctFmt,                      higherBetter: true  },
   { label: 'Serve Error %',       key: 'se_pct',     src: 'team',         fmt: pctFmt,                      higherBetter: false },
   { label: 'Blocks / Set',        key: 'bps',        src: 'team',         fmt: (v) => v?.toFixed(2) ?? '—', higherBetter: true  },
@@ -1023,6 +1023,10 @@ export function MatchSummaryPage() {
     const shown = selectedSetId ? (sets ?? []).filter((s) => s.id === selectedSetId) : (sets ?? []);
     return shown.length ? totalPoints(shown, rawRallies) : null;
   }, [sets, selectedSetId, rawRallies]);
+  const pointGaps = useMemo(() => computePointGaps(
+    selectedSetId ? (sets ?? []).filter((s) => s.id === selectedSetId) : sets,
+    displayStats?.contacts,
+  ), [sets, selectedSetId, displayStats]);
 
   const correctedPlayerIds = useMemo(
     () => new Set((correctionContacts ?? []).map((c) => c.player_id)),
@@ -1714,7 +1718,7 @@ export function MatchSummaryPage() {
             {tab === 'scoring' && displayStats && (
               <div className="space-y-6">
                 <>
-                    <PointQualityPanel pq={displayStats.pointQuality} ourScored={points?.us} oppScored={points?.them} />
+                    <PointQualityPanel pq={displayStats.pointQuality} ourScored={points?.us} oppScored={points?.them} gaps={pointGaps} />
                     <ScoreTimeline
                       rawRallies={selectedSetId ? rawRallies.filter(r => r.set_id === selectedSetId) : rawRallies}
                       sets={selectedSetId ? (sets ?? []).filter(s => s.id === selectedSetId) : (sets ?? [])}

@@ -12,12 +12,6 @@ export function fmtPct(val) {
   return (val * 100).toFixed(1) + '%';
 }
 
-export function fmtHit(val) {
-  if (val == null || isNaN(val)) return '—';
-  const s = (val * 1000).toFixed(0);
-  return (val >= 0 ? '' : '') + (val * 1000 >= 0 ? '.' : '-.') + Math.abs(Number(s)).toString().padStart(3, '0');
-}
-
 // Checked in this order so "Super-Sectional" isn't mistaken for "Sectional".
 const PLAYOFF_STAGES = [
   [/(3rd|third) place/, 4.5], // after the state semifinals, before the state final

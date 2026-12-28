@@ -34,7 +34,7 @@ export function TeamTotalsStrip({ team, seasonAvgs = null, setCount = 1 }) {
     },
     {
       title: 'Attack', label: 'Hit %', val: fmtHitting(team.hit_pct),
-      delta: { today: team.hit_pct, avg: seasonAvgs?.hit_pct, fmt: (v) => v.toFixed(3) },
+      delta: { today: team.hit_pct, avg: seasonAvgs?.hit_pct, fmt: fmtHitting },
       more: [[fmtCount(team.k), 'Kills'], [fmtPct(team.k_pct), 'Kill %']],
     },
     {

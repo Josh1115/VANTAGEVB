@@ -21,6 +21,20 @@ import { getIntStorage, STORAGE_KEYS } from './storage';
 // 1.0 = Aug 2026 season launch, +1 per month of new features).
 export const RELEASES = [
   {
+    id: '2026-12-28',
+    version: '2.1.4',
+    date: 'Dec 28, 2026',
+    improvements: [
+      'The Stats page now makes it easier to see how often you attack in system vs. out of system, and off free balls vs. transition.',
+      'If your stats and the scoreboard don\'t match, Point Distribution now tells you why and which sets to check.',
+      'Hitting percentage now looks the same on every page, like .286.',
+    ],
+    fixes: [
+      'Point Distribution now counts video corrections and typed-in box scores correctly, so it matches your other stats.',
+      'Insights no longer counts exhibition matches in your wins and losses, unless you pick them.',
+    ],
+  },
+  {
     id: '2026-12-24',
     version: '2.1.3',
     date: 'Dec 24, 2026',

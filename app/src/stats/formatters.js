@@ -1,9 +1,9 @@
 // Null-safe wrapper — returns '—' when val is null/undefined/NaN
 export const fmt = (val, fn) => (val == null || (typeof val === 'number' && isNaN(val))) ? '—' : fn(val);
 
-// +0.312 / -0.045  (hitting%)
+// .312 / -.045 / 1.000  (hitting%)
 export const fmtHitting = (val) =>
-  fmt(val, v => (v < 0 ? '-' : '+') + Math.abs(v).toFixed(3));
+  fmt(val, v => v.toFixed(3).replace(/^(-?)0\./, '$1.').replace(/^-\.000$/, '.000'));
 
 // 2.34  (pass avg)
 export const fmtPassRating = (val) => fmt(val, v => v.toFixed(2));

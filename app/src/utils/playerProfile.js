@@ -1,5 +1,6 @@
 import { preAppTotal, comboClubs, clubLineValue } from './seasonRecords';
 import { compareAwardPrestige } from './awardPresets';
+import { fmtHitting } from '../stats/formatters';
 // Pure helpers for the pro-style player profile (hero stat strip, team ranks,
 // last-5 games, season vs career). No React / DB so they can be unit-tested.
 
@@ -38,7 +39,7 @@ export function ordinal(n) {
 
 export function formatStat(v, fmt) {
   if (v == null) return '—';
-  if (fmt === 'hit') return (v < 0 ? '-' : '+') + Math.abs(v).toFixed(3); // same as fmtHitting
+  if (fmt === 'hit') return fmtHitting(v);
   if (fmt === 'dec2') return v.toFixed(2);
   return v.toFixed(1);
 }

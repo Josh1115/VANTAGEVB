@@ -10,7 +10,7 @@ const seasonAvgs = { si_pct: 0.88, apr: 2.24, hit_pct: 0.285, dig_ps: 14.5 };
 describe('TeamTotalsStrip', () => {
   it('shows all eight stats in four columns', () => {
     const t = render({ team });
-    for (const s of ['Serving', 'Passing', 'Attack', 'Defense', '92.0%', '7 Aces', '2.14', '+0.285', '41 Kills', '38.0% Kill %', '48', '6.5 Blocks']) expect(t).toContain(s);
+    for (const s of ['Serving', 'Passing', 'Attack', 'Defense', '92.0%', '7 Aces', '2.14', '.285', '41 Kills', '38.0% Kill %', '48', '6.5 Blocks']) expect(t).toContain(s);
     expect(t).not.toMatch(/[▲▼]/);
   });
   it('compares to the season average, digs per set', () => {

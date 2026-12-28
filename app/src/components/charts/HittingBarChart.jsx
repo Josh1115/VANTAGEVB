@@ -2,6 +2,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ReferenceLine, Cell, ResponsiveContainer,
 } from 'recharts';
+import { fmtHitting } from '../../stats/formatters';
 
 function hitColor(val) {
   if (val == null) return '#64748b';
@@ -10,7 +11,7 @@ function hitColor(val) {
   return '#ef4444';
 }
 
-const fmt = (v) => (v == null ? '—' : (v >= 0 ? '+' : '') + v.toFixed(3).replace(/^(-?)0\./, '$1.'));
+const fmt = fmtHitting;
 
 function NameTick({ x, y, payload }) {
   const parts = (payload.value ?? '').trim().split(/\s+/);

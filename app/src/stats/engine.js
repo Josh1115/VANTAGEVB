@@ -1,4 +1,4 @@
-import { totalPoints } from './setPoints';
+import { setPoints, totalPoints } from './setPoints';
 import { usesHalfBlocks } from './blockRules';
 import {
   getContactsForMatch, getRalliesForMatch, getSetsPlayedCount,
@@ -319,17 +319,18 @@ export function computeTeamStats(contacts, setsPlayed = 1) {
 export function computeOppDisplayStats(contacts) {
   let ace = 0, se = 0, k = 0, ae = 0, blk = 0, errs = 0;
   for (const c of contacts) {
+    const n = c.count ?? 1;
     if (!c.opponent_contact) {
       // ACE: our own pass logged as '0' (opponent served an unreturnable)
-      if (c.action === 'pass' && c.result === '0') ace++;
+      if (c.action === 'pass' && c.result === '0') ace += n;
       continue;
     }
     // opponent_contact === true
-    if      (c.action === 'serve'  && c.result === 'error') se++;
-    else if (c.action === 'attack' && c.result === 'kill')  k++;
-    else if (c.action === 'attack' && c.result === 'error') ae++;
-    else if (c.action === 'block'  && c.result === 'solo')  blk++;
-    else if (c.action === 'error')                          errs++; // BHE + NET
+    if      (c.action === 'serve'  && c.result === 'error') se += n;
+    else if (c.action === 'attack' && c.result === 'kill')  k += n;
+    else if (c.action === 'attack' && c.result === 'error') ae += n;
+    else if (c.action === 'block'  && c.result === 'solo')  blk += n;
+    else if (c.action === 'error')                          errs += n; // BHE + NET
   }
   return { ace, se, k, ae, blk, errs };
 }
@@ -816,24 +817,25 @@ export function computePointQuality(contacts) {
   const free   = { se: 0, ae: 0, bhe: 0, net: 0 };
 
   for (const c of contacts) {
+    const n = c.count ?? 1; // box scores hold totals; video corrections can be negative
     if (c.opponent_contact) {
-      if      (c.action === 'serve'  && c.result === 'error')               free.se++;
-      else if (c.action === 'attack' && c.result === 'error')               free.ae++;
-      else if (c.action === 'error'  && c.result === 'ball_handling_error') free.bhe++;
-      else if (c.action === 'error'  && c.result === 'net')                 free.net++;
+      if      (c.action === 'serve'  && c.result === 'error')               free.se += n;
+      else if (c.action === 'attack' && c.result === 'error')               free.ae += n;
+      else if (c.action === 'error'  && c.result === 'ball_handling_error') free.bhe += n;
+      else if (c.action === 'error'  && c.result === 'net')                 free.net += n;
     } else {
-      if      (c.action === 'serve'  && c.result === 'ace')    earned.ace++;
-      else if (c.action === 'attack' && c.result === 'kill')   earned.k++;
-      else if (c.action === 'block'  && c.result === 'solo')   earned.sblk++;
-      else if (c.action === 'block'  && c.result === 'assist') earned.hblk += 0.5; // 2 contacts per event → each counts 0.5
+      if      (c.action === 'serve'  && c.result === 'ace')    earned.ace += n;
+      else if (c.action === 'attack' && c.result === 'kill')   earned.k += n;
+      else if (c.action === 'block'  && c.result === 'solo')   earned.sblk += n;
+      else if (c.action === 'block'  && c.result === 'assist') earned.hblk += 0.5 * n; // 2 contacts per event → each counts 0.5
 
-      if      (c.action === 'serve'  && c.result === 'error')  given.se++;
-      else if (c.action === 'attack' && c.result === 'error')  given.ae++;
-      else if (c.action === 'pass'   && c.result === '0')      given.p0++;
-      else if (c.action === 'error'  && c.result === 'lift')   given.lift++;
-      else if (c.action === 'error'  && c.result === 'double') given.dbl++;
-      else if (c.action === 'error'  && c.result === 'net')              given.net++;
-      else if (c.action === 'error'  && c.result === 'rotation_error')  given.rot++;
+      if      (c.action === 'serve'  && c.result === 'error')  given.se += n;
+      else if (c.action === 'attack' && c.result === 'error')  given.ae += n;
+      else if (c.action === 'pass'   && c.result === '0')      given.p0 += n;
+      else if (c.action === 'error'  && c.result === 'lift')   given.lift += n;
+      else if (c.action === 'error'  && c.result === 'double') given.dbl += n;
+      else if (c.action === 'error'  && c.result === 'net')              given.net += n;
+      else if (c.action === 'error'  && c.result === 'rotation_error')  given.rot += n;
     }
   }
 
@@ -849,6 +851,29 @@ export function computePointQuality(contacts) {
     scored,
     earned_pct: scored > 0 ? earnedTotal / scored : null,
     free_pct:   scored > 0 ? freeTotal   / scored : null,
+  };
+}
+
+/**
+ * Why our tagged points and the scoreboard disagree.
+ * corrections: points added by video corrections, which change stats but never the score.
+ * sets: finished sets whose own tags don't match their score — [{ set, diff }],
+ *       diff > 0 = more tagged plays than points.
+ */
+export function computePointGaps(sets, contacts) {
+  const bySet = new Map();
+  const corrections = [];
+  for (const c of contacts ?? []) {
+    if (c.source === 'video_correction') { corrections.push(c); continue; }
+    if (!bySet.has(c.set_id)) bySet.set(c.set_id, []);
+    bySet.get(c.set_id).push(c);
+  }
+  return {
+    corrections: computePointQuality(corrections).scored,
+    sets: (sets ?? [])
+      .filter((s) => s.status === SET_STATUS.COMPLETE)
+      .map((set) => ({ set, diff: computePointQuality(bySet.get(set.id) ?? []).scored - setPoints(set).us }))
+      .filter((g) => g.diff !== 0),
   };
 }
 
@@ -1089,6 +1114,12 @@ export function filterMatches(matches, filters = {}) {
   });
 }
 
+// Exhibitions don't count as a win or loss unless the coach filtered to them.
+const countsForRecord = (filters = {}) => {
+  const showExhibition = filters.matchType?.includes('exhibition') || filters.matchIds?.length;
+  return (m) => showExhibition || m.match_type !== 'exhibition';
+};
+
 /**
  * Fetches and aggregates all stats for an entire season.
  * Optional filters — see filterMatches() above for the full shape.
@@ -1138,8 +1169,7 @@ export async function computeSeasonStats(seasonId, filters = {}) {
   }
   // Record: finished matches only, and like the Season page no exhibitions, unless
   // the coach filtered to them.
-  const showExhibition = filters.matchType?.includes('exhibition') || filters.matchIds?.length;
-  const decided = matches.filter(m => m.status === MATCH_STATUS.COMPLETE && (showExhibition || m.match_type !== 'exhibition'));
+  const decided = matches.filter(m => m.status === MATCH_STATUS.COMPLETE).filter(countsForRecord(filters));
   const wins   = decided.filter(m => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)).length;
   const losses = decided.filter(m => (m.our_sets_won ?? 0) < (m.opp_sets_won ?? 0)).length;
   return {
@@ -1164,6 +1194,7 @@ export async function computeSeasonStats(seasonId, filters = {}) {
     losses,
     oppScored,
     ourScored,
+    pointGaps: computePointGaps(setRows, contacts),
     points: totalPoints(setRows, rallies), // scoreboard totals, sets being played included
     contacts,
     rallies,
@@ -1887,7 +1918,7 @@ function buildCorrelationGroup(units, { contactsOf, ralliesOf, setsOf, weightOf 
 export async function computeWinCorrelation(seasonId, filters = {}, { unit = 'match' } = {}) {
   const allMatches = (await getMatchesForSeason(Number(seasonId)))
     .filter(m => m.status !== MATCH_STATUS.SCHEDULED);
-  const matches = filterMatches(allMatches, filters);
+  const matches = filterMatches(allMatches, filters).filter(countsForRecord(filters));
 
   if (unit === 'set') {
     const matchIds = matches.map(m => m.id);

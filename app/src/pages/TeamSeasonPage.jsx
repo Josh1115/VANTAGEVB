@@ -1,4 +1,4 @@
-import { fmtBlocks } from '../stats/formatters';
+import { fmtBlocks, fmtHitting } from '../stats/formatters';
 import { blockTotal } from '../stats/blockRules';
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
@@ -17,7 +17,7 @@ import { GoneNotice } from '../components/ui/GoneNotice';
 import { useIsGone } from '../hooks/useIsGone';
 import { TeamLogo } from '../components/shared/TeamLogo';
 import { OppLogo } from '../components/shared/OppLogo';
-import { fmtVal, fmtPct, fmtHit } from '../utils/seasonUtils';
+import { fmtVal, fmtPct } from '../utils/seasonUtils';
 import { isLoss } from '../utils/matchResult';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -51,7 +51,7 @@ function buildMatchStats(match, contacts, setsCount) {
     given:   pq.given.total,
     si_pct:  ts.si_pct  != null ? ts.si_pct  * 100 : null,
     ace_pct: ts.ace_pct != null ? ts.ace_pct * 100 : null,
-    hit_pct: ts.hit_pct != null ? ts.hit_pct * 100 : null,
+    hit_pct: ts.hit_pct,
     k_pct:   ts.k_pct   != null ? ts.k_pct   * 100 : null,
     ver:     ts.ver     ?? null,
   };
@@ -72,7 +72,7 @@ const CHARTS = [
   { key: 'apr',     label: 'Pass Rating', decimals: 2, isCount: false, color: '#60a5fa', domain: [1, 3] },
   { key: 'si_pct',  label: 'Serve%',      decimals: 1, isCount: false, color: '#2dd4bf', domain: [70, 100] },
   { key: 'ace_pct', label: 'Ace%',        decimals: 1, isCount: false, color: '#67e8f9', domain: [0, 30] },
-  { key: 'hit_pct', label: 'Hit%',        decimals: 1, isCount: false, color: '#fb923c' },
+  { key: 'hit_pct', label: 'Hit%',        decimals: 3, isCount: false, fmt: fmtHitting, color: '#fb923c' },
   { key: 'k_pct',   label: 'K%',          decimals: 1, isCount: false, color: '#fde68a', domain: [0, 100] },
   { key: 'ver',     label: 'Team VER',    decimals: 1, isCount: false, color: '#e879f9' },
 ];
@@ -92,7 +92,7 @@ const CHART_GROUPS = [
 
 // ── custom tooltip ────────────────────────────────────────────────────────────
 
-function ChartTooltip({ active, payload, label, decimals }) {
+function ChartTooltip({ active, payload, label, decimals, fmt }) {
   if (!active || !payload?.length) return null;
   const val = payload[0]?.value;
   return (
@@ -101,7 +101,7 @@ function ChartTooltip({ active, payload, label, decimals }) {
         <OppLogo name={payload[0]?.payload?.oppFull} className="h-5 w-auto max-w-[2rem]" />
         {payload[0]?.payload?.oppFull || label}
       </p>
-      <p className="font-bold text-white">{val != null ? (decimals > 0 ? Number(val).toFixed(decimals) : Math.round(val * 10) / 10) : '—'}</p>
+      <p className="font-bold text-white">{val != null ? fmt ? fmt(Number(val)) : (decimals > 0 ? Number(val).toFixed(decimals) : Math.round(val * 10) / 10) : '—'}</p>
     </div>
   );
 }
@@ -134,8 +134,8 @@ function linearRegression(data, key) {
   return data.map((_, i) => m * i + b);
 }
 
-function TrendChart({ data, chartKey, label, decimals, color, domain }) {
-  const tickFormatter = decimals > 0
+function TrendChart({ data, chartKey, label, decimals, color, domain, fmt }) {
+  const tickFormatter = fmt ? (v) => fmt(Number(v)) : decimals > 0
     ? (v) => Number(v).toFixed(decimals)
     : (v) => String(Math.round(v));
 
@@ -170,7 +170,7 @@ function TrendChart({ data, chartKey, label, decimals, color, domain }) {
             width={36}
             domain={domain ?? ['auto', 'auto']}
           />
-          <Tooltip content={<ChartTooltip decimals={decimals} />} />
+          <Tooltip content={<ChartTooltip decimals={decimals} fmt={fmt} />} />
           {hasTrend && (
             <Line
               type="linear"
@@ -342,7 +342,7 @@ export function TeamSeasonPage() {
             <div className="grid grid-cols-6 gap-2">
               <StatTile label="REC"  value={fmtVal(seasonTotals.pa)} />
               <StatTile label="APR"  value={fmtVal(seasonTotals.apr, 2)} />
-              <StatTile label="HIT%" value={fmtHit(seasonTotals.hit_pct)} />
+              <StatTile label="HIT%" value={fmtHitting(seasonTotals.hit_pct)} />
               <StatTile label="SI%"  value={fmtPct(seasonTotals.si_pct)} />
               <StatTile label="ACE%" value={fmtPct(seasonTotals.ace_pct)} />
               <StatTile label="VER"  value={fmtVal(seasonTotals.ver, 1)} />
@@ -408,6 +408,7 @@ export function TeamSeasonPage() {
                   decimals={decimals}
                   color={chart.color}
                   domain={chart.domain}
+                  fmt={chart.fmt}
                 />
               );
             })()}

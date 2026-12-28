@@ -12,7 +12,7 @@ describe('PlayerHero renders', () => {
       player: { name: 'Jane Q Smith', jersey_number: 12, position: 'OH', year: 'Jr.', height_ft: 6, height_in: 1, is_captain: true },
       teamName: 'Varsity', commit: { college: 'Ohio State', logo_data: 'data:image/png;base64,AA' },
       snapshot: { title: '2026 Season Stats', last: false, sub: '18 MP · 52 SETS · TEAM 14-4',
-        stats: [{ label: 'KILLS', value: '186', rank: 1 }, { label: 'HIT %', value: '+0.285', rank: 2 }, { label: 'ACES', value: '22', rank: null }, { label: 'DIGS', value: '140', rank: 4 }] },
+        stats: [{ label: 'KILLS', value: '186', rank: 1 }, { label: 'HIT %', value: '.285', rank: 2 }, { label: 'ACES', value: '22', rank: null }, { label: 'DIGS', value: '140', rank: 4 }] },
     })));
     for (const s of ['Jane Q', 'Smith', '#12', '6&#x27;1&quot;', '>OH<', 'Jr.', 'Varsity', 'Captain', 'Committed', 'Ohio State',
       '2026 Season Stats', 'KILLS', '186', '1st on team', '2nd on team', '4th on team', 'JQ']) expect(html).toContain(s);
@@ -65,7 +65,7 @@ describe('PlayerOverview renders', () => {
       highs: [{ key: 'k', label: 'Kills', value: 21, opp: 'Lincoln', date: '10/3', matchId: 5 }, { key: 'hit_pct', label: 'Hitting %', hit: true, value: 0.45, opp: 'Elk', date: '9/9', matchId: 6 }],
       feed: [{ icon: '🏅', text: 'Reached 250 career kills', opp: 'Lincoln', when: '2026-10-03', matchId: 5 }, { icon: '🏆', text: 'Team MVP (2025)', yearOnly: true }],
     })));
-    for (const s of ['Recent Matches', 'Lincoln', '3-1', '+0.310', 'Career Stats', '2025', 'Career', '300', '3.3', '10.5', 'Season Highs', '21', '+0.450', 'vs Elk · 9/9', 'Achievements', 'Reached 250 career kills', 'vs Lincoln · 10/3/26', 'Team award']) expect(html).toContain(s);
+    for (const s of ['Recent Matches', 'Lincoln', '3-1', '.310', 'Career Stats', '2025', 'Career', '300', '3.3', '10.5', 'Season Highs', '21', '.450', 'vs Elk · 9/9', 'Achievements', 'Reached 250 career kills', 'vs Lincoln · 10/3/26', 'Team award']) expect(html).toContain(s);
   });
   it('one season = no career total row; empty overview still renders', () => {
     const one = clean(renderToString(h(PlayerOverview, { games: [], career: { rows: [{ label: '2026', sp: 1, k: 1 }], career: { label: 'Career', sp: 1, k: 1 } } })));
@@ -83,7 +83,7 @@ describe('PlayerSplits renders', () => {
       { group: 'Location', label: 'Home', mp: 5, perSet: true, row: { sp: 15, k: 50, kps: 3.33, hit_pct: 0.3 } },
       { group: 'Rotation', label: 'Rotation 1', mp: null, perSet: false, row: { sp: 9, k: 12, kps: 1.3, hit_pct: 0.1 } },
     ] })));
-    for (const s of ['Overall', 'Home / Away', 'By Rotation', 'Rotation 1', '+0.250', 'per-set numbers']) expect(html).toContain(s);
+    for (const s of ['Overall', 'Home / Away', 'By Rotation', 'Rotation 1', '.250', 'per-set numbers']) expect(html).toContain(s);
     expect(clean(renderToString(h(PlayerSplits, { splits: [] })))).toContain('No stats to split yet');
   });
   it('shows APR with two decimals, and a dash when there were no passes', async () => {

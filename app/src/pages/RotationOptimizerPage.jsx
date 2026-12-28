@@ -6,6 +6,7 @@ import { computePlayerStats, computeRotationStats } from '../stats/engine';
 import { getContactsForMatches, getRalliesForMatches, getPlayerPositionsForMatches } from '../stats/queries';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Spinner } from '../components/ui/Spinner';
+import { fmtHitting } from '../stats/formatters';
 
 // Maps visual grid cell (0-5) → serve-order index (0-based, where 0 = S1 = server)
 // Front row top: S4|S3|S2 → indices 3,2,1
@@ -33,7 +34,7 @@ function keyStatLabel(pStats, player) {
   if (pos === 'L' || pos === 'DS')
     return pStats.apr != null ? `${pStats.apr.toFixed(2)} APR` : null;
   if (pStats.ta > 0)
-    return `${(((pStats.k - pStats.ae) / pStats.ta) * 100).toFixed(0)}% HIT`;
+    return `${fmtHitting((pStats.k - pStats.ae) / pStats.ta)} HIT`;
   if (pos === 'MB' && pStats.bs != null) return `${Math.round(pStats.bs)} BS`;
   return null;
 }

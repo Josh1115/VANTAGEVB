@@ -92,7 +92,7 @@ function DiagStatTiles() {
   const rows = [
     { label: 'Serving',   grade: 'B', color: '#60a5fa', avg: '9.0% ACE%',    nums: [[18, 'Aces'], [14, 'Errors'], [200, 'Serves']] },
     { label: 'Passing',   grade: '—', color: '#475569', avg: '1.92 APR · 12 of 20 passes', nums: [[5, 'Perfect'], [1, 'Zeros'], [12, 'Passes']] },
-    { label: 'Attacking', grade: 'A', color: '#34d399', avg: '+0.320 HIT%',    nums: [[78, 'Kills'], [14, 'Errors'], [200, 'Swings']] },
+    { label: 'Attacking', grade: 'A', color: '#34d399', avg: '.320 HIT%',    nums: [[78, 'Kills'], [14, 'Errors'], [200, 'Swings']] },
     { label: 'Defense',   grade: 'B', color: '#60a5fa', avg: '3.0 DIG/Set',  nums: [[75, 'Digs'], [9, 'Errors'], [25, 'Sets']] },
     { label: 'Blocking',  grade: 'D', color: '#fb923c', avg: '0.60 BLK/Set', nums: [[5, 'Solo'], [20, 'Assists'], [25, 'Sets']] },
     { label: 'Setting',   grade: 'C', color: '#facc15', avg: '6.0 AST/Set',  nums: [[150, 'Assists'], [4, 'Errors'], [25, 'Sets']] },

@@ -33,7 +33,7 @@ describe('buildBoxScoreRows', () => {
     const { players } = buildBoxScoreRows(roster, playerStats, teamStats);
     // Ana: SA ACE SE APR ATT K AE K% HIT% BLK DIG AST
     expect(players[0].cells).toEqual(
-      ['10', '2', '1', '2.40', '20', '10', '3', '50.0%', '+0.350', '3', '5', '1'],
+      ['10', '2', '1', '2.40', '20', '10', '3', '50.0%', '.350', '3', '5', '1'],
     );
     expect(players[1].cells[9]).toBe('1'); // Bea blocks: 0 + 1
   });
@@ -51,7 +51,7 @@ describe('buildBoxScoreRows', () => {
     expect(team.cells[0]).toBe('20');      // SA  (18 across shown rows; 20 is real total)
     expect(team.cells[3]).toBe('2.25');    // APR
     expect(team.cells[7]).toBe('50.0%');   // K%
-    expect(team.cells[8]).toBe('+0.364');  // HIT%
+    expect(team.cells[8]).toBe('.364');  // HIT%
     expect(team.cells[9]).toBe('4');       // BLK 1 + 3
   });
 

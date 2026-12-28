@@ -35,9 +35,9 @@ function DiagPassToAttack() {
       <text x="16" y="18" fill={TXT5} fontSize="9" fontWeight="700" letterSpacing="1.5">PASS RATING → ATTACK EFFICIENCY</text>
 
       {[
-        { pass: 'Pass 1', passColor: RED,   hit: '+.092', hitColor: RED,   k: '31%', w: '48%', note: 'Scramble attack' },
-        { pass: 'Pass 2', passColor: AMBER, hit: '+.198', hitColor: AMBER, k: '38%', w: '58%', note: 'Limited sets' },
-        { pass: 'Pass 3', passColor: GREEN, hit: '+.312', hitColor: GREEN, k: '47%', w: '71%', note: 'Full offense' },
+        { pass: 'Pass 1', passColor: RED,   hit: '.092', hitColor: RED,   k: '31%', w: '48%', note: 'Scramble attack' },
+        { pass: 'Pass 2', passColor: AMBER, hit: '.198', hitColor: AMBER, k: '38%', w: '58%', note: 'Limited sets' },
+        { pass: 'Pass 3', passColor: GREEN, hit: '.312', hitColor: GREEN, k: '47%', w: '71%', note: 'Full offense' },
       ].map(({ pass, passColor, hit, hitColor, k, w, note }, i) => {
         const y = 28 + i * 44;
         return (
@@ -98,9 +98,9 @@ function DiagISvsOOS() {
 
 function DiagPlayerAttack() {
   const players = [
-    { name: 'KADEN',  hit: '+.348', k: '44%', color: GREEN },
-    { name: 'TYLER',  hit: '+.241', k: '39%', color: AMBER },
-    { name: 'MARCUS', hit: '+.156', k: '34%', color: AMBER },
+    { name: 'KADEN',  hit: '.348', k: '44%', color: GREEN },
+    { name: 'TYLER',  hit: '.241', k: '39%', color: AMBER },
+    { name: 'MARCUS', hit: '.156', k: '34%', color: AMBER },
     { name: 'DREW',   hit: '-.012', k: '28%', color: RED   },
   ];
   return (

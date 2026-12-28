@@ -23,6 +23,8 @@ import { StatTable } from '../components/stats/StatTable';
 import { ServeReticlePlot } from '../components/stats/ServeReticlePlot';
 import { RotationSpotlight } from '../components/stats/RotationSpotlight';
 import { PointQualityPanel } from '../components/stats/PointQualityPanel';
+import { RatioBar } from '../components/stats/RatioBar';
+import { RATIO_EDGE } from '../components/stats/ratioEdge';
 import { HittingBarChart } from '../components/charts/HittingBarChart';
 import { PassDistributionChart } from '../components/charts/PassDistributionChart';
 import { RotationRadarChart } from '../components/charts/RotationRadarChart';
@@ -959,6 +961,11 @@ export function ReportsPage() {
                     ourScored={stats.points?.us}
                     oppScored={stats.points?.them}
                     divisor={teamViewDivisor}
+                    gaps={stats.pointGaps}
+                    setLabel={(s) => {
+                      const m = (seasonMatches ?? []).find((x) => x.id === s.match_id);
+                      return `${m?.opponent_name || 'Opp'}${m?.date ? ` ${fmtShortDate(m.date)}` : ''} Set ${s.set_number}`;
+                    }}
                   />
                 )}
 
@@ -967,8 +974,8 @@ export function ReportsPage() {
                   const d = teamViewDivisor;
                   const sc = (v) => d === 1 ? fmtCount(v) : v != null ? (v / d).toFixed(1) : '—';
                   const hitColor = (hp) => hp == null ? 'text-slate-400' : hp > 0.250 ? 'text-emerald-400' : hp > 0.150 ? 'text-amber-400' : 'text-red-400';
-                  const StatBox = ({ title, ta, k_pct, win_pct, hit_pct }) => (
-                    <div className="bg-surface rounded-xl p-3 text-center space-y-2">
+                  const StatBox = ({ title, edge, ta, k_pct, win_pct, hit_pct }) => (
+                    <div className={`bg-surface rounded-xl p-3 text-center space-y-2 ${edge}`}>
                       <SectionHeader>{title}</SectionHeader>
                       <div>
                         <div className={`text-3xl font-black tabular-nums ${hitColor(hit_pct)}`}>{fmtHitting(hit_pct)}</div>
@@ -986,20 +993,12 @@ export function ReportsPage() {
                   );
                   const isTa = stats.isOos.total.is.ta;
                   const oosTa = stats.isOos.total.oos.ta;
-                  const total = isTa + oosTa;
-                  const isPct = total > 0 ? isTa / total : 0;
                   return (
                     <div className="space-y-2">
-                      <div className="flex items-center gap-2 px-0.5">
-                        <span className="text-[10px] font-bold text-slate-400 shrink-0">IS {Math.round(isPct * 100)}%</span>
-                        <div className="flex-1 h-1.5 bg-slate-700 rounded-full overflow-hidden">
-                          <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${isPct * 100}%` }} />
-                        </div>
-                        <span className="text-[10px] font-bold text-slate-400 shrink-0">OOS {Math.round((1 - isPct) * 100)}%</span>
-                      </div>
+                      <RatioBar left={isTa} right={oosTa} leftName="In System" rightName="Out of System" />
                       <div className="grid grid-cols-2 gap-3">
-                        <StatBox title="In System"     ta={isTa}  k_pct={stats.isOos.total.is.k_pct}  win_pct={stats.isOos.total.is.win_pct}  hit_pct={stats.isOos.total.is.hit_pct} />
-                        <StatBox title="Out of System" ta={oosTa} k_pct={stats.isOos.total.oos.k_pct} win_pct={stats.isOos.total.oos.win_pct} hit_pct={stats.isOos.total.oos.hit_pct} />
+                        <StatBox title="In System"     edge={RATIO_EDGE.left} ta={isTa}  k_pct={stats.isOos.total.is.k_pct}  win_pct={stats.isOos.total.is.win_pct}  hit_pct={stats.isOos.total.is.hit_pct} />
+                        <StatBox title="Out of System" edge={RATIO_EDGE.right} ta={oosTa} k_pct={stats.isOos.total.oos.k_pct} win_pct={stats.isOos.total.oos.win_pct} hit_pct={stats.isOos.total.oos.hit_pct} />
                       </div>
                     </div>
                   );
@@ -1010,8 +1009,8 @@ export function ReportsPage() {
                   const d = teamViewDivisor;
                   const sc = (v) => d === 1 ? fmtCount(v) : v != null ? (v / d).toFixed(1) : '—';
                   const hitColor = (hp) => hp == null ? 'text-slate-400' : hp > 0.250 ? 'text-emerald-400' : hp > 0.150 ? 'text-amber-400' : 'text-red-400';
-                  const StatBox = ({ title, ta, k_pct, win_pct, hit_pct }) => (
-                    <div className="bg-surface rounded-xl p-3 text-center space-y-2">
+                  const StatBox = ({ title, edge, ta, k_pct, win_pct, hit_pct }) => (
+                    <div className={`bg-surface rounded-xl p-3 text-center space-y-2 ${edge}`}>
                       <SectionHeader>{title}</SectionHeader>
                       <div>
                         <div className={`text-3xl font-black tabular-nums ${hitColor(hit_pct)}`}>{fmtHitting(hit_pct)}</div>
@@ -1029,20 +1028,12 @@ export function ReportsPage() {
                   );
                   const fbTa = stats.transitionAttack.free.total.ta;
                   const trTa = stats.transitionAttack.transition.total.ta;
-                  const total = fbTa + trTa;
-                  const fbPct = total > 0 ? fbTa / total : 0;
                   return (
                     <div className="space-y-2">
-                      <div className="flex items-center gap-2 px-0.5">
-                        <span className="text-[10px] font-bold text-slate-400 shrink-0">FB {Math.round(fbPct * 100)}%</span>
-                        <div className="flex-1 h-1.5 bg-slate-700 rounded-full overflow-hidden">
-                          <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${fbPct * 100}%` }} />
-                        </div>
-                        <span className="text-[10px] font-bold text-slate-400 shrink-0">TR {Math.round((1 - fbPct) * 100)}%</span>
-                      </div>
+                      <RatioBar left={fbTa} right={trTa} leftName="Free Ball" rightName="Transition" />
                       <div className="grid grid-cols-2 gap-3">
-                        <StatBox title="Free Ball"  ta={fbTa} k_pct={stats.transitionAttack.free.total.k_pct}       win_pct={stats.transitionAttack.free.total.win_pct}       hit_pct={stats.transitionAttack.free.total.hit_pct} />
-                        <StatBox title="Transition" ta={trTa} k_pct={stats.transitionAttack.transition.total.k_pct} win_pct={stats.transitionAttack.transition.total.win_pct} hit_pct={stats.transitionAttack.transition.total.hit_pct} />
+                        <StatBox title="Free Ball"  edge={RATIO_EDGE.left} ta={fbTa} k_pct={stats.transitionAttack.free.total.k_pct}       win_pct={stats.transitionAttack.free.total.win_pct}       hit_pct={stats.transitionAttack.free.total.hit_pct} />
+                        <StatBox title="Transition" edge={RATIO_EDGE.right} ta={trTa} k_pct={stats.transitionAttack.transition.total.k_pct} win_pct={stats.transitionAttack.transition.total.win_pct} hit_pct={stats.transitionAttack.transition.total.hit_pct} />
                       </div>
                     </div>
                   );

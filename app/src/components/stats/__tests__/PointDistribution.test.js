@@ -27,7 +27,8 @@ describe('Point Distribution (combined box)', () => {
   });
   it('old separate Earned / Free / Given boxes are gone, pie sits beside the rows', () => {
     expect(t).not.toContain('Earned — we scored');
-    expect(html).toContain('grid grid-cols-2'); // breakdown left half, pie right half
+    expect(html).toContain('flex flex-wrap items-center'); // pie beside the rows, or under them in a narrow box
+    expect(html).toContain('</span> <span class="whitespace-nowrap">'); // long lists can wrap instead of running under the pie
     expect(html).toContain('justify-center');
   });
   it('averages (divisor) show one decimal', () => {

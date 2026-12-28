@@ -11,7 +11,7 @@ describe('seasonSnapshot', () => {
     expect(s.last).toBe(false);
     expect(s.sub).toBe('18 MP · 52 SETS · TEAM 14-4');
     expect(s.stats.map((x) => [x.label, x.value, x.rank])).toEqual([
-      ['KILLS', '186', 2], ['HIT %', '+0.284', 2], ['ACES', '22', 1], ['DIGS', '140', 2],
+      ['KILLS', '186', 2], ['HIT %', '.284', 2], ['ACES', '22', 1], ['DIGS', '140', 2],
     ]);
   });
   it('falls back to last season with no ranks when current has no sets', () => {

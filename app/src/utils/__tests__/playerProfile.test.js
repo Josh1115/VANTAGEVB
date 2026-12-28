@@ -40,8 +40,8 @@ describe('ordinal + formatStat', () => {
   it('formats', () => {
     expect(formatStat(3.444, 'dec1')).toBe('3.4');
     expect(formatStat(2.345, 'dec2')).toBe('2.35');
-    expect(formatStat(0.285, 'hit')).toBe('+0.285');
-    expect(formatStat(-0.05, 'hit')).toBe('-0.050');
+    expect(formatStat(0.285, 'hit')).toBe('.285');
+    expect(formatStat(-0.05, 'hit')).toBe('-.050');
     expect(formatStat(null, 'dec1')).toBe('—');
   });
 });

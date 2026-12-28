@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { computeWinCorrelation, computeSeasonStats, pickMetricVal, pickMetricVar } from '../../stats/engine';
+import { fmtHitting } from '../../stats/formatters';
 import { Drawer } from '../ui/Drawer';
 
 const INSIGHTS_GLOSSARY = [
@@ -15,7 +16,7 @@ const INSIGHTS_GLOSSARY = [
   { abbr: 'K/Set',        full: 'Kills per Set',             def: 'Total kills divided by sets played. Volume metric — high K/Set means your offense is producing consistently across the match.' },
   { abbr: 'AE/Set',       full: 'Attack Errors per Set',     def: 'Unforced attack errors per set. Lower is better — each error is a free point for the opponent and disrupts momentum.' },
   { abbr: 'HIT%',         full: 'Hitting Efficiency',        def: '(Kills − Errors) / Attempts. The gold standard offensive metric. .200+ is good, .300+ is excellent, negative means errors outnumber kills.' },
-  { abbr: 'EarnPts%',     full: 'Earned Points %',           def: 'Percentage of your points earned through positive plays (kills, aces, blocks) vs. opponent errors. Higher = more self-sufficient offense.' },
+  { abbr: 'EarnPts%',     full: 'Earned % of Our Points',    def: 'Of only the points you scored, the share that came from your kills, aces and blocks instead of opponent errors. Point Distribution shows a lower number because it counts all points, theirs too. Higher = more self-sufficient offense.' },
   { abbr: 'ACE%',         full: 'Ace %',                     def: 'Percentage of serves resulting in an ace. Aces score directly and disrupt the opponent\'s serve receive system, compounding into more favorable attack opportunities.' },
   { abbr: 'SE%',          full: 'Serve Error %',             def: 'Percentage of serves that result in an error. Lower is better — serve errors are free points for the opponent with no defensive effort required.' },
   { abbr: 'BLK/Set',      full: 'Blocks per Set',            def: 'Blocks (solo + 0.5 × block assist) per set. Strong blocking directly scores points and suppresses opponent hitting efficiency over time.' },
@@ -32,8 +33,8 @@ const INSIGHT_METRICS = [
   { label: 'Kill %',               key: 'k_pct',       src: 'team',         fmt: pctFmt,                      higherBetter: true  },
   { label: 'Kills / Set',          key: 'kps',         src: 'team',         fmt: (v) => v?.toFixed(1) ?? '—', higherBetter: true  },
   { label: 'Attack Errors / Set',  key: 'aeps',        src: 'team',         fmt: (v) => v?.toFixed(1) ?? '—', higherBetter: false },
-  { label: 'Hitting Eff.',         key: 'hit_pct',     src: 'team',         fmt: (v) => v?.toFixed(3) ?? '—', higherBetter: true  },
-  { label: 'Earned Pts %',         key: 'earned_pct',  src: 'pointQuality', fmt: pctFmt,                      higherBetter: true  },
+  { label: 'Hitting Eff.',         key: 'hit_pct',     src: 'team',         fmt: fmtHitting, higherBetter: true  },
+  { label: 'Earned % of Our Pts',  key: 'earned_pct',  src: 'pointQuality', fmt: pctFmt,                      higherBetter: true  },
   { label: 'Ace %',                key: 'ace_pct',     src: 'team',         fmt: pctFmt,                      higherBetter: true  },
   { label: 'Serve Error %',        key: 'se_pct',      src: 'team',         fmt: pctFmt,                      higherBetter: false },
   { label: 'Blocks / Set',         key: 'bps',         src: 'team',         fmt: (v) => v?.toFixed(2) ?? '—', higherBetter: true  },
@@ -44,7 +45,7 @@ const INSIGHT_METRICS = [
 // all season can't surface as a "hitting" factor.
 const PLAYER_SKILLS = [
   { label: 'Kills / Set',         key: 'kps',     vol: 'ta',      min: 5,   fmt: (v) => v.toFixed(1), higherBetter: true  },
-  { label: 'Hitting Eff.',        key: 'hit_pct', vol: 'ta',      min: 8,   fmt: (v) => v.toFixed(3), higherBetter: true  },
+  { label: 'Hitting Eff.',        key: 'hit_pct', vol: 'ta',      min: 8,   fmt: fmtHitting, higherBetter: true  },
   { label: 'Attack Errors / Set', key: 'aeps',    vol: 'ta',      min: 5,   fmt: (v) => v.toFixed(1), higherBetter: false },
   { label: 'Ace %',               key: 'ace_pct', vol: 'sa',      min: 5,   fmt: pctFmt,              higherBetter: true  },
   { label: 'Serve Error %',       key: 'se_pct',  vol: 'sa',      min: 5,   fmt: pctFmt,              higherBetter: false },

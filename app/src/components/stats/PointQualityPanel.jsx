@@ -45,16 +45,17 @@ export function PointDistribution({ rows, divisor = 1 }) {
   const total = rows.reduce((a, r) => a + (r.total ?? 0), 0);
   if (!(total > 0)) return null;
   const pct = (v) => Math.round(((v ?? 0) / total) * 100);
-
   return (
     <div className="bg-surface rounded-xl p-3">
       <div className="mb-1">
         <span className="text-xs text-slate-400 uppercase tracking-wide font-semibold">Point Distribution</span>
+        <span className="ml-2 text-[13px] text-slate-500">% of all points, ours and theirs</span>
       </div>
 
-      <div className="grid grid-cols-2 items-center gap-x-4">
-        <div className="min-w-0 pl-4 sm:pl-10 lg:pl-16">
-          <div className="grid grid-cols-[auto_auto_auto_auto_1fr] items-center gap-x-4 text-[17px]">
+      {/* The pie keeps its own space: beside the rows when this box is wide enough, else under them. */}
+      <div className="flex flex-wrap items-center gap-x-4">
+        <div className="min-w-0 grow basis-[26rem] pl-1 md:pl-4">
+          <div className="grid grid-cols-[auto_auto_auto_auto_minmax(0,1fr)] gap-x-2 sm:gap-x-3 lg:gap-x-4 text-[17px]">
             {rows.map((r) => {
               const parts = r.items.filter(([, v]) => v != null && v > 0);
               return [
@@ -62,14 +63,15 @@ export function PointDistribution({ rows, divisor = 1 }) {
                   <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: TYPE_COLORS[r.name] }} />
                   {r.name}
                 </span>,
-                <span key={`${r.name}-t`} className="py-2 border-b border-slate-700/60 font-black tabular-nums text-white text-right">{fmtN(r.total)}</span>,
-                <span key={`${r.name}-p`} className="py-2 border-b border-slate-700/60 tabular-nums text-slate-400 text-right">({pct(r.total)}%)</span>,
-                <span key={`${r.name}-e`} className="py-2 border-b border-slate-700/60 font-bold text-slate-500">=</span>,
-                <span key={`${r.name}-b`} className="py-2 border-b border-slate-700/60 text-slate-400 min-w-0">
+                <span key={`${r.name}-t`} className="flex items-center justify-end py-2 border-b border-slate-700/60 font-black tabular-nums text-white text-right">{fmtN(r.total)}</span>,
+                <span key={`${r.name}-p`} className="flex items-center justify-end py-2 border-b border-slate-700/60 tabular-nums text-slate-400 text-right">({pct(r.total)}%)</span>,
+                <span key={`${r.name}-e`} className="flex items-center py-2 border-b border-slate-700/60 font-bold text-slate-500">=</span>,
+                <span key={`${r.name}-b`} className="py-2 border-b border-slate-700/60 text-slate-400 text-center min-w-0">
                   {parts.length
-                    ? parts.map(([label, v], i) => (
-                        <span key={label} className="whitespace-nowrap">{i > 0 && <span className="text-slate-600"> · </span>}{label} <span className="font-bold text-slate-200 tabular-nums">{fmtN(v)}</span></span>
-                      ))
+                    ? parts.map(([label, v], i) => [
+                        i > 0 && ' ', // the space lets a long list wrap to a new line
+                        <span key={label} className="whitespace-nowrap">{label} <span className="font-bold text-slate-200 tabular-nums">{fmtN(v)}</span>{i < parts.length - 1 && <span className="text-slate-600"> ·</span>}</span>,
+                      ])
                     : <span className="text-slate-600">—</span>}
                 </span>,
               ];
@@ -79,7 +81,7 @@ export function PointDistribution({ rows, divisor = 1 }) {
             {rows.map((r) => `${r.name} = ${r.hint}`).join(' · ')}
           </p>
         </div>
-        <div className="w-full flex items-center justify-center">
+        <div className="min-w-0 grow basis-[13rem] flex items-center justify-center">
           <PointsPie rows={rows} total={total} />
         </div>
       </div>
@@ -135,9 +137,32 @@ function EarnedVsGiven({ earned, given, divisor = 1 }) {
   );
 }
 
+const signed = (n) => (n > 0 ? `+${n}` : String(n));
+const MAX_GAP_SETS = 6;
+
+// Says why the tags and the scoreboard disagree. gaps = computePointGaps() from
+// the engine; setLabel(set) names a set for the coach.
+function GapReasons({ gaps, setLabel }) {
+  const { corrections, sets } = gaps;
+  if (!corrections && !sets.length) return null;
+  return (
+    <div className="mt-1 text-center text-xs text-slate-400 space-y-1">
+      {corrections !== 0 && (
+        <p><span className="font-bold text-slate-200">{signed(corrections)}</span> from video corrections. They change stats, not the score, so there is nothing to fix.</p>
+      )}
+      {sets.length > 0 && (
+        <p>
+          Check the score or plays in: {sets.slice(0, MAX_GAP_SETS).map(({ set, diff }) => `${setLabel(set)} (${signed(diff)})`).join(', ')}
+          {sets.length > MAX_GAP_SETS && ` and ${sets.length - MAX_GAP_SETS} more`}
+        </p>
+      )}
+    </div>
+  );
+}
+
 // ourScored / oppScored come from the scoreboard. The breakdown below counts tagged
 // plays, so when the two disagree a small line says by how much.
-export function PointQualityPanel({ pq, ourScored, oppScored, divisor = 1 }) {
+export function PointQualityPanel({ pq, ourScored, oppScored, divisor = 1, gaps = null, setLabel = (s) => `Set ${s.set_number}` }) {
   const ours     = ourScored ?? pq.scored;
   const untagged = Math.round(ours - pq.scored);
   const sc  = (v) => (v == null ? null : divisor === 1 ? v : v / divisor);
@@ -186,6 +211,7 @@ export function PointQualityPanel({ pq, ourScored, oppScored, divisor = 1 }) {
               : `Tagged plays add up to ${-untagged} more than the scoreboard`}
           </p>
         )}
+        {untagged !== 0 && gaps && <GapReasons gaps={gaps} setLabel={setLabel} />}
       </div>
 
       <EarnedVsGiven earned={sc(pq.earned.total)} given={sc(pq.given.total)} divisor={divisor} />
