@@ -17,7 +17,7 @@ import { computeMatchStats,
          computeMatchPlayers, computeOppDisplayStats, computePlayerStats, computeTeamStats, computeRotationStats, computePointQuality, computePointGaps,
          computeServeZoneStats, computeISvsOOS, computeTransitionAttack,
          computeServingPoints, computeRunsByRotation,
-         computePQ, computeSetWinProb, computeMatchWinProb,
+         computePQ, computeSetWinProb, computeMatchWinProb, playedTo15,
          aggregateXKTeamStats, computeWinCorrelation, pickMetricVal,
          computeTimeoutEffectiveness } from '../stats/engine';
 import { TeamTotalsStrip } from '../components/stats/TeamTotalsStrip';
@@ -115,7 +115,7 @@ function buildWinProbTimeline(rallies, sets, format, historicalPQ = null, lastSe
   const pFutureSet  = (computeSetWinProb(p, q, 0, 0, 'us', false) +
                        computeSetWinProb(p, q, 0, 0, 'them', false)) / 2;
   // Separate estimate for the deciding set (to 15, unless this match plays it to 25)
-  const shortLast   = (lastSetScore ?? 15) === 15;
+  const shortLast   = playedTo15(sets.find((s) => s.set_number === decidingNum), lastSetScore);
   const pDeciderSet = (computeSetWinProb(p, q, 0, 0, 'us', shortLast) +
                        computeSetWinProb(p, q, 0, 0, 'them', shortLast)) / 2;
 

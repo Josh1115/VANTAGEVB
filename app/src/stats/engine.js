@@ -1539,6 +1539,20 @@ export function computeMatchWinProb(pCurrentSet, pFutureSet, ourSets, oppSets, s
   return pCurrentSet * winAfter + (1 - pCurrentSet) * loseAfter;
 }
 
+// Was this deciding set played to 15 (true) or 25 (false)? The match saves the target, but
+// coaches often leave it on the wrong one, so a finished set's own score decides: 16-14 is
+// to 15, 25-18 is to 25 (25-23 too: a set to 15 practically never runs that long). Otherwise
+// (still being played, stopped early, no score) the saved setting is used; none saved = 15.
+export function playedTo15(set, lastSetScore) {
+  const saved = (lastSetScore ?? 15) === 15;
+  if (set?.status !== SET_STATUS.COMPLETE) return saved;
+  const hi = Math.max(set.our_score ?? 0, set.opp_score ?? 0);
+  const margin = hi - Math.min(set.our_score ?? 0, set.opp_score ?? 0);
+  const endsAt = (target) => (hi === target && margin >= 2) || (hi > target && margin === 2);
+  if (endsAt(25)) return false;
+  return endsAt(15) || saved;
+}
+
 // What WPA needs to know about each set: is it finished, and is it a deciding set
 // played to 15. Returns { [setId]: { done, short } }.
 export function wpaSetInfo(matches, sets) {
@@ -1546,7 +1560,7 @@ export function wpaSetInfo(matches, sets) {
   return Object.fromEntries((sets ?? []).map((s) => {
     const m = byId[s.match_id];
     const last = m?.format === FORMAT.BEST_OF_3 ? 3 : 5;
-    return [s.id, { done: s.status === SET_STATUS.COMPLETE, short: s.set_number === last && (m?.last_set_score ?? 15) === 15 }];
+    return [s.id, { done: s.status === SET_STATUS.COMPLETE, short: s.set_number === last && playedTo15(s, m?.last_set_score) }];
   }));
 }
 
