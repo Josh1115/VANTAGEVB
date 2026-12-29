@@ -252,7 +252,7 @@ function rankAmong(value, allValues, higherIsBetter = true) {
 function PlayerReportCard({ row, allRows = [], teamPoints = 0, oppPoints = 0 }) {
   // Offensive production share
   const playerPts   = (row.k ?? 0) + (row.ace ?? 0) + blockTotal(row);
-  const playerFault = (row.se ?? 0) + (row.ae ?? 0) + (row.net ?? 0) + (row.lift ?? 0)
+  const playerFault = (row.se ?? 0) + (row.ae ?? 0) + (row.net ?? 0) + (row.lift ?? 0) + (row.dbl ?? 0)
                     + (row.bhe ?? 0) + (row.fbe ?? 0) + (row.p0 ?? 0);
   const ptSharePct    = teamPoints > 0 ? (playerPts / teamPoints) * 100 : null;
   const faultSharePct = oppPoints  > 0 ? (playerFault / oppPoints) * 100 : null;
@@ -262,7 +262,7 @@ function PlayerReportCard({ row, allRows = [], teamPoints = 0, oppPoints = 0 }) 
   const ptRank       = rankAmong(playerPts, allRows.map(r =>
     (r.k ?? 0) + (r.ace ?? 0) + blockTotal(r)), true);
   const faultRank    = rankAmong(playerFault, allRows.map(r =>
-    (r.se ?? 0) + (r.ae ?? 0) + (r.net ?? 0) + (r.lift ?? 0) +
+    (r.se ?? 0) + (r.ae ?? 0) + (r.net ?? 0) + (r.lift ?? 0) + (r.dbl ?? 0) +
     (r.bhe ?? 0) + (r.fbe ?? 0) + (r.p0 ?? 0)), false);
   const tiles = [
     row.sa > 0 && {
@@ -399,7 +399,7 @@ function PlayerReportCard({ row, allRows = [], teamPoints = 0, oppPoints = 0 }) 
               </div>
               <div className="text-xs text-slate-400 mt-1">of Opp Points</div>
               <div className="text-[10px] text-slate-500 mt-0.5 tabular-nums">{playerFault} / {oppPoints} pts</div>
-              <div className="text-[10px] text-slate-600 mt-0.5">SE + AE + NET + L + BHE + DROP + P0</div>
+              <div className="text-[10px] text-slate-600 mt-0.5">SE + AE + NET + L + DBL + BHE + DROP + P0</div>
               {faultRank && (
                 <div className="text-[10px] text-slate-500 mt-1">
                   <span className="text-slate-300 font-semibold">{faultRank.rank}</span> of {faultRank.total} on team

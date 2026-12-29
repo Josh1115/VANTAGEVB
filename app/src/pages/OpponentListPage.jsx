@@ -1,9 +1,12 @@
+import { scoutNoteView, OUR_ROTATION_NOTE_TYPES } from '../utils/scoutNotes';
+import { exportTeamLabel } from '../utils/exportLabel';
 import { useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { deleteOpponent } from '../stats/deleteMarkers';
-import { getIntStorage, getStorageItem, setStorageItem, STORAGE_KEYS } from '../utils/storage';
+import { getScoutTeamId, setScoutTeamId } from '../utils/scoutTeam';
+import { getStorageItem, setStorageItem, STORAGE_KEYS } from '../utils/storage';
 import { PageHeader } from '../components/layout/PageHeader';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Button } from '../components/ui/Button';
@@ -38,7 +41,8 @@ function OppReportSection({ opp, tendencies, navigate }) {
   const grouped = useMemo(() => {
     const g = {};
     for (const t of tendencies ?? []) {
-      (g[t.type] ??= []).push(t);
+      const n = scoutNoteView(t); // auto rotation notes are about OUR rotation
+      (g[n.type] ??= []).push(n);
     }
     return g;
   }, [tendencies]);
@@ -62,7 +66,7 @@ function OppReportSection({ opp, tendencies, navigate }) {
 
       <div className="px-4 py-3 space-y-3">
         {/* Tendencies grouped by type */}
-        {TENDENCY_TYPES.filter(t => grouped[t.type]?.length).map(({ type, label, icon }) => (
+        {[...TENDENCY_TYPES, ...OUR_ROTATION_NOTE_TYPES].filter(t => grouped[t.type]?.length).map(({ type, label, icon }) => (
           <div key={type}>
             <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500 mb-1.5 flex items-center gap-1">
               <span>{icon}</span> {label}
@@ -111,7 +115,7 @@ export function OpponentListPage() {
     setAddName('');
     navigate(`/opponents/${opp.id}`);
   }
-  const [selectedTeamId, setSelectedTeamId] = useState(() => getIntStorage(STORAGE_KEYS.DEFAULT_TEAM_ID, null));
+  const [selectedTeamId, setSelectedTeamId] = useState(getScoutTeamId);
   const [archivedIds,   setArchivedIds]   = useState(loadArchivedIds);
   const [showArchived,  setShowArchived]  = useState(false);
 
@@ -153,7 +157,7 @@ export function OpponentListPage() {
   function handleTeamChange(e) {
     const id = e.target.value ? Number(e.target.value) : null;
     setSelectedTeamId(id);
-    setStorageItem(STORAGE_KEYS.DEFAULT_TEAM_ID, id);
+    setScoutTeamId(id);
   }
 
   // W/L records per opponent (opponent view)
@@ -297,7 +301,7 @@ export function OpponentListPage() {
           <select className={selectClass} value={selectedTeamId ?? ''} onChange={handleTeamChange}>
             <option value="">All Teams</option>
             {(teams ?? []).map(t => (
-              <option key={t.id} value={t.id}>{t.name}</option>
+              <option key={t.id} value={t.id}>{exportTeamLabel(t, t.gender)}</option>
             ))}
           </select>
         </div>

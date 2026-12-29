@@ -4,31 +4,24 @@ import { TeamLogo } from '../shared/TeamLogo';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
 import { useMatchStore } from '../../store/matchStore';
+import { computePointQuality } from '../../stats/engine';
+import { detectMethod } from '../../stats/pointLabels';
 
-// ── Scoring Summary helpers ────────────────────────────────────────────────────
-
-function detectMethod(rallyContacts) {
-  for (const c of rallyContacts) {
-    if (c.opponent_contact) {
-      if (c.action === 'serve'  && c.result === 'ace')                          return { label: 'OPP ACE', us: false };
-      if (c.action === 'attack' && c.result === 'kill')                         return { label: 'OPP K',   us: false };
-      if (c.action === 'block'  && (c.result === 'solo' || c.result === 'assist')) return { label: 'OPP BLK', us: false };
-      if (c.action === 'serve'  && c.result === 'error')                        return { label: 'OPP SE',  us: true,  playerId: c.player_id };
-      if (c.action === 'attack' && c.result === 'error')                        return { label: 'OPP AE',  us: true  };
-      if (c.action === 'error')                                                  return { label: 'OPP ERR', us: true  };
-    } else {
-      if (c.action === 'serve'  && c.result === 'ace')    return { label: 'ACE',  us: true,  playerId: c.player_id };
-      if (c.action === 'attack' && c.result === 'kill')   return { label: 'K',    us: true,  playerId: c.player_id };
-      if (c.action === 'block'  && c.result === 'solo')   return { label: 'SBLK', us: true,  playerId: c.player_id };
-      if (c.action === 'block'  && c.result === 'assist') return { label: 'BLK',  us: true,  playerId: c.player_id };
-      if (c.action === 'serve'  && c.result === 'error')  return { label: 'SE',   us: false };
-      if (c.action === 'attack' && c.result === 'error')  return { label: 'AE',   us: false };
-      if (c.action === 'error'  && c.result === 'lift')   return { label: 'LIFT', us: false };
-      if (c.action === 'error'  && c.result === 'double') return { label: 'DBL',  us: false };
-      if (c.action === 'error'  && c.result === 'net')    return { label: 'NET',  us: false };
-    }
-  }
-  return { label: '—', us: null };
+// Where each side's points came from. Same math as the Point Distribution box.
+export function ScoringTotals({ contacts, last, usLabel, themLabel }) {
+  const pq = computePointQuality(contacts);
+  return (
+    <div className="flex-none border-t border-slate-700 bg-slate-800/80 px-4 py-2 grid grid-cols-2 gap-4 text-[1.4vmin]">
+      <div className="space-y-0.5">
+        <div className="text-emerald-400 font-bold">{usLabel}: {last.usScore} pts</div>
+        <div className="text-slate-400">Earned: {pq.earned.total} &nbsp;·&nbsp; Free: {pq.free.total}</div>
+      </div>
+      <div className="space-y-0.5 text-right">
+        <div className="text-red-400 font-bold">{themLabel}: {last.themScore} pts</div>
+        <div className="text-slate-400">Given: {pq.given.total} &nbsp;·&nbsp; Oppo Earned: {pq.opp.total}</div>
+      </div>
+    </div>
+  );
 }
 
 // ── Bookkeeper sub-components ─────────────────────────────────────────────────
@@ -269,25 +262,7 @@ export function ScoringSummaryModal({ onClose }) {
           </div>
 
           {/* Footer summary */}
-          {rows.length > 0 && (() => {
-            const last       = rows[rows.length - 1];
-            const usEarned   = rows.filter((r) => r.winner === 'us'   && r.method.us === true).length;
-            const themEarned = rows.filter((r) => r.winner === 'them' && r.method.us === false).length;
-            const usFree     = rows.filter((r) => r.winner === 'us'   && r.method.us === null).length;
-            const givenAway  = rows.filter((r) => r.winner === 'them' && r.method.us === true).length;
-            return (
-              <div className="flex-none border-t border-slate-700 bg-slate-800/80 px-4 py-2 grid grid-cols-2 gap-4 text-[1.4vmin]">
-                <div className="space-y-0.5">
-                  <div className="text-emerald-400 font-bold">{usLabel}: {last.usScore} pts</div>
-                  <div className="text-slate-400">Earned: {usEarned} &nbsp;·&nbsp; Free: {usFree} &nbsp;·&nbsp; Given: {givenAway}</div>
-                </div>
-                <div className="space-y-0.5 text-right">
-                  <div className="text-red-400 font-bold">{themLabel}: {last.themScore} pts</div>
-                  <div className="text-slate-400">Earned: {themEarned}</div>
-                </div>
-              </div>
-            );
-          })()}
+          {rows.length > 0 && <ScoringTotals contacts={contacts} last={rows[rows.length - 1]} usLabel={usLabel} themLabel={themLabel} />}
       </>
 
     </div>

@@ -39,9 +39,9 @@ function buildContacts(matchId, setId, playerId, fields) {
   if (ace    > 0)   contacts.push({ action: 'serve', result: 'ace',   count: ace });
   if (se     > 0)   contacts.push({ action: 'serve', result: 'error', count: se });
 
-  // Pass / Receive — stored as P3 (perfect pass) for APR purposes
+  // Receptions: only a total is typed, so they carry no pass rating
   const rec = n('rec');
-  if (rec > 0) contacts.push({ action: 'pass', result: '3', count: rec });
+  if (rec > 0) contacts.push({ action: 'pass', result: 'unrated', count: rec });
 
   // Attack: split into kill, error, in-play
   const k = n('k'), ae = n('ae'), ta = n('ta');

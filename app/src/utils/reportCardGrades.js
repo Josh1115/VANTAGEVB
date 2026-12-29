@@ -3,18 +3,21 @@
 // Rate stats count tries; per-set stats count sets played.
 export const GRADE_MINIMUMS = {
   Serving:   { key: 'sa', min: 20, unit: 'serves' },
-  Passing:   { key: 'pa', min: 20, unit: 'passes' },
+  Passing:   { key: 'pa', min: 20, unit: 'rated passes' },
   Attacking: { key: 'ta', min: 20, unit: 'swings' },
   Defense:   { key: 'sp', min: 5,  unit: 'sets' },
   Blocking:  { key: 'sp', min: 5,  unit: 'sets' },
   Setting:   { key: 'sp', min: 5,  unit: 'sets' },
 };
 
+// Receptions typed in from a box score have no rating, so they can't be graded.
+export const ratedPasses = (row) => (row?.p0 ?? 0) + (row?.p1 ?? 0) + (row?.p2 ?? 0) + (row?.p3 ?? 0);
+
 // null = enough to grade; otherwise progress toward one ("12 of 20 passes").
 export function notEnoughToGrade(skill, row) {
   const rule = GRADE_MINIMUMS[skill];
   if (!rule) return null;
-  const have = row?.[rule.key] ?? 0;
+  const have = skill === 'Passing' ? ratedPasses(row) : row?.[rule.key] ?? 0;
   return have >= rule.min ? null : `${have} of ${rule.min} ${rule.unit}`;
 }
 

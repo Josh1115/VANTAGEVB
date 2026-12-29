@@ -325,8 +325,9 @@ export function LineupSetRecap({ matchId, setNumber, players }) {
                 <RecapRow label="Earned" value={pt.weEarned} tone="good" />
                 <RecapRow label="Free / Opp errors" value={pt.theyGave} />
                 {pt.ourOther > 0 && <RecapRow label="Our other points (not tagged)" value={pt.ourOther} />}
-                <RecapRow label="Opp earned" value={pt.theyEarned} />
-                <RecapRow label="Given" value={pt.weGave} tone={pt.weGave > pt.theyGave ? 'bad' : undefined} />
+                <RecapRow label="Given / Our errors" value={pt.weGave} tone={pt.weGave > pt.theyGave ? 'bad' : undefined} />
+                <RecapRow label="Oppo Earned" value={pt.theyEarned} />
+                {pt.theirOther > 0 && <RecapRow label="Their other points (not tagged)" value={pt.theirOther} />}
               </div>
 
               <div>

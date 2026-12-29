@@ -907,7 +907,7 @@ export const FAQ_TOPICS = [
       },
       {
         heading: 'Which Metrics Are Tracked',
-        body: 'Pass Rating, Sideout %, Serving Point %, 3OPT % (in-system win rate), Kill %, Kills/Set, Attack Errors/Set, Hitting Efficiency, Earned Points %, Ace %, Serve Error %, and Blocks/Set. These 12 metrics represent the full picture of team efficiency across every phase of the game.',
+        body: 'Pass Rating, Sideout %, Serving Point %, 3OPT % (win rate after a perfect pass), Kill %, Kills/Set, Attack Errors/Set, Hitting Efficiency, Earned Points %, Ace %, Serve Error %, and Blocks/Set. These 12 metrics represent the full picture of team efficiency across every phase of the game.',
       },
       {
         heading: 'Using Insights Strategically',

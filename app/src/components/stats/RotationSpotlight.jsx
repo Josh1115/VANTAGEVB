@@ -1,78 +1,5 @@
-// Markov-chain DP: expected points scored when starting in `startRot`.
-//
-// State: (our, opp, rot, serving)
-// Transitions:
-//   Receiving in R:  sideout (so%) → score, rotate to R+1, serve
-//                    fail   (1-so%) → opp scores, stay receiving in R
-//   Serving in R:    break  (bp%)  → score, stay serving in R
-//                    lose  (1-bp%) → opp scores, stay receiving in R (same rotation)
-//
-// All 6 rotations are included in the simulation; sparse rotations fall back to the
-// team average so the sequence is never broken by missing data.
-function computeOptimalStart(rows) {
-  if (!rows || rows.length === 0) return null;
-
-  const validSo = rows.filter(r => r.so_pct != null);
-  const validBp = rows.filter(r => r.bp_pct != null);
-  const avgSo = validSo.length ? validSo.reduce((s, r) => s + r.so_pct, 0) / validSo.length : 0.5;
-  const avgBp = validBp.length ? validBp.reduce((s, r) => s + r.bp_pct, 0) / validBp.length : 0.5;
-
-  const statMap = {};
-  for (let i = 1; i <= 6; i++) statMap[i] = { so: avgSo, bp: avgBp };
-  for (const r of rows) {
-    statMap[Number(r.id)] = { so: r.so_pct ?? avgSo, bp: r.bp_pct ?? avgBp };
-  }
-
-  // Flat cache: our(0-24) × opp(0-24) × rot(1-6) × serving(0-1) = 7,500 states
-  const TARGET = 25;
-  const cache  = new Float32Array(TARGET * TARGET * 6 * 2).fill(-1);
-  const idx    = (our, opp, rot, srv) =>
-    our * 300 + opp * 12 + (rot - 1) * 2 + (srv ? 1 : 0);
-
-  function dp(our, opp, rot, srv) {
-    if (our >= TARGET || opp >= TARGET) return our;
-    const i = idx(our, opp, rot, srv);
-    if (cache[i] >= 0) return cache[i];
-    const { so, bp } = statMap[rot];
-    const val = srv
-      ? bp       * dp(our + 1, opp,     rot,             true)
-        + (1-bp) * dp(our,     opp + 1, rot,             false)
-      : so       * dp(our + 1, opp,     (rot % 6) + 1,   true)
-        + (1-so) * dp(our,     opp + 1, rot,             false);
-    cache[i] = val;
-    return val;
-  }
-
-  const qualified = rows.filter(r => (r.so_opp ?? 0) >= 5 && (r.bp_opp ?? 0) >= 5);
-  if (qualified.length === 0) return null;
-
-  // Only surface a second rotation if it's within 0.01 pts/set — a genuine tie
-  const TIE_THRESHOLD = 0.01;
-
-  const scoredReceive = qualified
-    .map(r => ({ ...r, _exp: dp(0, 0, Number(r.id), false) }))
-    .sort((a, b) => b._exp - a._exp);
-  const bestReceive = scoredReceive[0]._exp;
-
-  const scoredServe = qualified
-    .map(r => ({ ...r, _exp: dp(0, 0, Number(r.id), true) }))
-    .sort((a, b) => b._exp - a._exp);
-  const bestServe = scoredServe[0]._exp;
-
-  return {
-    receive: {
-      top:       scoredReceive.filter(r => Math.abs(r._exp - bestReceive) < TIE_THRESHOLD),
-      allScored: scoredReceive,
-    },
-    serve: {
-      top:       scoredServe.filter(r => Math.abs(r._exp - bestServe) < TIE_THRESHOLD),
-      allScored: scoredServe,
-    },
-    avgSo,
-    avgBp,
-    statMap,
-  };
-}
+import { useMemo } from 'react';
+import { computeStartRotations } from '../../stats/startRotations';
 
 function rotSeq(startId) {
   const seq = [];
@@ -95,16 +22,22 @@ function RotationCard({ label, scenario, rows, avgSo, avgBp, statMap }) {
     <div className="bg-green-950/40 border border-green-700/50 rounded-lg px-3 py-2 text-sm space-y-2">
       <div className="flex items-baseline gap-2 flex-wrap">
         <span className="text-green-400 font-semibold">★ {label}:</span>
-        <span className="text-slate-100 font-bold">{scenario.top.map(r => r.name).join(' / ')}</span>
+        <span className="text-slate-100 font-bold">{scenario.best.map(r => r.name).join(' / ')}</span>
         <span className="text-slate-400 text-xs tabular-nums">
-          ~{scenario.top[0]._exp.toFixed(1)} pts/set expected
+          {Math.round(scenario.best[0].win * 100)}% to win the set · {scenario.best[0].pts.toFixed(1)} pts expected
         </span>
       </div>
 
-      {scenario.top.map(topRot => {
-        const seq = rotSeq(Number(topRot.id));
+      {scenario.little && (
+        <p className="text-xs text-amber-300">
+          Little difference between rotations: best to worst is only {(scenario.spread * 100).toFixed(1)}% in win chance. Go with your matchups.
+        </p>
+      )}
+
+      {scenario.best.map(topRot => {
+        const seq = rotSeq(topRot.rot);
         return (
-          <div key={topRot.id} className="space-y-1">
+          <div key={topRot.rot} className="space-y-1">
             <div className="flex gap-1">
               {seq.map((rotNum, i) => {
                 const s     = statMap[rotNum];
@@ -144,6 +77,7 @@ function RotationCard({ label, scenario, rows, avgSo, avgBp, statMap }) {
 }
 
 export function RotationSpotlight({ rows }) {
+  const rec = useMemo(() => computeStartRotations(rows), [rows]);
   if (!rows || rows.length === 0) return null;
 
   const weakSO = rows
@@ -153,8 +87,6 @@ export function RotationSpotlight({ rows }) {
   const weakBP = rows
     .filter(r => (r.bp_opp ?? 0) >= 5)
     .sort((a, b) => (a.bp_pct ?? 0) - (b.bp_pct ?? 0))[0];
-
-  const rec = computeOptimalStart(rows);
 
   return (
     <div className="flex flex-col gap-2">
@@ -171,7 +103,7 @@ export function RotationSpotlight({ rows }) {
         </div>
       )}
 
-      {rec ? (
+      {rec?.serve.best.length ? (
         <>
           <RotationCard
             label="Best Rotation to Start Serving"
@@ -179,7 +111,7 @@ export function RotationSpotlight({ rows }) {
             rows={rows}
             avgSo={rec.avgSo}
             avgBp={rec.avgBp}
-            statMap={rec.statMap}
+            statMap={rec.rates}
           />
           <RotationCard
             label="Best Rotation to Start Receiving"
@@ -187,10 +119,10 @@ export function RotationSpotlight({ rows }) {
             rows={rows}
             avgSo={rec.avgSo}
             avgBp={rec.avgBp}
-            statMap={rec.statMap}
+            statMap={rec.rates}
           />
           <div className="text-slate-500 text-xs px-1">
-            Sequence-optimized — simulates the full set so stronger rotations get more at-bats, like a batting order.
+            Plays out a full set to 25, win by 2, using each rotation&apos;s own SO% and SP%.
           </div>
         </>
       ) : (

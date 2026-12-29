@@ -5,7 +5,7 @@ import { db } from '../../db/schema';
 import { deleteRow } from '../../stats/deleteMarkers';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { useUiStore, selectShowToast } from '../../store/uiStore';
-import { fmtDateShort, calcAPR } from '../../stats/formatters';
+import { fmtDateShort, fmtPassRating, calcAPR } from '../../stats/formatters';
 import { NFHS } from '../../constants';
 import { SwipeableMatchCard } from '../../components/ui/SwipeableMatchCard';
 
@@ -435,7 +435,7 @@ function GameView({ players: initPlayers, teamId, opponent, initialState }) {
           <StatChip label="SE"     value={active.serveErrors}  color="text-red-400"     />
           <StatChip label="Digs"   value={active.digs}   />
           <StatChip label="Blks"   value={active.blocks}       color="text-emerald-400" />
-          <StatChip label="APR"    value={apr}                 color="text-primary"     />
+          <StatChip label="APR"    value={fmtPassRating(apr)}                 color="text-primary"     />
           <StatChip label="Pass"   value={active.passes.length} />
         </div>
       </div>

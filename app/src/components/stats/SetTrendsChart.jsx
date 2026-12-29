@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { computeSetTrends } from '../../stats/engine';
+import { fmtPassRating } from '../../stats/formatters';
 
 const TREND_METRICS = [
   { key: 'K%',   color: '#e8530b', label: 'Kill %'     },
@@ -54,7 +55,7 @@ export function SetTrendsChart({ contacts, sets }) {
           <div key={d.name} className="bg-surface rounded-lg p-2 text-center">
             <div className="text-xs text-slate-400">{d.name}</div>
             <div className="font-bold text-sm" style={{ color: curr?.color }}>
-              {metric === 'APR' ? d[metric].toFixed(2) : `${d[metric]}%`}
+              {metric === 'APR' ? fmtPassRating(d[metric]) : `${d[metric]}%`}
             </div>
           </div>
         ))}

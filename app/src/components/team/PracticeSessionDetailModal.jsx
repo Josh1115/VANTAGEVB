@@ -1,4 +1,4 @@
-import { calcAPR } from '../../stats/formatters';
+import { calcAPR, fmtPassRating } from '../../stats/formatters';
 import { Modal } from '../ui/Modal';
 
 const SR_RATING_COLOR = { 0: 'bg-red-600', 1: 'bg-orange-500', 2: 'bg-yellow-500', 3: 'bg-emerald-500' };
@@ -80,7 +80,7 @@ function ServeReceiveDetail({ data }) {
               <div key={p.id} className="bg-slate-800 rounded-xl px-3 py-2">
                 <div className="flex items-center justify-between mb-1">
                   <span className="font-semibold text-sm">#{p.jersey} {p.name}</span>
-                  <span className="text-primary font-black tabular-nums">{p.apr ?? '—'} APR</span>
+                  <span className="text-primary font-black tabular-nums">{fmtPassRating(calcAPR(p.passes))} APR</span>
                 </div>
                 <div className="text-xs text-slate-400 flex gap-3 flex-wrap">
                   <span>{p.passes.length} passes</span>
@@ -131,7 +131,7 @@ function PracticeGameDetail({ data }) {
         <StatBox label="DIG" value={totals.digs}        />
         <StatBox label="BLK" value={totals.blocks}      />
         <StatBox label="REC" value={totals.passes}      />
-        <StatBox label="APR" value={overallAPR ?? '—'}  />
+        <StatBox label="APR" value={fmtPassRating(overallAPR)}  />
       </div>
       <div>
         <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 mb-2">Player Breakdown</p>
@@ -142,7 +142,7 @@ function PracticeGameDetail({ data }) {
               <div key={p.id} className="bg-slate-800 rounded-xl px-3 py-2">
                 <div className="flex items-center justify-between mb-1">
                   <span className="font-semibold text-sm">#{p.jersey} {p.name}</span>
-                  {apr && <span className="text-primary font-black tabular-nums">{apr} APR</span>}
+                  {apr != null && <span className="text-primary font-black tabular-nums">{fmtPassRating(apr)} APR</span>}
                 </div>
                 <div className="text-xs text-slate-400 flex gap-2 flex-wrap">
                   <span>K: {p.kills ?? 0}</span>

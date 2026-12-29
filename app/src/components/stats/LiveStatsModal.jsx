@@ -69,6 +69,7 @@ const INSIGHT_METRICS = [
   { label: 'Attack Errors', key: 'ae',         src: 'team',  fmt: (v) => v != null ? String(Math.round(v)) : '—', higherBetter: false },
   { label: 'Hitting Eff.',  key: 'hit_pct',    src: 'team',  fmt: fmtHitting, higherBetter: true  },
   { label: 'Earned % of Our Pts', key: 'earned_pct', src: 'pq',    fmt: pct,                                    higherBetter: true  },
+  { label: 'Share of Earned Pts',  key: 'earned_share', src: 'pq', fmt: pct, higherBetter: true  },
   { label: 'Ace %',         key: 'ace_pct',    src: 'team',  fmt: pct,                                    higherBetter: true  },
 ];
 
@@ -269,8 +270,8 @@ export const LiveStatsModal = memo(function LiveStatsModal({ open, onClose, team
     [scopedContacts, scopedRallies]
   );
   const scopedServingPoints = useMemo(
-    () => computeServingPoints(scopedRallies),
-    [scopedRallies]
+    () => computeServingPoints(scopedRallies, scopedContacts),
+    [scopedRallies, scopedContacts]
   );
   const xkByPlayer = useMemo(
     () => computeXKByPassRating(scopedContacts),
@@ -461,13 +462,13 @@ export const LiveStatsModal = memo(function LiveStatsModal({ open, onClose, team
             {INSIGHT_METRICS.map(({ label, key, src, fmt, higherBetter }) => {
               const pickLive = () => {
                 if (src === 'rot')   return matchRotStats?.[key];
-                if (src === 'isOos') return matchISvsOOS?.total?.is?.[key];
+                if (src === 'isOos') return matchISvsOOS?.total?.p3?.[key];
                 if (src === 'pq')    return matchPointQuality?.[key];
                 return matchTeamStats?.[key];
               };
               const pickCorr = (d) => {
                 if (src === 'rot')   return d?.rotation?.[key];
-                if (src === 'isOos') return d?.isOos?.total?.is?.[key];
+                if (src === 'isOos') return d?.isOos?.total?.p3?.[key];
                 if (src === 'pq')    return d?.pointQuality?.[key];
                 return d?.team?.[key];
               };

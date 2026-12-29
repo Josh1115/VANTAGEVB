@@ -26,7 +26,7 @@ describe('Point Distribution counts match the team stats', () => {
     const pq = computePointQuality(list), t = computeTeamStats(list, 1);
     expect(pq.earned).toEqual({ ace: 3, k: 13, sblk: 0, hblk: 1, total: 17 });
     expect([pq.earned.k, pq.given.ae, pq.earned.sblk + pq.earned.hblk, pq.earned.ace]).toEqual([t.k, t.ae, t.blk, t.ace]);
-    expect(computeOppDisplayStats(list).ace).toBe(pq.given.p0);
+    expect(computeOppDisplayStats(list).ace).toBe(pq.opp.ace);
   });
 });
 

@@ -853,7 +853,7 @@ describe('computePointQuality', () => {
     expect(result.earned.total).toBe(4);
   });
 
-  it('counts given points — serve errors, attack errors, p0 passes, lift/dbl/net errors', () => {
+  it('counts given points — serve errors, attack errors, lift/dbl/net errors (a p0 is an opponent ace)', () => {
     const contacts = [
       contact({ action: 'serve',  result: 'error'  }),
       contact({ action: 'attack', result: 'error'  }),
@@ -865,11 +865,11 @@ describe('computePointQuality', () => {
     const result = computePointQuality(contacts);
     expect(result.given.se).toBe(1);
     expect(result.given.ae).toBe(1);
-    expect(result.given.p0).toBe(1);
+    expect(result.opp.ace).toBe(1);
     expect(result.given.lift).toBe(1);
     expect(result.given.dbl).toBe(1);
     expect(result.given.net).toBe(1);
-    expect(result.given.total).toBe(6);
+    expect(result.given.total).toBe(5);
   });
 
   it('counts free points — opponent errors', () => {
@@ -885,6 +885,25 @@ describe('computePointQuality', () => {
     expect(result.free.bhe).toBe(1);
     expect(result.free.net).toBe(1);
     expect(result.free.total).toBe(4);
+  });
+
+  it('splits points against us: our errors are given; their kills, aces and blocks are opp earned', () => {
+    const r = computePointQuality([
+      contact({ opponent_contact: true, action: 'attack', result: 'kill' }),
+      contact({ opponent_contact: true, action: 'attack', result: 'kill', count: 3 }),
+      contact({ opponent_contact: true, action: 'block',  result: 'solo' }), // same play as the next line, counted once
+      contact({ action: 'attack', result: 'error', error_type: 'blk' }),
+      contact({ action: 'attack', result: 'error', error_type: 'ob' }),
+      contact({ action: 'pass', result: '0' }),
+      contact({ action: 'set', result: 'ball_handling_error' }),
+      contact({ action: 'freeball_receive', result: 'free_ball_error' }),
+      contact({ opponent_contact: true, action: 'error', result: 'rotation_error' }),
+    ]);
+    expect(r.given).toMatchObject({ ae: 1, bhe: 1, drop: 1, total: 3 });
+    expect(r.opp).toEqual({ k: 4, ace: 1, blk: 1, total: 6 });
+    expect(r.conceded).toBe(9);
+    expect(r.free.rot).toBe(1);
+    expect(r.scored).toBe(1);
   });
 
   it('computes earned_pct and free_pct from scored total', () => {
@@ -1285,22 +1304,19 @@ describe('computeRunsByRotation', () => {
     expect(result.total.avg_run).toBeCloseTo(3);
   });
 
-  it('computes avg_stint including single-point stints', () => {
-    const rallies = [
-      // single-point stint in rotation 1 (not a "run", but is a stint)
-      rally({ set_id: 1, rally_number: 1, point_winner: 'us',   our_rotation: 1 }),
-      rally({ set_id: 1, rally_number: 2, point_winner: 'them', our_rotation: 1 }),
-      // 3-point stint in rotation 1
-      rally({ set_id: 1, rally_number: 3, point_winner: 'us',   our_rotation: 1 }),
-      rally({ set_id: 1, rally_number: 4, point_winner: 'us',   our_rotation: 1 }),
-      rally({ set_id: 1, rally_number: 5, point_winner: 'us',   our_rotation: 1 }),
-      rally({ set_id: 1, rally_number: 6, point_winner: 'them', our_rotation: 1 }),
-    ];
-    const result = computeRunsByRotation(rallies);
-    // stints of 1 and 3 → avg_stint = (1+3)/2 = 2; avg_run only counts the run of 3
-    expect(result.total.avg_stint).toBeCloseTo(2);
-    expect(result.total.avg_run).toBeCloseTo(3);
-    expect(result.byRotation[1].avg_stint).toBeCloseTo(2);
+  it('avg_stint: points count for the rotation they were won in, and empty visits count as 0', () => {
+    const r = (n, serve_side, our_rotation, point_winner) => ({ set_id: 1, rally_number: n, serve_side, our_rotation, point_winner });
+    const { byRotation, total } = computeRunsByRotation([
+      r(0, 'them', 1, 'us'),                                             // R1: 1 point (sideout)
+      r(1, 'us', 2, 'us'), r(2, 'us', 2, 'us'), r(3, 'us', 2, 'them'),   // R2 visit: 2 serving + the sideout below = 3
+      r(4, 'them', 2, 'us'),
+      r(5, 'us', 3, 'them'), r(6, 'them', 3, 'us'),                      // R3: 1
+      r(7, 'us', 4, 'them'),                                             // R4: 0
+    ]);
+    expect([1, 2, 3, 4].map((q) => byRotation[q].avg_stint)).toEqual([1, 3, 1, 0]);
+    expect(byRotation[5].avg_stint).toBeNull();
+    expect(total.avg_stint).toBeCloseTo(5 / 4);
+    expect(byRotation[1].max_run).toBe(3); // runs still belong to the rotation they started in
   });
 });
 

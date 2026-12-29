@@ -405,19 +405,19 @@ export function LoginPage({ onSignup }) {
                 <img loading="lazy" width="300" height="1458" src="/screenshots/OppoBar.png" alt="Opponent Scoring Bar" className="w-[65px] sm:w-[77px] h-auto rounded-xl mx-auto block" />
 
                 <p className="text-sm sm:text-lg text-slate-400 mt-3">
-                  Track how your opponent scores. How does your opponent score their points? The Opponent Scoring Bar vertically integrates to the right side of the screen, allowing the user to define if an opponent won the point by Kill, Serving Error, Attacking Error, Ball Handling Error, Net/Under Violation, or Rotation Overlapping Violation. Additionally, the app intuitively awards the opponent an ACE when the home team obtains a 0 rating in serve receive. Now coaches can see how their roster 'Earns', 'Gives', and are awarded 'Free' points from opponent errors.
+                  Track how your opponent scores. How does your opponent score their points? The Opponent Scoring Bar vertically integrates to the right side of the screen, allowing the user to define if an opponent won the point by Kill, Serving Error, Attacking Error, Ball Handling Error, Net/Under Violation, or Rotation Overlapping Violation. Additionally, the app intuitively awards the opponent an ACE when the home team obtains a 0 rating in serve receive. Now coaches can see which points their team Earned, which were Free from opponent errors, which they Gave away, and which the opponent Earned.
                 </p>
               </div>
 
-              {/* ── Feature Card: Earned vs Free vs Given ── */}
+              {/* ── Feature Card: Where Every Point Comes From ── */}
               <div className={`${WIDE_CARD} mt-8`}>
                 <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
-                  EARNED vs FREE vs GIVEN
+                  WHERE EVERY POINT COMES FROM
                 </p>
-                <img loading="lazy" width="2208" height="1028" src="/screenshots/Earned vs Free vs Given.png" alt="Earned vs Free vs Given" className="w-full rounded-xl" />
+                <img loading="lazy" width="1952" height="1029" src="/screenshots/point-groups.png" alt="Point Distribution: Earned, Free, Given and Oppo Earned" className="w-full rounded-xl" />
 
                 <p className="text-sm sm:text-lg text-slate-400 mt-3">
-                  Every point your team scores falls into one of three categories. Points your team Earns through kills and aces. Points Given away through your own errors. And Free points — gifts from opponent mistakes. Vantage breaks down every point so you know exactly how your team is winning and where they're leaving points on the court.
+                  Every point in a match falls into one of four groups. Earned: points your team wins with kills, aces, and blocks. Free: points you get from opponent errors. Given: points you lose on your own errors. Oppo Earned: points your opponent wins with kills, aces, and blocks. Vantage sorts every point for you, so you know whether you're getting beat or beating yourself.
                 </p>
               </div>
 

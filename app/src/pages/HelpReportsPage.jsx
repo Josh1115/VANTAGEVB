@@ -121,7 +121,7 @@ export function HelpReportsPage() {
             <div className="flex-1 min-w-0"><DiagRotationTable /></div>
           </div>
           <p className="text-sm text-slate-400 mt-3 leading-relaxed">
-            The radar shows all 6 rotations' Sideout % in a single shape — a pointy spike means one rotation is clearly dominant, a flat shape means they're balanced. The table below ranks every rotation by SO% and Serving Point %. R1 highlighted red or marked with a warning means that rotation needs attention. The Expected Pts Per Set chart at the bottom lets you compare projected outcomes if the set opens in each rotation.
+            The radar shows all 6 rotations' Sideout % in a single shape — a pointy spike means one rotation is clearly dominant, a flat shape means they're balanced. The table below ranks every rotation by SO% and Serving Point %. R1 highlighted red or marked with a warning means that rotation needs attention. The Win Chance & Expected Pts table lets you compare your chance to win the set if it opens in each rotation.
           </p>
         </Step>
 

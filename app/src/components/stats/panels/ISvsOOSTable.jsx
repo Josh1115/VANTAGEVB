@@ -1,3 +1,4 @@
+import { inSystemLabels } from '../../../stats/inSystem';
 import { fmtHitting } from '../../../stats/formatters';
 
 export function ISvsOOSTable({ data, freeDigData, transAtkData }) {
@@ -166,7 +167,7 @@ export function ISvsOOSTable({ data, freeDigData, transAtkData }) {
         </table>
       </div>
       <p className="text-[10px] text-slate-600 mt-2 text-center">
-        IS/OOS = serve rec pass rating · FREE = freeball dig · TRANS = any dig
+        IS = {inSystemLabels().is} · OOS = {inSystemLabels().oos} · FREE = freeball dig · TRANS = any dig
       </p>
     </div>
   );

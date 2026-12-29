@@ -21,6 +21,30 @@ import { getIntStorage, STORAGE_KEYS } from './storage';
 // 1.0 = Aug 2026 season launch, +1 per month of new features).
 export const RELEASES = [
   {
+    id: '2026-12-29',
+    version: '2.2.0',
+    date: 'Dec 29, 2026',
+    features: [
+      { text: 'Point Battles: see your record when you win or lose each part of the game, like out-earning your opponent or making fewer errors. Find it on the Stats page under Insights.', to: '/reports' },
+      'New Oppo Earned group: your opponent\'s kills, aces and blocks now have their own spot. Given now means only your own errors.',
+      { text: 'You choose what counts as in system: only 3s, or 2s and 3s, for passes and for digs. Find it in Settings under Match Rules.', to: '/settings' },
+    ],
+    improvements: [
+      'Some of your past numbers will change. We rechecked our math and fixed what was off. The plays you recorded have not changed.',
+      'Win chance is more accurate. Two even teams now start near 50%. This also changes WPA.',
+      'In system now looks at the pass or dig right before each hit, and counts only 3s unless you change it.',
+      'Avg Pts/ROT now counts every time you were in a rotation, so your best and worst rotations may change.',
+      'The timeout screen now counts hitters who were subbed out when it shows attacks by position.',
+      'New Match now starts with the team you have selected.',
+    ],
+    fixes: [
+      'The set-by-set chart no longer mixes in your opponent\'s hits.',
+      'Receptions typed in from a box score no longer count as perfect passes. They show no pass rating.',
+      'Automatic scouting notes now say the rotation is yours, not your opponent\'s.',
+      'Serving points now go to the player who served. If you sent an older match to MaxPreps, download that file again.',
+    ],
+  },
+  {
     id: '2026-12-28',
     version: '2.1.4',
     date: 'Dec 28, 2026',

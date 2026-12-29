@@ -1,3 +1,4 @@
+import { exportTeamLabel } from '../utils/exportLabel';
 import { useState, useMemo, useEffect } from 'react';
 import { TeamLogo } from '../components/shared/TeamLogo';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -5,7 +6,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { deleteNote, deleteOpponent } from '../stats/deleteMarkers';
 import { MATCH_STATUS } from '../constants';
-import { getIntStorage, setStorageItem, STORAGE_KEYS } from '../utils/storage';
+import { getScoutTeamId, setScoutTeamId } from '../utils/scoutTeam';
 import { PageHeader } from '../components/layout/PageHeader';
 import { TabBar } from '../components/ui/Tab';
 import { Button } from '../components/ui/Button';
@@ -18,6 +19,7 @@ import { shrinkLogo } from '../utils/shrinkLogo';
 import { SharedLogoSuggestion } from '../components/shared/SharedLogoSuggestion';
 import { shareLogo, getHomeState, stateCode, STATE_CODES } from '../utils/sharedLogos';
 import { useAuth } from '../contexts/AuthContext';
+import { scoutNoteView, OUR_ROTATION_NOTE_TYPES } from '../utils/scoutNotes';
 
 const selectClass = 'bg-surface border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-primary';
 
@@ -162,7 +164,8 @@ function TendenciesTab({ oppId, selectedTeamId, selectedSeasonId }) {
   const grouped = useMemo(() => {
     const g = {};
     for (const t of tendencies ?? []) {
-      (g[t.type] ??= []).push(t);
+      const n = scoutNoteView(t); // auto rotation notes are about OUR rotation
+      (g[n.type] ??= []).push(n);
     }
     return g;
   }, [tendencies]);
@@ -207,7 +210,7 @@ function TendenciesTab({ oppId, selectedTeamId, selectedSeasonId }) {
       ) : (tendencies.length === 0 && !addType) ? (
         <EmptyState icon="🔭" title="No tendencies yet" description="Tap a category above to add your first scouting note." />
       ) : (
-        TENDENCY_TYPES
+        [...TENDENCY_TYPES, ...OUR_ROTATION_NOTE_TYPES]
           .filter(t => grouped[t.type]?.length)
           .map(t => (
             <div key={t.type}>
@@ -340,7 +343,7 @@ export function OpponentDetailPage() {
   const navigate  = useNavigate();
   const oid = Number(oppId);
   const [tab, setTab] = useState('history');
-  const [selectedTeamId, setSelectedTeamId] = useState(() => getIntStorage(STORAGE_KEYS.DEFAULT_TEAM_ID, null));
+  const [selectedTeamId, setSelectedTeamId] = useState(getScoutTeamId);
   const [selectedSeasonId, setSelectedSeasonId] = useState(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [logoOpen,   setLogoOpen]   = useState(false);
@@ -371,7 +374,7 @@ export function OpponentDetailPage() {
     const id = e.target.value ? Number(e.target.value) : null;
     setSelectedTeamId(id);
     setSelectedSeasonId(null);
-    setStorageItem(STORAGE_KEYS.DEFAULT_TEAM_ID, id);
+    setScoutTeamId(id);
   }
 
   function handleSeasonChange(e) {
@@ -505,7 +508,7 @@ export function OpponentDetailPage() {
           <select className={selectClass} value={selectedTeamId ?? ''} onChange={handleTeamChange}>
             <option value="">All Teams</option>
             {(teams ?? []).map(t => (
-              <option key={t.id} value={t.id}>{t.name}</option>
+              <option key={t.id} value={t.id}>{exportTeamLabel(t, t.gender)}</option>
             ))}
           </select>
           {selectedTeamId && (seasons ?? []).length > 0 && (

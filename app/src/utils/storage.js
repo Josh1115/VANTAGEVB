@@ -24,6 +24,8 @@ export const STORAGE_KEYS = {
   HAPTIC:             'vbstat_haptic',
   FLIP_LAYOUT:        'vbstat_flip_layout',
   LAST_SET_SCORE:     'vbstat_last_set_score',
+  IN_SYSTEM_MIN:      'vbstat_in_system_min',
+  IN_SYSTEM_DIG_MIN:  'vbstat_in_system_dig_min',
   MAXPREPS_TEAM_ID:   'vbstat_maxpreps_id',
   WIN_MESSAGE:        'vbstat_win_message',
   ROSTER_SORT:        'vbstat_roster_sort',

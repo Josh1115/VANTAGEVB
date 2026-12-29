@@ -13,9 +13,11 @@ import {
   computePlayerStats, computeTeamStats, computeRotationStats,
   computePointQuality, computeOppDisplayStats, computeXKByPassRating,
   computeISvsOOS,
-  computePQ, computeSetWinProbUncertain, computeMatchWinProb,
-  calibrateMatchWinProb, calibrateSetWinProb,
 } from '../../stats/engine';
+import { computeLiveWinProb, computeWinProbHistory } from '../../stats/liveWinProb';
+import { classifyPoint } from '../../stats/pointLabels';
+import { computeAttackByPosition } from '../../stats/attackByPosition';
+import { getPlayerPositionsForMatches } from '../../stats/queries';
 import { FORMAT } from '../../constants';
 import { fmtWinProb } from '../../stats/formatters';
 import { TAB_COLUMNS, SERVING_COLS, ROTATION_COLS, ROTATION_STAT_KEYS, withMinMax } from '../../stats/columns';
@@ -51,32 +53,6 @@ const TABS = [
 
 const CIRCUMFERENCE = 2 * Math.PI * 54; // ≈ 339.3
 
-// Classify the decisive contact of a rally into a short label
-function classifyPoint(lastContact, pointWinner) {
-  if (!lastContact) return { label: '?', ours: pointWinner === 'us' };
-  const { action, result, opponent_contact: opp } = lastContact;
-  const ours = pointWinner === 'us';
-
-  let label = '?';
-  if (!opp) {
-    if (action === 'serve'  && result === 'ace')   label = 'ACE';
-    else if (action === 'serve'  && result === 'error')  label = 'SE';
-    else if (action === 'attack' && result === 'kill')   label = 'K';
-    else if (action === 'attack' && result === 'error')  label = 'AE';
-    else if (action === 'block'  && (result === 'solo' || result === 'assist')) label = 'BLK';
-    else if (action === 'set'    && result === 'ball_handling_error') label = 'BHE';
-    else if (action === 'error')                         label = 'ERR';
-  } else {
-    if (action === 'serve'  && result === 'error')  label = 'OPP SE';
-    else if (action === 'attack' && result === 'error')  label = 'OPP AE';
-    else if (action === 'attack' && result === 'kill')   label = 'OPP K';
-    else if (action === 'block'  && result === 'solo')   label = 'OPP BLK';
-    else if (action === 'set'    && result === 'ball_handling_error') label = 'OPP BHE';
-    else if (action === 'error')                         label = 'OPP ERR';
-  }
-  return { label, ours };
-}
-
 export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout = null, seasonId = null }) {
   const [activeTab,      setActiveTab]      = useState('scoring');
   const [scope,          setScope]          = useState('set');
@@ -89,7 +65,7 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
 
   const {
     lineup, setNumber, committedContacts, committedRallies, currentSetId,
-    ourScore, oppScore, rotationNum, serveSide, ourSetsWon, oppSetsWon, format, matchId,
+    ourScore, oppScore, rotationNum, serveSide, ourSetsWon, oppSetsWon, format, lastSetScore, matchId,
   } = useMatchStore(useShallow((s) => ({
     lineup:            s.lineup,
     setNumber:         s.setNumber,
@@ -103,6 +79,7 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
     ourSetsWon:        s.ourSetsWon,
     oppSetsWon:        s.oppSetsWon,
     format:            s.format,
+    lastSetScore:      s.lastSetScore,
     matchId:           s.matchId,
   })));
 
@@ -188,54 +165,13 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
     };
   }, [committedContacts, committedRallies, ourSetsWon, oppSetsWon, matchRotationStats]);
 
-  const winProbHistory = useMemo(() => {
-    if (!committedRallies.length) return [];
-    const setsToWin = format === FORMAT.BEST_OF_5 ? 3 : 2;
-    const { pAlpha, pBeta, qAlpha, qBeta } = computePQ(committedRallies, historicalPQ?.p, historicalPQ?.q);
-    const pFutureSet = computeSetWinProbUncertain(pAlpha, pBeta, qAlpha, qBeta, 0, 0, 'them', false);
-
-    const sorted = [...committedRallies].sort((a, b) =>
-      a.set_id !== b.set_id ? a.set_id - b.set_id : a.rally_number - b.rally_number
-    );
-
-    let usScore = 0, themScore = 0, useSets = 0, oppSets = 0, side = serveSide;
-    const data = [];
-
-    for (const r of sorted) {
-      const isDecider = (useSets + oppSets + 1) >= setsToWin * 2 - 1;
-      const setWin = computeSetWinProbUncertain(pAlpha, pBeta, qAlpha, qBeta, usScore, themScore, side, isDecider);
-      const matchWin = calibrateMatchWinProb(computeMatchWinProb(setWin, pFutureSet, useSets, oppSets, setsToWin));
-      data.push({ x: data.length + 1, pct: Math.round(matchWin * 100) });
-
-      if (r.point_winner === 'us') {
-        usScore++;
-        side = 'us';
-      } else {
-        themScore++;
-        side = 'them';
-      }
-      const setTarget = isDecider ? 15 : 25;
-      if ((usScore >= setTarget || themScore >= setTarget) && Math.abs(usScore - themScore) >= 2) {
-        if (usScore > themScore) useSets++; else oppSets++;
-        usScore = 0; themScore = 0; side = useSets > oppSets ? 'them' : 'us';
-      }
-    }
-    return data;
-  }, [committedRallies, format, serveSide, historicalPQ]);
-
-  const currentWinProbs = useMemo(() => {
-    const setsToWin = format === FORMAT.BEST_OF_5 ? 3 : 2;
-    const isDecider = setNumber === (format === FORMAT.BEST_OF_5 ? 5 : 3);
-    const { p, q, pAlpha, pBeta, qAlpha, qBeta } = computePQ(committedRallies, historicalPQ?.p, historicalPQ?.q, 0.93);
-    const setWinProb = computeSetWinProbUncertain(pAlpha, pBeta, qAlpha, qBeta, ourScore, oppScore, serveSide, isDecider);
-    const allMatchRallies = [...(historicalPQ?.currentMatchRallies ?? []), ...committedRallies];
-    const {
-      pAlpha: matchPAlpha, pBeta: matchPBeta, qAlpha: matchQAlpha, qBeta: matchQBeta,
-    } = computePQ(allMatchRallies, historicalPQ?.p, historicalPQ?.q);
-    const pFutureSet = computeSetWinProbUncertain(matchPAlpha, matchPBeta, matchQAlpha, matchQBeta, 0, 0, 'them', false);
-    const mwp = computeMatchWinProb(setWinProb, pFutureSet, ourSetsWon, oppSetsWon, setsToWin);
-    return { setWinProb: calibrateSetWinProb(setWinProb), matchWinProb: calibrateMatchWinProb(mwp), p, q };
-  }, [committedRallies, historicalPQ, ourScore, oppScore, serveSide, setNumber, format, ourSetsWon, oppSetsWon]);
+  const currentWinProbs = useMemo(() => computeLiveWinProb({
+    rallies: committedRallies, historicalPQ, ourScore, oppScore, serveSide, ourSetsWon, oppSetsWon, setNumber, format, lastSetScore,
+  }), [committedRallies, historicalPQ, ourScore, oppScore, serveSide, setNumber, format, lastSetScore, ourSetsWon, oppSetsWon]);
+  const winProbHistory = useMemo(
+    () => computeWinProbHistory(currentWinProbs, committedRallies, currentWinProbs.matchWinProb),
+    [currentWinProbs, committedRallies]
+  );
 
   const xkByPass = useMemo(() => {
     const raw = computeXKByPassRating(setContacts);
@@ -259,50 +195,36 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
     }));
   }, [setContacts]);
 
-  // Labels for shot chart chips ("#12 Smith"), from everyone on the lineup.
-  const shotPlayerNames = useMemo(() => Object.fromEntries(
-    lineup.filter((sl) => sl.playerId).map((sl) => [sl.playerId, `${sl.jersey ? `#${sl.jersey} ` : ''}${sl.playerName?.split(' ').pop() ?? ''}`.trim()])
-  ), [lineup]);
+  // Positions and names for everyone who has played in this match, not just the six
+  // on the floor right now, so hitters who were subbed out still count.
+  const matchPlayers = useLiveQuery(async () => {
+    if (!matchId) return null;
+    const match = await db.matches.get(matchId);
+    const season = match ? await db.seasons.get(match.season_id) : null;
+    const [labels, roster] = await Promise.all([
+      getPlayerPositionsForMatches([matchId]),
+      season ? db.players.where('team_id').equals(season.team_id).toArray() : [],
+    ]);
+    return { labels, roster };
+  }, [matchId]);
 
-  const attackDistByPos = useMemo(() => {
-    const posMap = {};
+  const { shotPlayerNames, positionOf } = useMemo(() => {
+    const names = {}, pos = {};
+    const label = (jersey, name) => `${jersey ? `#${jersey} ` : ''}${name?.split(' ').pop() ?? ''}`.trim();
+    for (const p of matchPlayers?.roster ?? []) {
+      names[p.id] = label(p.jersey_number, p.name);
+      pos[p.id] = p.position;
+    }
+    Object.assign(pos, matchPlayers?.labels);
     for (const sl of lineup) {
-      if (sl.playerId) posMap[sl.playerId] = sl.positionLabel ?? '';
+      if (!sl.playerId) continue;
+      names[sl.playerId] = label(sl.jersey, sl.playerName);
+      if (sl.positionLabel) pos[sl.playerId] = sl.positionLabel;
     }
-    const normalize = (lbl) => {
-      if (!lbl) return null;
-      const u = lbl.toUpperCase();
-      if (u === 'OH' || u === 'DS') return 'OUTSIDE';
-      if (u === 'MB')               return 'MIDDLE';
-      if (u === 'OPP' || u === 'RS') return 'OPPOSITE';
-      if (u === 'S')                return 'SETTER';
-      return null;
-    };
-    const groups = {};
-    for (const c of setContacts) {
-      if (c.action !== 'attack' || c.opponent_contact) continue;
-      const cat = normalize(posMap[c.player_id]);
-      if (!cat) continue;
-      if (!groups[cat]) groups[cat] = { ta: 0, k: 0, ae: 0 };
-      const n = c.count ?? 1;
-      groups[cat].ta += n;
-      if (c.result === 'kill')  groups[cat].k += n;
-      if (c.result === 'error') groups[cat].ae += n;
-    }
-    const totalTA = Object.values(groups).reduce((s, g) => s + g.ta, 0);
-    return ['OUTSIDE', 'MIDDLE', 'OPPOSITE', 'SETTER'].map((cat) => {
-      const g = groups[cat] ?? { ta: 0, k: 0, ae: 0 };
-      return {
-        cat,
-        ta:      g.ta,
-        k:       g.k,
-        ae:      g.ae,
-        pct:     totalTA > 0 ? g.ta / totalTA : null,
-        k_pct:   g.ta > 0 ? g.k / g.ta : null,
-        hit_pct: g.ta > 0 ? (g.k - g.ae) / g.ta : null,
-      };
-    });
-  }, [setContacts, lineup]);
+    return { shotPlayerNames: names, positionOf: pos };
+  }, [lineup, matchPlayers]);
+
+  const attackDistByPos = useMemo(() => computeAttackByPosition(setContacts, positionOf), [setContacts, positionOf]);
 
   const rotationRows = useMemo(() => {
     if (!rotationStats?.rotations) return [];
@@ -846,7 +768,7 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
           return (
             <div className="w-full">
               <div className="flex items-baseline justify-between mb-1 px-0.5">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Win Probability</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Match Win Probability</span>
                 <span className="text-lg font-black tabular-nums" style={{ color }}>
                   {current}% <span className="text-sm">{trend}</span>
                 </span>

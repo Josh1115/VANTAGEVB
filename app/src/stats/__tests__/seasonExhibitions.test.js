@@ -30,6 +30,15 @@ describe('season stats and exhibitions', () => {
   });
   it('a season with only exhibitions says so', async () => {
     MATCHES = [M(3, 2, 0, 'exhibition')];
-    expect(await computeSeasonStats(1)).toEqual({ empty: true, totalMatchCount: 1, exhibitionsSkipped: 1 });
+    expect(await computeSeasonStats(1)).toEqual({ empty: true, totalMatchCount: 1, exhibitionsSkipped: 1, unfinished: [] });
+  });
+  it('unfinished matches stay out, so matches = wins + losses, and are named', async () => {
+    MATCHES = [M(1, 2, 0), M(2, 0, 2), M(3, 1, 0, 'reg-season', 'in_progress')];
+    const s = await computeSeasonStats(1);
+    expect(read(s)).toEqual([15, 15, 2, 1, 1, 0]);
+    expect(s.unfinished.map((m) => m.id)).toEqual([3]);
+    expect(read(await computeSeasonStats(1, { matchIds: [3] }))[0]).toBe(25); // picked on purpose
+    MATCHES = [M(3, null, null, 'reg-season', 'scheduled')];
+    expect(await computeSeasonStats(1)).toMatchObject({ empty: true, unfinished: [] });
   });
 });

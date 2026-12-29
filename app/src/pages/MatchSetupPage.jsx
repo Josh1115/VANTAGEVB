@@ -12,6 +12,7 @@ import { useMatchStore } from '../store/matchStore';
 import { MATCH_STATUS, SET_STATUS, FORMAT, SIDE, PASSES_ENABLED } from '../constants';
 import { serveOrderToZone, rotationFromStartZone } from '../components/court/courtZones';
 import { matchDateISO, todayLocalDateStr, todayMatchDateISO, matchDay } from '../utils/matchDate';
+import { pickMatchSeasonId, matchTeamLabel } from '../utils/matchTeam';
 import { LineupForm } from '../components/match/LineupForm';
 import { usePlan } from '../hooks/usePlan';
 import { useMatchAccess } from '../hooks/usePasses';
@@ -41,7 +42,8 @@ export function MatchSetupPage() {
   const { session } = useAuth();
   const [endedSeasonAction, setEndedSeasonAction] = useState(null); // the save waiting on "add anyway"
 
-  const [seasonId,  setSeasonId]  = useState(searchParams.get('season') ?? '');
+  const [pickedSeasonId, setPickedSeasonId] = useState(null); // only when the coach changes the team here
+  const [changingTeam,   setChangingTeam]   = useState(false);
   const [opponent,           setOpponent]           = useState('');
   const [opponentAbbr,       setOpponentAbbr]       = useState('');
   const [opponentRecord,     setOpponentRecord]     = useState('');
@@ -86,8 +88,30 @@ export function MatchSetupPage() {
   const seasons = useLiveQuery(async () => {
     const allSeasons = await db.seasons.toArray();
     const teams      = await db.teams.bulkGet(allSeasons.map((s) => s.team_id));
-    return allSeasons.map((s, i) => ({ ...s, teamName: teams[i]?.name ?? '?' }));
+    const orgs       = await db.organizations.toArray();
+    const orgName    = (t) => (orgs.length > 1 ? orgs.find((o) => o.id === t?.org_id)?.name : null);
+    return allSeasons
+      .map((s, i) => ({ ...s, hasTeam: !!teams[i], teamLabel: matchTeamLabel(teams[i], orgName(teams[i])) }))
+      .filter((s) => s.hasTeam)
+      .sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0) || a.teamLabel.localeCompare(b.teamLabel) || b.id - a.id);
   }, []);
+
+  const scheduledMatch = useLiveQuery(
+    async () => (scheduledMatchId ? (await db.matches.get(scheduledMatchId)) ?? null : null),
+    [scheduledMatchId]
+  );
+  const teamLoading  = !seasons || (startingScheduled && scheduledMatch === undefined);
+  const keepsOwnTeam = startingScheduled && !!scheduledMatch; // false if the link points at a deleted match
+
+  // Starts on the team selected on the dashboard. A scheduled or resumed match always
+  // keeps its own team, so its lineup can't come from another roster.
+  const autoSeasonId = teamLoading ? null : pickMatchSeasonId({
+    seasons,
+    startingMatch:     keepsOwnTeam ? scheduledMatch : null,
+    requestedSeasonId: searchParams.get('season'),
+    selectedTeamId:    getIntStorage(STORAGE_KEYS.DEFAULT_TEAM_ID),
+  });
+  const seasonId = String((keepsOwnTeam ? null : pickedSeasonId) ?? autoSeasonId ?? '');
 
   const selectedSeason = (seasons ?? []).find((s) => s.id === Number(seasonId));
   const access = useMatchAccess(selectedSeason?.team_id);
@@ -123,11 +147,6 @@ export function MatchSetupPage() {
       ? db.saved_lineups.where('team_id').equals(selectedSeason.team_id).filter((l) => !l.archived).toArray()
       : [],
     [selectedSeason?.team_id]
-  );
-
-  const scheduledMatch = useLiveQuery(
-    () => scheduledMatchId ? db.matches.get(scheduledMatchId) : Promise.resolve(null),
-    [scheduledMatchId]
   );
 
   // A match already being played can always be finished, on any plan and in any season.
@@ -217,7 +236,7 @@ export function MatchSetupPage() {
   const handleManualSave = async (endedConfirmed = false) => {
     setError('');
     if (startDisabled) { setError(access.message); return; }
-    if (!seasonId) { setError('Select a season.'); return; }
+    if (!seasonId) { setError('Pick a team.'); return; }
     if (!opponent.trim()) { setError('Enter opponent name.'); return; }
     const parsedSets = manualSets.map((s) => ({
       ourScore: parseInt(s.ourScore, 10),
@@ -335,7 +354,7 @@ export function MatchSetupPage() {
   const handleStart = async (endedConfirmed = false) => {
     setError('');
     if (startDisabled) { setError(access.message); return; }
-    if (!seasonId) { setError('Select a season.'); return; }
+    if (!seasonId) { setError('Pick a team.'); return; }
     if (!opponent.trim()) { setError('Enter opponent name.'); return; }
     if (lineup.some((id) => !id)) { setError('Assign a player to every position.'); return; }
     if (new Set(lineup).size !== lineup.length) { setError('Each player can only appear once in the lineup.'); return; }
@@ -358,7 +377,7 @@ export function MatchSetupPage() {
       // whole scheduled → in-progress → complete lifecycle, so cross-device
       // sync recognizes it as the same game instead of two disconnected
       // records that can never reconcile with each other.
-      let linkedMatchId     = scheduledMatchId;
+      let linkedMatchId     = keepsOwnTeam ? scheduledMatchId : null;
       let linkedMatchRecord = scheduledMatch;
       if (!linkedMatchId) {
         const existing = await db.matches
@@ -578,23 +597,48 @@ export function MatchSetupPage() {
           </div>
         )}
 
-        {/* Season picker */}
+        {/* Team — filled in from the dashboard, always shown so a wrong team is easy to spot */}
         <div>
-          <label className="block text-xs text-slate-400 mb-1 font-semibold uppercase tracking-wide">
-            Season / Team
-          </label>
-          <select
-            value={seasonId}
-            onChange={(e) => { setSeasonId(e.target.value); setLineupState(Array(6).fill('')); setSlotPositions(Array(6).fill('')); setLiberoId(''); setStartFormations(null); }}
-            className="w-full bg-surface border border-slate-600 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary"
-          >
-            <option value="">Select season…</option>
-            {(seasons ?? []).map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.teamName} — {s.name ?? s.year}
-              </option>
-            ))}
-          </select>
+          <div className="block text-xs text-slate-400 mb-1 font-semibold uppercase tracking-wide">
+            {teamLoading || (selectedSeason && !changingTeam) ? 'Recording for' : 'Which team is this for?'}
+          </div>
+          {teamLoading ? <div className="h-[56px] bg-surface rounded-lg" /> : selectedSeason && !changingTeam ? (
+            <div className="flex items-center gap-3 bg-surface border-2 border-primary rounded-lg px-3 py-2">
+              <div className="flex-1 min-w-0">
+                <div className="text-lg font-black text-white leading-tight">{selectedSeason.teamLabel}</div>
+                <div className="text-xs text-slate-400">{selectedSeason.name ?? selectedSeason.year} season</div>
+              </div>
+              {!keepsOwnTeam && seasons.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setChangingTeam(true)}
+                  className="shrink-0 px-3 py-2 text-sm font-semibold text-primary hover:text-orange-300 transition-colors"
+                >
+                  Change
+                </button>
+              )}
+            </div>
+          ) : (
+            <select
+              aria-label="Which team is this for?"
+              value={seasonId}
+              onChange={(e) => {
+                setChangingTeam(false);
+                if (!e.target.value || e.target.value === seasonId) return;
+                setPickedSeasonId(e.target.value);
+                setLineupState(Array(6).fill('')); setSlotPositions(Array(6).fill('')); setLiberoId(''); setLibero2Id(''); setStartFormations(null);
+              }}
+              onBlur={() => setChangingTeam(false)}
+              className="w-full bg-surface border border-slate-600 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary"
+            >
+              <option value="">Pick a team…</option>
+              {seasons.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.teamLabel} — {s.name ?? s.year}{s.status === 'ended' ? ' (ended)' : ''}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
 
         {/* Opponent */}

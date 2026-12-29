@@ -6,6 +6,7 @@ import { db } from '../db/schema';
 import { MATCH_STATUS } from '../constants';
 import { computeMatchStats } from './engine';
 import { findMatchOpponent } from '../utils/shrinkLogo';
+import { deleteNote } from './deleteMarkers';
 
 export const scoutFlagKey = (matchId) => `vbstat_scout_${matchId}`;
 
@@ -96,6 +97,40 @@ export async function autoScoutMatch(matchId) {
   }
 }
 
+// Which notes are extra copies: same match, category and text. Keeps the auto one, then
+// the oldest, so every device picks the same copy. Notes a coach typed on the Scout tab
+// have no match, so they are never touched.
+export function findDuplicateNotes(notes) {
+  const groups = new Map();
+  for (const n of notes) {
+    if (n.match_id == null) continue;
+    const key = JSON.stringify([n.opp_id, n.match_id, n.type, String(n.value ?? '').trim()]);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(n);
+  }
+  const extras = [];
+  for (const list of groups.values()) {
+    if (list.length < 2) continue;
+    const [keep, ...rest] = list.sort((a, b) =>
+      (b.auto ? 1 : 0) - (a.auto ? 1 : 0)
+      || String(a.created_at ?? '').localeCompare(String(b.created_at ?? ''))
+      || a.id - b.id);
+    for (const n of rest) extras.push({ id: n.id, sameTime: (n.created_at ?? '') === (keep.created_at ?? '') });
+  }
+  return extras;
+}
+
+export async function removeDuplicateNotes() {
+  const extras = findDuplicateNotes(await db.opp_tendencies.toArray());
+  for (const { id, sameTime } of extras) {
+    // A delete marker matches on creation time, so for an exact twin it would remove
+    // the copy we keep too. Sync already treats exact twins as one note.
+    if (sameTime) await db.opp_tendencies.delete(id);
+    else await deleteNote(id);
+  }
+  return extras.length;
+}
+
 // Catch-up: scouts every finished match that doesn't have notes yet (older
 // games, box-score entries, games finished on another device). One at a time.
 let sweeping = false;
@@ -104,6 +139,7 @@ export async function autoScoutAll() {
   sweeping = true;
   let added = 0;
   try {
+    await removeDuplicateNotes();
     const done = (await db.matches.toArray()).filter((m) => m.status === MATCH_STATUS.COMPLETE);
     for (const m of done) {
       if (localStorage.getItem(scoutFlagKey(m.id))) continue;

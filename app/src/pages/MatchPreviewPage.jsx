@@ -21,12 +21,14 @@ import { Spinner } from '../components/ui/Spinner';
 import { Button } from '../components/ui/Button';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { matchResult } from '../utils/matchResult';
+import { scoutNoteView, OUR_ROTATION_NOTE_TYPES } from '../utils/scoutNotes';
 
 const EditScheduledMatchModal = lazy(() => import('../components/home/EditScheduledMatchModal').then(m => ({ default: m.EditScheduledMatchModal })));
 
 const TENDENCY_LABELS = {
   serve_target: '🎯 Serve Target', attack_pattern: '📐 Attack Pattern', defense_style: '🛡️ Defense Style',
   rotation_strength: '💪 Strong Rotation', rotation_weakness: '⚠️ Weak Rotation', key_player: '⭐ Key Player', note: '📝 Note',
+  ...Object.fromEntries(OUR_ROTATION_NOTE_TYPES.map((t) => [t.type, `${t.icon} ${t.label}`])),
 };
 
 function fmtTime(t) {
@@ -75,7 +77,7 @@ async function loadMilestones(mid) {
     db.seasons.where('team_id').equals(season.team_id).primaryKeys(),
   ]);
   const games = await db.matches.where('season_id').anyOf(seasonIds)
-    .filter(g => g.status !== MATCH_STATUS.SCHEDULED && g.match_type !== 'exhibition').toArray();
+    .filter(g => g.status === MATCH_STATUS.COMPLETE && g.match_type !== 'exhibition').toArray();
   const contacts = await getContactsForMatches(games.map(g => g.id));
   const thisSeason = new Set(games.filter(g => g.season_id === season.id).map(g => g.id));
   const totals = (cs) => ({ stats: computePlayerStats(cs, 1), played: matchesPlayed(cs) });
@@ -380,7 +382,7 @@ export function MatchPreviewPage() {
               {opp?.notes || tendencies.length ? (
                 <div className="space-y-2">
                   {opp?.notes && <p className="text-sm text-slate-200 whitespace-pre-wrap">{opp.notes}</p>}
-                  {tendencies.map(t => (
+                  {tendencies.map(scoutNoteView).map(t => (
                     <div key={t.id} className="text-sm">
                       <span className="text-xs text-slate-400 font-semibold">{TENDENCY_LABELS[t.type] ?? t.type}: </span>
                       <span className="text-slate-200">{t.value}</span>

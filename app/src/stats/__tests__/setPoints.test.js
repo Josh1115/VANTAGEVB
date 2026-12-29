@@ -23,7 +23,7 @@ describe('scoreboard points', () => {
 });
 
 describe('Points Scored / Pts Diff box', () => {
-  const pq = (scored) => ({ scored, earned: { total: scored, k: scored }, free: { total: 0 }, given: { total: 0 } });
+  const pq = (scored) => ({ scored, earned: { total: scored, k: scored }, free: { total: 0 }, given: { total: 0 }, opp: { total: 20, k: 20 }, conceded: 20 });
   const text = (props) => renderToStaticMarkup(h(PointQualityPanel, props)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   it('uses the scoreboard and says how many points have no play', () => {
     const t = text({ pq: pq(22), ourScored: 25, oppScored: 20 });

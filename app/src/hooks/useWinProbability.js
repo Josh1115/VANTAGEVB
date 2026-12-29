@@ -2,11 +2,9 @@ import { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMatchStore } from '../store/matchStore';
 import { useShallow } from 'zustand/react/shallow';
-import { FORMAT, MATCH_STATUS } from '../constants';
-import {
-  computePQ, computeSetWinProbUncertain, computeMatchWinProb,
-  calibrateMatchWinProb, calibrateSetWinProb,
-} from '../stats/engine';
+import { MATCH_STATUS } from '../constants';
+import { computePQ } from '../stats/engine';
+import { computeLiveWinProb } from '../stats/liveWinProb';
 import { getRalliesForMatches } from '../stats/queries';
 import { db } from '../db/schema';
 
@@ -22,12 +20,12 @@ export function useHistoricalPQ(matchId) {
     const [seasonMatches, h2hMatches, completedSets] = await Promise.all([
       db.matches
         .where('season_id').equals(match.season_id)
-        .filter((m) => m.id !== matchId && m.status === MATCH_STATUS.COMPLETE)
+        .filter((m) => m.id !== matchId && m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition')
         .toArray(),
       match.opponent_id
         ? db.matches
             .where('opponent_id').equals(match.opponent_id)
-            .filter((m) => m.id !== matchId && m.status === MATCH_STATUS.COMPLETE)
+            .filter((m) => m.id !== matchId && m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition')
             .toArray()
         : Promise.resolve([]),
       db.sets
@@ -72,6 +70,7 @@ export function useWinProbability() {
     oppSetsWon,
     setNumber,
     format,
+    lastSetScore,
   } = useMatchStore(useShallow((s) => ({
     matchId:          s.matchId,
     committedRallies: s.committedRallies,
@@ -82,41 +81,12 @@ export function useWinProbability() {
     oppSetsWon:       s.oppSetsWon,
     setNumber:        s.setNumber,
     format:           s.format,
+    lastSetScore:     s.lastSetScore,
   })));
 
   const historicalPQ = useHistoricalPQ(matchId);
 
-  return useMemo(() => {
-    const setsToWin   = format === FORMAT.BEST_OF_3 ? 2 : 3;
-    const decidingSet = format === FORMAT.BEST_OF_3 ? 3 : 5;
-    const isDecider   = setNumber === decidingSet;
-
-    // [#1] Recency-weighted p/q for current set — recent rallies count more (alpha=0.93),
-    // so momentum shifts register faster without discarding the season prior entirely.
-    // pAlpha/pBeta/qAlpha/qBeta carry how *sure* this estimate is, not just its mean —
-    // computeSetWinProbUncertain uses that spread instead of treating a shaky
-    // early-season/new-opponent guess as fact (see engine.js for why).
-    const { p, q, pAlpha, pBeta, qAlpha, qBeta } = computePQ(committedRallies, historicalPQ?.p, historicalPQ?.q, 0.93);
-
-    // [#2] Match-level p/q for future-set projection: blend all completed-set rallies
-    // from this match (equal weight) with the current set. This makes future-set win%
-    // reflect how the team is actually performing today, not just the season average.
-    const allMatchRallies = [...(historicalPQ?.currentMatchRallies ?? []), ...committedRallies];
-    const {
-      pAlpha: matchPAlpha, pBeta: matchPBeta, qAlpha: matchQAlpha, qBeta: matchQBeta,
-    } = computePQ(allMatchRallies, historicalPQ?.p, historicalPQ?.q);
-
-    const setWinProb = computeSetWinProbUncertain(pAlpha, pBeta, qAlpha, qBeta, ourScore, oppScore, serveSide, isDecider);
-
-    // [#2] Future sets use match-level rates — today's performance is stronger evidence
-    // for upcoming sets than the season average alone.
-    const pFutureSet   = computeSetWinProbUncertain(matchPAlpha, matchPBeta, matchQAlpha, matchQBeta, 0, 0, 'them', false);
-    const matchWinProb = computeMatchWinProb(setWinProb, pFutureSet, ourSetsWon, oppSetsWon, setsToWin);
-
-    return {
-      matchWinProb: calibrateMatchWinProb(matchWinProb),
-      setWinProb:   calibrateSetWinProb(setWinProb),
-      p, q,
-    };
-  }, [committedRallies, historicalPQ, ourScore, oppScore, serveSide, ourSetsWon, oppSetsWon, setNumber, format]);
+  return useMemo(() => computeLiveWinProb({
+    rallies: committedRallies, historicalPQ, ourScore, oppScore, serveSide, ourSetsWon, oppSetsWon, setNumber, format, lastSetScore,
+  }), [committedRallies, historicalPQ, ourScore, oppScore, serveSide, ourSetsWon, oppSetsWon, setNumber, format, lastSetScore]);
 }

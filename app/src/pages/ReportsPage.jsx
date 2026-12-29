@@ -8,7 +8,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { getIntStorage, STORAGE_KEYS, getPlayoffLabel } from '../utils/storage';
 import { POSITION_MULTIPLIERS } from '../constants';
 import { db } from '../db/schema';
-import { computeSeasonStats, computePQ, computeSetWinProb, computeExpectedPts, aggregateXKTeamStats, computeRotationContactStats } from '../stats/engine';
+import { computeSeasonStats, computePQ, computeSetWinProb, aggregateXKTeamStats, computeRotationContactStats } from '../stats/engine';
 import { InsightsPanel } from '../components/stats/InsightsPanel';
 import { fmtHitting, fmtPassRating, fmtPct, fmtCount } from '../stats/formatters';
 import { VERBadge } from '../components/stats/VERBadge';
@@ -21,7 +21,9 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { Button } from '../components/ui/Button';
 import { StatTable } from '../components/stats/StatTable';
 import { ServeReticlePlot } from '../components/stats/ServeReticlePlot';
+import { computeStartRotations } from '../stats/startRotations';
 import { RotationSpotlight } from '../components/stats/RotationSpotlight';
+import { inSystemLabels, unratedNote } from '../stats/inSystem';
 import { PointQualityPanel } from '../components/stats/PointQualityPanel';
 import { RatioBar } from '../components/stats/RatioBar';
 import { RATIO_EDGE } from '../components/stats/ratioEdge';
@@ -443,12 +445,12 @@ export function ReportsPage() {
   } else if (result === 'l5' || result === 'l10') {
     const n = result === 'l10' ? 10 : 5;
     const lastN = (seasonMatches ?? [])
-      .filter((m) => m.status !== 'scheduled' && m.match_type !== 'exhibition')
+      .filter((m) => m.status === 'complete' && m.match_type !== 'exhibition')
       .slice(-n)
       .map((m) => m.id);
     activeFilters.matchIds = lastN.length ? lastN : [-1];
   } else if (result === 'h1' || result === 'h2') {
-    const played = (seasonMatches ?? []).filter((m) => m.status !== 'scheduled' && m.match_type !== 'exhibition');
+    const played = (seasonMatches ?? []).filter((m) => m.status === 'complete' && m.match_type !== 'exhibition');
     const mid = Math.ceil(played.length / 2);
     const halfIds = result === 'h1'
       ? played.slice(0, mid).map((m) => m.id)
@@ -575,6 +577,7 @@ export function ReportsPage() {
     }));
     return withMinMax(rows, ROTATION_STAT_KEYS);
   }, [stats]);
+  const startRotations = useMemo(() => computeStartRotations(rotationRows), [rotationRows]);
 
   const rotationContactStats = useMemo(
     () => computeRotationContactStats(contacts),
@@ -831,7 +834,7 @@ export function ReportsPage() {
           icon="📋"
           title="No matches yet this season"
           description="Once you finish a match, this page fills in with rotation, serving, passing and attacking breakdowns."
-          action={<Button onClick={() => navigate('/matches/new')}>Start a Match</Button>}
+          action={<Button onClick={() => navigate(selectedSeasonId ? `/matches/new?season=${selectedSeasonId}` : '/matches/new')}>Start a Match</Button>}
         />
       )}
 
@@ -839,8 +842,8 @@ export function ReportsPage() {
       {!loading && stats?.empty && (
         <EmptyState
           icon="🔍"
-          title="No matches for this filter"
-          description={stats.exhibitionsSkipped > 0 ? 'Only exhibition matches here, and they don\'t count toward season stats. Pick Exhibition under Type to see them.' : `${stats.totalMatchCount} match${stats.totalMatchCount !== 1 ? 'es' : ''} in this season — none match the current filters`}
+          title={hasFilters ? 'No matches for this filter' : 'No finished matches yet'}
+          description={stats.unfinished.length > 0 ? 'Season stats show up here once a match is finished. Open the unfinished match to see its stats.' : !hasFilters && !stats.exhibitionsSkipped ? 'Season stats show up here after your first finished match.' : stats.exhibitionsSkipped > 0 ? 'Only exhibition matches here, and they don\'t count toward season stats. Pick Exhibition under Type to see them.' : `${stats.totalMatchCount} match${stats.totalMatchCount !== 1 ? 'es' : ''} in this season — none match the current filters`}
           action={
             <button
               onClick={() => { setConference(''); setLocation(''); setMatchTypes([]); setResult(''); setSelectedMatchIds(null); }}
@@ -877,6 +880,12 @@ export function ReportsPage() {
               <div className="text-xs text-slate-400">Sets</div>
               <div className="font-bold">{stats.setsPlayed}</div>
             </div>
+            {stats.unfinished.length > 0 && (
+              <p className="col-span-3 text-xs text-slate-400">
+                Not counted because {stats.unfinished.length === 1 ? 'it was' : 'they were'} never finished: {stats.unfinished.slice(0, 3).map((m) => `${m.opponent_name || 'Opponent'}${m.date ? ` ${fmtShortDate(m.date)}` : ''}`).join(', ')}
+                {stats.unfinished.length > 3 && ` and ${stats.unfinished.length - 3} more`}. Finish or delete {stats.unfinished.length === 1 ? 'it' : 'them'} on the Season page.
+              </p>
+            )}
             {stats.exhibitionsSkipped > 0 && (
               <p className="col-span-3 text-xs text-slate-400">
                 {stats.exhibitionsSkipped === 1 ? '1 exhibition match is' : `${stats.exhibitionsSkipped} exhibition matches are`} not counted. Pick Exhibition under Type to see {stats.exhibitionsSkipped === 1 ? 'it' : 'them'}.
@@ -979,9 +988,12 @@ export function ReportsPage() {
                   const d = teamViewDivisor;
                   const sc = (v) => d === 1 ? fmtCount(v) : v != null ? (v / d).toFixed(1) : '—';
                   const hitColor = (hp) => hp == null ? 'text-slate-400' : hp > 0.250 ? 'text-emerald-400' : hp > 0.150 ? 'text-amber-400' : 'text-red-400';
-                  const StatBox = ({ title, edge, ta, k_pct, win_pct, hit_pct }) => (
+                  const StatBox = ({ title, sub, edge, ta, k_pct, win_pct, hit_pct }) => (
                     <div className={`bg-surface rounded-xl p-3 text-center space-y-2 ${edge}`}>
-                      <SectionHeader>{title}</SectionHeader>
+                      <div>
+                        <SectionHeader>{title}</SectionHeader>
+                        <div className="text-xs text-slate-500">{sub}</div>
+                      </div>
                       <div>
                         <div className={`text-3xl font-black tabular-nums ${hitColor(hit_pct)}`}>{fmtHitting(hit_pct)}</div>
                         <div className="text-[10px] text-slate-500 uppercase tracking-wide">HIT%</div>
@@ -996,15 +1008,17 @@ export function ReportsPage() {
                       </div>
                     </div>
                   );
+                  const unrated = stats.isOos.total.unrated;
                   const isTa = stats.isOos.total.is.ta;
                   const oosTa = stats.isOos.total.oos.ta;
                   return (
                     <div className="space-y-2">
                       <RatioBar left={isTa} right={oosTa} leftName="In System" rightName="Out of System" />
                       <div className="grid grid-cols-2 gap-3">
-                        <StatBox title="In System"     edge={RATIO_EDGE.left} ta={isTa}  k_pct={stats.isOos.total.is.k_pct}  win_pct={stats.isOos.total.is.win_pct}  hit_pct={stats.isOos.total.is.hit_pct} />
-                        <StatBox title="Out of System" edge={RATIO_EDGE.right} ta={oosTa} k_pct={stats.isOos.total.oos.k_pct} win_pct={stats.isOos.total.oos.win_pct} hit_pct={stats.isOos.total.oos.hit_pct} />
+                        <StatBox title="In System"     sub={inSystemLabels().is}  edge={RATIO_EDGE.left} ta={isTa}  k_pct={stats.isOos.total.is.k_pct}  win_pct={stats.isOos.total.is.win_pct}  hit_pct={stats.isOos.total.is.hit_pct} />
+                        <StatBox title="Out of System" sub={inSystemLabels().oos} edge={RATIO_EDGE.right} ta={oosTa} k_pct={stats.isOos.total.oos.k_pct} win_pct={stats.isOos.total.oos.win_pct} hit_pct={stats.isOos.total.oos.hit_pct} />
                       </div>
+                      {unrated > 0 && <p className="text-xs text-slate-400 text-center">{unratedNote(unrated)}</p>}
                     </div>
                   );
                 })()}
@@ -1601,58 +1615,36 @@ export function ReportsPage() {
                 </div>
                 <RotationSpotlight rows={rotationRows} />
 
-                {/* Expected pts per set by starting rotation */}
-                {(() => {
-                  const rots = stats.rotation.rotations;
-                  if (!rots || Object.keys(rots).length === 0) return null;
-                  const rates = {};
-                  for (let r = 1; r <= 6; r++) {
-                    rates[r] = {
-                      so_pct: rots[r]?.so_pct ?? 0.58,
-                      bp_pct: rots[r]?.bp_pct ?? 0.42,
-                    };
-                  }
-                  const rows = [1,2,3,4,5,6].map((r) => ({
-                    rot:  r,
-                    serve: computeExpectedPts(rates, r, 'us'),
-                    rec:   computeExpectedPts(rates, r, 'them'),
-                  }));
-                  const allServe = rows.map(r => r.serve);
-                  const allRec   = rows.map(r => r.rec);
-                  const maxServe = Math.max(...allServe);
-                  const minServe = Math.min(...allServe);
-                  const maxRec   = Math.max(...allRec);
-                  const minRec   = Math.min(...allRec);
-                  return (
-                    <div className="bg-surface rounded-xl p-3">
-                      <SectionHeader>Expected Pts / Set by Starting Rotation</SectionHeader>
-                      <p className="text-[11px] text-slate-500 -mt-1 mb-3">Projected score if the set started in each rotation, serving or receiving.</p>
-                      <div className="grid grid-cols-3 gap-px bg-slate-700 rounded-lg overflow-hidden text-center text-xs">
-                        <div className="bg-slate-800 py-1.5 text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Rot</div>
-                        <div className="bg-slate-800 py-1.5 text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Serving</div>
-                        <div className="bg-slate-800 py-1.5 text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Receiving</div>
-                        {rows.map(({ rot, serve, rec }) => (
-                          <React.Fragment key={rot}>
-                            <div className="bg-slate-900 py-2 font-bold text-slate-300">R{rot}</div>
-                            <div className={`py-2 font-black tabular-nums ${
-                              serve === maxServe ? 'bg-emerald-900/40 text-emerald-300'
-                            : serve === minServe ? 'bg-red-900/30 text-red-400'
-                            : 'bg-slate-900 text-slate-200'}`}>
-                              {serve.toFixed(1)}
-                            </div>
-                            <div className={`py-2 font-black tabular-nums ${
-                              rec === maxRec ? 'bg-emerald-900/40 text-emerald-300'
-                            : rec === minRec ? 'bg-red-900/30 text-red-400'
-                            : 'bg-slate-900 text-slate-200'}`}>
-                              {rec.toFixed(1)}
-                            </div>
-                          </React.Fragment>
-                        ))}
-                      </div>
-                      <p className="text-[10px] text-slate-600 text-center mt-2">Green = best rotation · Red = worst rotation</p>
+                {/* Every starting rotation — same calculation as the Best Rotation cards above */}
+                {startRotations && (
+                  <div className="bg-surface rounded-xl p-3">
+                    <SectionHeader>Win Chance & Expected Pts by Starting Rotation</SectionHeader>
+                    <p className="text-[11px] text-slate-500 -mt-1 mb-3">Your chance to win the set, and your projected points, if it starts in each rotation.</p>
+                    <div className="grid grid-cols-3 gap-px bg-slate-700 rounded-lg overflow-hidden text-center text-xs">
+                      {['Rot', 'Serving', 'Receiving'].map((label) => (
+                        <div key={label} className="bg-slate-800 py-1.5 text-[10px] font-semibold text-slate-400 uppercase tracking-wide">{label}</div>
+                      ))}
+                      {[0, 1, 2, 3, 4, 5].map((i) => (
+                        <React.Fragment key={i}>
+                          <div className="bg-slate-900 py-2 font-bold text-slate-300">R{i + 1}</div>
+                          {[startRotations.serve, startRotations.receive].map((s, col) => {
+                            const { rot, win, pts } = s.all[i];
+                            const tone = s.best.length < 6 && s.best.some((b) => b.rot === rot) ? 'bg-emerald-900/40 text-emerald-300'
+                              : s.worst === rot ? 'bg-red-900/30 text-red-400'
+                              : 'bg-slate-900 text-slate-200';
+                            return (
+                              <div key={col} className={`py-2 tabular-nums ${tone}`}>
+                                <span className="font-black">{Math.round(win * 100)}%</span>
+                                <span className="ml-1.5 text-[11px] text-slate-400">{pts.toFixed(1)} pts</span>
+                              </div>
+                            );
+                          })}
+                        </React.Fragment>
+                      ))}
                     </div>
-                  );
-                })()}
+                    <p className="text-[10px] text-slate-600 text-center mt-2">Green = best rotation · Red = worst rotation</p>
+                  </div>
+                )}
 
                 {/* APR by Rotation */}
                 <AprByRotationChart rotationContactStats={rotationContactStats} />
@@ -1662,7 +1654,7 @@ export function ReportsPage() {
                 {/* IS vs OOS by Rotation */}
                 {isOosRows.length > 0 && (
                   <div className="bg-surface rounded-xl p-3">
-                    <SectionHeader>In System vs Out of System by Rotation</SectionHeader>
+                    <SectionHeader>In System ({inSystemLabels().is}) vs Out of System ({inSystemLabels().oos}) by Rotation</SectionHeader>
                     <MiniTable cols={ISOOS_COLS} rows={isOosRows} />
                   </div>
                 )}
@@ -1793,6 +1785,7 @@ export function ReportsPage() {
                 currentLabel={insightsLabel}
                 filters={activeFilters}
                 playerNames={playerNames}
+                battlesFirst
               />
             )}
 

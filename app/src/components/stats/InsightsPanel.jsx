@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { computeWinCorrelation, computeSeasonStats, pickMetricVal, pickMetricVar } from '../../stats/engine';
 import { fmtHitting } from '../../stats/formatters';
 import { Drawer } from '../ui/Drawer';
+import { PointBattles } from './PointBattles';
 
 const INSIGHTS_GLOSSARY = [
   { abbr: 'Win Factors',  full: 'Ranked by impact',         def: 'Metrics are sorted by how strongly they separate your wins from losses, relative to how much that stat normally bounces around match-to-match. A big gap on a stat that\'s usually steady ranks higher than the same-size gap on a stat that swings wildly anyway — a jumpy stat isn\'t a real pattern just because it looks big. Close matches (decided by one set) count more toward these averages than lopsided sweeps, since close matches show what winning actually takes.' },
@@ -11,12 +12,14 @@ const INSIGHTS_GLOSSARY = [
   { abbr: 'APR',          full: 'Pass Rating',               def: 'Average pass quality on a 0–3 scale (0 = no attack opportunity, 3 = perfect). Higher APR gives your setter more options and leads to better offensive efficiency.' },
   { abbr: 'SO%',          full: 'Sideout %',                 def: 'How often you score a point when receiving serve. Elite teams sideout 65%+. This is one of the most predictive stats for set and match outcomes.' },
   { abbr: 'SP%',          full: 'Serving Point %',           def: 'How often you score a point when serving. Serving points are harder to earn than sideouts — 45%+ is strong. High SP% means your serve/defense creates extra points.' },
-  { abbr: '3OPT%',        full: 'In-System Win %',           def: 'Win rate on attacks following a perfect pass (rated 3). Measures how well you convert your best offensive opportunities into points.' },
+  { abbr: '3OPT%',        full: 'Perfect Pass Win %',           def: 'Win rate on attacks following a perfect pass (rated 3). Measures how well you convert your best offensive opportunities into points.' },
   { abbr: 'K%',           full: 'Kill %',                    def: 'Kills divided by total attack attempts. League average is roughly 35–40%. Reflects raw finishing rate independent of errors.' },
   { abbr: 'K/Set',        full: 'Kills per Set',             def: 'Total kills divided by sets played. Volume metric — high K/Set means your offense is producing consistently across the match.' },
   { abbr: 'AE/Set',       full: 'Attack Errors per Set',     def: 'Unforced attack errors per set. Lower is better — each error is a free point for the opponent and disrupts momentum.' },
   { abbr: 'HIT%',         full: 'Hitting Efficiency',        def: '(Kills − Errors) / Attempts. The gold standard offensive metric. .200+ is good, .300+ is excellent, negative means errors outnumber kills.' },
   { abbr: 'EarnPts%',     full: 'Earned % of Our Points',    def: 'Of only the points you scored, the share that came from your kills, aces and blocks instead of opponent errors. Point Distribution shows a lower number because it counts all points, theirs too. Higher = more self-sufficient offense.' },
+  { abbr: 'Share of Earned Pts', full: 'Earned vs Oppo Earned', def: 'Of all the points either team earned with kills, aces and blocks, the percentage that were yours. Above 50% means you out-earned them.' },
+  { abbr: 'Point Battles', full: 'Your record in each battle', def: 'Compares two kinds of points in every match (or set), then shows your record when you came out ahead and when you came out behind. Earned = your kills, aces and blocks. Free = their errors. Given = your errors. Oppo Earned = their kills, aces and blocks.' },
   { abbr: 'ACE%',         full: 'Ace %',                     def: 'Percentage of serves resulting in an ace. Aces score directly and disrupt the opponent\'s serve receive system, compounding into more favorable attack opportunities.' },
   { abbr: 'SE%',          full: 'Serve Error %',             def: 'Percentage of serves that result in an error. Lower is better — serve errors are free points for the opponent with no defensive effort required.' },
   { abbr: 'BLK/Set',      full: 'Blocks per Set',            def: 'Blocks (solo + 0.5 × block assist) per set. Strong blocking directly scores points and suppresses opponent hitting efficiency over time.' },
@@ -29,12 +32,13 @@ const INSIGHT_METRICS = [
   { label: 'Pass Rating',          key: 'apr',         src: 'team',         fmt: (v) => v?.toFixed(2) ?? '—', higherBetter: true  },
   { label: 'Sideout %',            key: 'so_pct',      src: 'rotation',     fmt: pctFmt,                      higherBetter: true  },
   { label: 'Serving Point %',       key: 'bp_pct',      src: 'rotation',     fmt: pctFmt,                      higherBetter: true  },
-  { label: '3OPT %',               key: 'win_pct',     src: 'isOos_is',     fmt: pctFmt,                      higherBetter: true  },
+  { label: '3OPT %',               key: 'win_pct',     src: 'isOos_p3',     fmt: pctFmt,                      higherBetter: true  },
   { label: 'Kill %',               key: 'k_pct',       src: 'team',         fmt: pctFmt,                      higherBetter: true  },
   { label: 'Kills / Set',          key: 'kps',         src: 'team',         fmt: (v) => v?.toFixed(1) ?? '—', higherBetter: true  },
   { label: 'Attack Errors / Set',  key: 'aeps',        src: 'team',         fmt: (v) => v?.toFixed(1) ?? '—', higherBetter: false },
   { label: 'Hitting Eff.',         key: 'hit_pct',     src: 'team',         fmt: fmtHitting, higherBetter: true  },
   { label: 'Earned % of Our Pts',  key: 'earned_pct',  src: 'pointQuality', fmt: pctFmt,                      higherBetter: true  },
+  { label: 'Share of Earned Pts',  key: 'earned_share', src: 'pointQuality', fmt: pctFmt, higherBetter: true  },
   { label: 'Ace %',                key: 'ace_pct',     src: 'team',         fmt: pctFmt,                      higherBetter: true  },
   { label: 'Serve Error %',        key: 'se_pct',      src: 'team',         fmt: pctFmt,                      higherBetter: false },
   { label: 'Blocks / Set',         key: 'bps',         src: 'team',         fmt: (v) => v?.toFixed(2) ?? '—', higherBetter: true  },
@@ -139,7 +143,7 @@ function PointPathsBreakdown({ config, win, loss }) {
 // filters: optional, same shape as computeSeasonStats' filters (conference, location, matchType,
 //   result, matchIds, dateFrom/dateTo) — narrows which matches the win/loss comparison is built
 //   from, e.g. so a "Last 5" or "Conference only" filter on the page also reshapes Insights.
-export function InsightsPanel({ seasonId, currentStats = null, currentLabel = 'THIS SEASON', filters = null, playerNames = null }) {
+export function InsightsPanel({ seasonId, currentStats = null, currentLabel = 'THIS SEASON', filters = null, playerNames = null, battlesFirst = false }) {
   const [data,         setData]         = useState(null);
   const [allStats,     setAllStats]     = useState(null);
   const [loading,      setLoading]      = useState(false);
@@ -259,9 +263,19 @@ export function InsightsPanel({ seasonId, currentStats = null, currentLabel = 'T
     ? `${win.matches} sets won / ${loss.matches} lost`
     : `${win.matches}W / ${loss.matches}L`;
 
+  const battles = (
+    <PointBattles
+      won={win.pointSplits}
+      lost={loss.pointSplits}
+      skipped={totalMatches - win.pointSplits.length - loss.pointSplits.length}
+      isSet={isSet}
+    />
+  );
+
   return (
     <div className="space-y-4">
       {unitToggle}
+      {battlesFirst && battles}
       <div className="px-1 flex items-start justify-between gap-2">
         <div>
           <p className="text-xs font-black tracking-widest text-slate-500 uppercase">Win Factors</p>
@@ -413,6 +427,8 @@ export function InsightsPanel({ seasonId, currentStats = null, currentLabel = 'T
           );
         })}
       </div>
+
+      {!battlesFirst && battles}
 
       {playerNames && Object.keys(playerNames).length > 0 && (() => {
         const allPlayerIds = new Set([

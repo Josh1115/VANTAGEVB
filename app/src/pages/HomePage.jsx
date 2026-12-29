@@ -1,3 +1,4 @@
+import { ratedPasses } from '../utils/reportCardGrades';
 import { blockTotal } from '../stats/blockRules';
 import { Fragment, useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
 import { TeamLogo } from '../components/shared/TeamLogo';
@@ -882,7 +883,7 @@ export function HomePage() {
       digs:    findLeader(ps => ps.dig  ?? 0),
       assists: findLeader(ps => ps.ast ?? 0),
       rec:     findLeader(ps => ps.pa   ?? 0),
-      apr:     findLeader(ps => (ps.pa  ?? 0) >= 10 ? (ps.apr  ?? 0) : 0),
+      apr:     findLeader(ps => ratedPasses(ps) >= 10 ? (ps.apr  ?? 0) : 0),
     };
 
     // Deltas: compare current totals against all-except-last-match

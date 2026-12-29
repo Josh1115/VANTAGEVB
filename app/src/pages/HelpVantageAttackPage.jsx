@@ -154,7 +154,7 @@ export function HelpVantageAttackPage() {
           </Step>
 
           <Step number={4} title="Track In-System vs Out-of-System attack"
-            note="In Reports → Team tab, the In System and Out of System boxes show how your offense performs when your passing is perfect vs. when it breaks down. The gap between these two numbers reveals how much your offense depends on good passing.">
+            note="In Reports → Team tab, the In System and Out of System boxes show how your offense performs when the ball is easy to set vs. when you are scrambling. Each hit is judged by the pass or dig right before it. By default only a 3 is in system; you can count 2s too in Settings → Match Rules. Digs you don't rate are left out. The gap between these two numbers reveals how much your offense depends on good passing.">
             <DiagISvsOOS />
           </Step>
 

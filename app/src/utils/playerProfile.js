@@ -68,12 +68,13 @@ export function lastGames(byGameRows, matches, n = 5) {
 // seasonRows = [{ year, row }] (row = computePlayerStats row for that season,
 // oldest first). preApp = player record (pre_vbstat_* totals from before the
 // app). Rates in the career row are rebuilt from summed counts.
-const CAREER_SUM = ['sp', 'k', 'ae', 'ta', 'ace', 'dig', 'ast', 'blk', 'pa', 'p1', 'p2', 'p3'];
+const CAREER_SUM = ['sp', 'k', 'ae', 'ta', 'ace', 'dig', 'ast', 'blk', 'pa', 'p0', 'p1', 'p2', 'p3'];
+const ratedPasses = (r) => (r.p0 ?? 0) + (r.p1 ?? 0) + (r.p2 ?? 0) + (r.p3 ?? 0);
 const rates = (r) => ({
   ...r,
   kps: r.sp > 0 ? r.k / r.sp : null,
   hit_pct: r.ta > 0 ? (r.k - r.ae) / r.ta : null,
-  apr: r.pa > 0 ? (r.p1 + r.p2 * 2 + r.p3 * 3) / r.pa : null,
+  apr: ratedPasses(r) > 0 ? (r.p1 + r.p2 * 2 + r.p3 * 3) / ratedPasses(r) : null,
 });
 // current = { year, started } for the team's newest season: if the player has
 // no row for it yet, a placeholder row is added (pending = no game started yet,

@@ -49,6 +49,7 @@ function buildMatchStats(match, contacts, setsCount) {
     earned:  pq.earned.total,
     free:    pq.free.total,
     given:   pq.given.total,
+    opp_earned: pq.opp.total,
     si_pct:  ts.si_pct  != null ? ts.si_pct  * 100 : null,
     ace_pct: ts.ace_pct != null ? ts.ace_pct * 100 : null,
     hit_pct: ts.hit_pct,
@@ -69,6 +70,7 @@ const CHARTS = [
   { key: 'earned',  label: 'Earned',      decimals: 0, isCount: true,  color: '#22c55e' },
   { key: 'free',    label: 'Free',        decimals: 0, isCount: true,  color: '#38bdf8' },
   { key: 'given',   label: 'Given',       decimals: 0, isCount: true,  color: '#f87171' },
+  { key: 'opp_earned', label: 'Oppo Earned', decimals: 0, isCount: true, color: '#a78bfa' },
   { key: 'apr',     label: 'Pass Rating', decimals: 2, isCount: false, color: '#60a5fa', domain: [1, 3] },
   { key: 'si_pct',  label: 'Serve%',      decimals: 1, isCount: false, color: '#2dd4bf', domain: [70, 100] },
   { key: 'ace_pct', label: 'Ace%',        decimals: 1, isCount: false, color: '#67e8f9', domain: [0, 30] },
@@ -77,7 +79,7 @@ const CHARTS = [
   { key: 'ver',     label: 'Team VER',    decimals: 1, isCount: false, color: '#e879f9' },
 ];
 
-const COUNT_KEYS = ['k', 'ace', 'blk', 'dig', 'ast', 'rec', 'earned', 'free', 'given'];
+const COUNT_KEYS = ['k', 'ace', 'blk', 'dig', 'ast', 'rec', 'earned', 'free', 'given', 'opp_earned'];
 
 const CHART_GROUPS = [
   { label: 'Attack',  keys: ['k', 'hit_pct', 'k_pct'] },
@@ -86,7 +88,7 @@ const CHART_GROUPS = [
   { label: 'Set',     keys: ['ast'] },
   { label: 'Block',   keys: ['blk'] },
   { label: 'Defense', keys: ['dig'] },
-  { label: 'Points',  keys: ['earned', 'free', 'given'] },
+  { label: 'Points',  keys: ['earned', 'free', 'given', 'opp_earned'] },
   { label: 'Overall', keys: ['ver'] },
 ];
 
@@ -232,7 +234,7 @@ export function TeamSeasonPage() {
       season
         ? db.matches
             .where('season_id').equals(id)
-            .filter(m => m.status !== 'scheduled' && m.match_type !== 'exhibition')
+            .filter(m => m.status === 'complete' && m.match_type !== 'exhibition')
             .sortBy('date')
         : Promise.resolve([]),
     [id, season?.id]

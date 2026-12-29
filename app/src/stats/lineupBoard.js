@@ -1,4 +1,4 @@
-import { computePlayerStats, computePointQuality } from './engine';
+import { computePlayerStats, computePointQuality, inRally, isUnratedPass } from './engine';
 
 // Minimum attempts before a player can "lead" a percentage/average column —
 // stops a 1-for-1 server from showing as the 100% leader.
@@ -17,10 +17,10 @@ export const BOARD_COLUMNS = [
   { key: 'te',      label: 'Errs', title: 'Total Errors',   kind: 'bad' },
 ];
 
-// Same error buckets VER penalizes, plus aced-on-pass (P0).
+// Same error buckets VER penalizes, plus aced-on-pass (P0) and unplayable free balls.
 export function totalErrors(s) {
   return (s.ae ?? 0) + (s.se ?? 0) + (s.be ?? 0) + (s.bhe ?? 0) + (s.fbe ?? 0)
-       + (s.lift ?? 0) + (s.net ?? 0) + (s.dbl ?? 0) + (s.p0 ?? 0);
+       + (s.lift ?? 0) + (s.net ?? 0) + (s.dbl ?? 0) + (s.p0 ?? 0) + (s.free0 ?? 0);
 }
 
 /**
@@ -110,7 +110,7 @@ const mode = (arr) => {
 /**
  * Recap of ONE finished set (the one right before the set being lined up).
  * contacts/rallies may contain the whole match — they're filtered to `set.id`.
- * Point sources follow computePointQuality (getting aced = an error we "handed" them).
+ * Point sources follow computePointQuality: "given" is only our own errors.
  */
 export function buildSetRecap(contacts, rallies, set) {
   if (!set) return null;
@@ -135,7 +135,8 @@ export function buildSetRecap(contacts, rallies, set) {
   const weEarned   = Math.round(pq.earned.total);
   const theyGave   = pq.free.total;
   const weGave     = pq.given.total;
-  const theyEarned = Math.max(0, them - weGave);
+  const theyEarned = pq.opp.total;
+  const theirOther = Math.max(0, them - weGave - theyEarned);
   const ourOther   = Math.max(0, us - weEarned - theyGave);
 
   // ── Longest runs ──
@@ -159,12 +160,12 @@ export function buildSetRecap(contacts, rallies, set) {
   }
 
   // ── Serve / pass battle ──
-  const ourPasses = cs.filter((c) => !c.opponent_contact && c.action === 'pass' && ['0', '1', '2', '3'].includes(String(c.result)));
+  const ourPasses = cs.filter((c) => !c.opponent_contact && c.action === 'pass' && !isUnratedPass(c) && ['0', '1', '2', '3'].includes(String(c.result)));
   const passAvg = ourPasses.length ? ourPasses.reduce((a, c) => a + Number(c.result), 0) / ourPasses.length : null;
 
   const winnerByRally = new Map(rs.map((r) => [r.rally_number, r]));
   const firstPassByRally = new Map();
-  for (const c of [...ourPasses].sort((a, b) => (a.timestamp ?? a.id ?? 0) - (b.timestamp ?? b.id ?? 0))) {
+  for (const c of ourPasses.filter(inRally).sort((a, b) => (a.timestamp ?? a.id ?? 0) - (b.timestamp ?? b.id ?? 0))) {
     if (!firstPassByRally.has(c.rally_number)) firstPassByRally.set(c.rally_number, String(c.result));
   }
   const byPass = { perfect: { n: 0, won: 0 }, good: { n: 0, won: 0 }, bad: { n: 0, won: 0 } };
@@ -179,11 +180,11 @@ export function buildSetRecap(contacts, rallies, set) {
 
   return {
     score: { us, them, won: us > them, firstServe, ourLead, oppLead },
-    points: { weEarned, theyGave, ourOther, theyEarned, weGave },
+    points: { weEarned, theyGave, ourOther, weGave, theyEarned, theirOther },
     runs,
     battle: {
       ourSE: pq.given.se, theirSE: pq.free.se,
-      ourAces: pq.earned.ace, theirAces: pq.given.p0,
+      ourAces: pq.earned.ace, theirAces: pq.opp.ace,
       passAvg,
       byPass: Object.fromEntries(Object.entries(byPass).map(([k, v]) => [k, { n: v.n, pct: v.n ? v.won / v.n : null }])),
     },

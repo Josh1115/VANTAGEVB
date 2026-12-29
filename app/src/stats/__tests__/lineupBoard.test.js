@@ -118,7 +118,7 @@ describe('buildSetRecap', () => {
     expect(r.score).toEqual({ us: 3, them: 5, won: false, firstServe: 'us', ourLead: 1, oppLead: 3 });
   });
   it('point sources', () => {
-    expect(r.points).toEqual({ weEarned: 2, theyGave: 1, ourOther: 0, theyEarned: 2, weGave: 3 });
+    expect(r.points).toEqual({ weEarned: 2, theyGave: 1, ourOther: 0, weGave: 2, theyEarned: 1, theirOther: 2 });
   });
   it('runs', () => {
     expect(r.runs.them).toMatchObject({ len: 4, fromUs: 1, fromThem: 0, rotation: 2 });

@@ -34,6 +34,7 @@ import { StatTable } from '../components/stats/StatTable';
 import { ServeReticlePlot } from '../components/stats/ServeReticlePlot';
 import { ShotChartPanel } from '../components/stats/AttackShotChart';
 import { RotationSpotlight } from '../components/stats/RotationSpotlight';
+import { inSystemLabels, unratedNote } from '../stats/inSystem';
 import { PointQualityPanel } from '../components/stats/PointQualityPanel';
 import { RotationRadarChart } from '../components/charts/RotationRadarChart';
 import { CourtHeatMap } from '../components/charts/CourtHeatMap';
@@ -105,7 +106,7 @@ function ServeZoneGrid({ zones }) {
 
 // ── Win Probability Timeline ─────────────────────────────────────────────────
 
-function buildWinProbTimeline(rallies, sets, format, historicalPQ = null) {
+function buildWinProbTimeline(rallies, sets, format, historicalPQ = null, lastSetScore = 15) {
   if (!rallies?.length || !sets?.length) return [];
   const { p, q }    = computePQ(rallies, historicalPQ?.p, historicalPQ?.q);
   const setsToWin   = format === FORMAT.BEST_OF_3 ? 2 : 3;
@@ -113,9 +114,10 @@ function buildWinProbTimeline(rallies, sets, format, historicalPQ = null) {
   // Average win prob for a regular future set (both possible serve starts)
   const pFutureSet  = (computeSetWinProb(p, q, 0, 0, 'us', false) +
                        computeSetWinProb(p, q, 0, 0, 'them', false)) / 2;
-  // Separate estimate for the deciding set (target 15 vs 25)
-  const pDeciderSet = (computeSetWinProb(p, q, 0, 0, 'us', true) +
-                       computeSetWinProb(p, q, 0, 0, 'them', true)) / 2;
+  // Separate estimate for the deciding set (to 15, unless this match plays it to 25)
+  const shortLast   = (lastSetScore ?? 15) === 15;
+  const pDeciderSet = (computeSetWinProb(p, q, 0, 0, 'us', shortLast) +
+                       computeSetWinProb(p, q, 0, 0, 'them', shortLast)) / 2;
 
   const sortedSets  = [...sets].sort((a, b) => a.set_number - b.set_number);
   const rallysBySet = new Map();
@@ -130,7 +132,7 @@ function buildWinProbTimeline(rallies, sets, format, historicalPQ = null) {
   for (const set of sortedSets) {
     const setRallies = (rallysBySet.get(set.id) ?? []).sort((a, b) => a.rally_number - b.rally_number);
     if (!setRallies.length) continue;
-    const isDecider = set.set_number === decidingNum;
+    const isDecider = shortLast && set.set_number === decidingNum;
     let s1 = 0, s2 = 0;
 
     for (const rally of setRallies) {
@@ -158,10 +160,10 @@ function buildWinProbTimeline(rallies, sets, format, historicalPQ = null) {
   return points;
 }
 
-function WinProbChart({ rawRallies, sets, format, historicalPQ }) {
+function WinProbChart({ rawRallies, sets, format, historicalPQ, lastSetScore }) {
   const data = useMemo(
-    () => buildWinProbTimeline(rawRallies, sets, format, historicalPQ),
-    [rawRallies, sets, format, historicalPQ]
+    () => buildWinProbTimeline(rawRallies, sets, format, historicalPQ, lastSetScore),
+    [rawRallies, sets, format, historicalPQ, lastSetScore]
   );
 
   if (data.length < 2) {
@@ -655,12 +657,13 @@ const INSIGHT_METRICS = [
   { label: 'Pass Rating',         key: 'apr',        src: 'team',         fmt: (v) => v?.toFixed(2) ?? '—', higherBetter: true  },
   { label: 'Sideout %',           key: 'so_pct',     src: 'rotation',     fmt: pctFmt,                      higherBetter: true  },
   { label: 'Serving Point %',      key: 'bp_pct',     src: 'rotation',     fmt: pctFmt,                      higherBetter: true  },
-  { label: '3OPT %',              key: 'win_pct',    src: 'isOos_is',     fmt: pctFmt,                      higherBetter: true  },
+  { label: '3OPT %',              key: 'win_pct',    src: 'isOos_p3',     fmt: pctFmt,                      higherBetter: true  },
   { label: 'Kill %',              key: 'k_pct',      src: 'team',         fmt: pctFmt,                      higherBetter: true  },
   { label: 'Kills / Set',         key: 'kps',        src: 'team',         fmt: (v) => v?.toFixed(1) ?? '—', higherBetter: true  },
   { label: 'Attack Errors / Set', key: 'aeps',       src: 'team',         fmt: (v) => v?.toFixed(1) ?? '—', higherBetter: false },
   { label: 'Hitting Eff.',        key: 'hit_pct',    src: 'team',         fmt: fmtHitting, higherBetter: true  },
   { label: 'Earned % of Our Pts', key: 'earned_pct', src: 'pointQuality', fmt: pctFmt,                      higherBetter: true  },
+  { label: 'Share of Earned Pts',  key: 'earned_share', src: 'pointQuality', fmt: pctFmt, higherBetter: true  },
   { label: 'Ace %',               key: 'ace_pct',    src: 'team',         fmt: pctFmt,                      higherBetter: true  },
   { label: 'Serve Error %',       key: 'se_pct',     src: 'team',         fmt: pctFmt,                      higherBetter: false },
   { label: 'Blocks / Set',        key: 'bps',        src: 'team',         fmt: (v) => v?.toFixed(2) ?? '—', higherBetter: true  },
@@ -866,7 +869,7 @@ export function MatchSummaryPage() {
     if (!match?.season_id) return null;
     const seasonMatches = await db.matches
       .where('season_id').equals(match.season_id)
-      .filter((m) => m.id !== id && m.status === MATCH_STATUS.COMPLETE)
+      .filter((m) => m.id !== id && m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition')
       .toArray();
     if (!seasonMatches.length) return null;
     const rallies = await getRalliesForMatches(seasonMatches.map((m) => m.id));
@@ -997,7 +1000,7 @@ export function MatchSummaryPage() {
       isOos:            computeISvsOOS(fc, fr),
       transitionAttack: computeTransitionAttack(fc, fr),
       runs:             computeRunsByRotation(fr),
-      servingPoints:    computeServingPoints(fr),
+      servingPoints:    computeServingPoints(fr, fc),
       timeoutEffect:    computeTimeoutEffectiveness(ft, fr),
     };
   }, [stats, rawRallies, selectedSetId]);
@@ -1066,6 +1069,7 @@ export function MatchSummaryPage() {
     // Passing & setting
     const pa = sum('pa'), p0 = sum('p0'), p1 = sum('p1'),
           p2 = sum('p2'), p3 = sum('p3');
+    const rated = p0 + p1 + p2 + p3; // typed-in receptions have no rating
     const ast = sum('ast'), bhe = sum('bhe'), lift = sum('lift'), dbl = sum('dbl');
 
     // Attacking & blocking
@@ -1107,8 +1111,8 @@ export function MatchSummaryPage() {
       // Passing views
       passing: {
         name: 'TOTAL', sp, mp, pa, p0, p1, p2, p3,
-        apr:    pa > 0 ? (p1 + p2 * 2 + p3 * 3) / pa : null,
-        pp_pct: pa > 0 ? p3 / pa : null,
+        apr:    rated > 0 ? (p1 + p2 * 2 + p3 * 3) / rated : null,
+        pp_pct: rated > 0 ? p3 / rated : null,
       },
       setting: {
         name: 'TOTAL', sp, mp, set_att: ast + bhe, ast, bhe, lift, dbl,
@@ -1863,7 +1867,7 @@ export function MatchSummaryPage() {
                 <StatTable columns={ROTATION_COLS} rows={rotationRows} />
                 {isOosRows.length > 0 && (
                   <div className="bg-surface rounded-xl p-3">
-                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">In System vs Out of System by Rotation</p>
+                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">In System ({inSystemLabels().is}) vs Out of System ({inSystemLabels().oos}) by Rotation</p>
                     <MiniTable cols={ISOOS_COLS} rows={isOosRows} />
                   </div>
                 )}
@@ -1993,7 +1997,7 @@ export function MatchSummaryPage() {
                   (displayStats.isOos.total.is.ta > 0 || displayStats.isOos.total.oos.ta > 0)
                 ) && (
                   <div className="bg-surface rounded-xl p-3">
-                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">In System vs Out of System</p>
+                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">In System ({inSystemLabels().is}) vs Out of System ({inSystemLabels().oos})</p>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {[
                         { label: 'IS ATK',  val: fmtCount(displayStats.isOos.total.is.ta)        },
@@ -2011,6 +2015,7 @@ export function MatchSummaryPage() {
                         </div>
                       ))}
                     </div>
+                    {displayStats.isOos.total.unrated > 0 && <p className="text-xs text-slate-400 mt-2">{unratedNote(displayStats.isOos.total.unrated)}</p>}
                   </div>
                 )}
 
@@ -2160,7 +2165,7 @@ export function MatchSummaryPage() {
                     { label: 'Passes',   val: t.pa  ?? 0             },
                     { label: 'Aced',     val: t.p0  ?? 0             },
                   ],
-                  note: (t.apr ?? 0) >= 2.4 ? 'Excellent ball control' : (t.apr ?? 0) >= 1.8 ? 'Serviceable passing' : 'Passing broke down',
+                  note: t.apr == null ? 'Passes were not rated' : t.apr >= 2.4 ? 'Excellent ball control' : t.apr >= 1.8 ? 'Serviceable passing' : 'Passing broke down',
                 },
                 {
                   label: 'Attacking',
@@ -2341,6 +2346,7 @@ export function MatchSummaryPage() {
                         sets={sets ?? []}
                         format={match?.format ?? FORMAT.BEST_OF_5}
                         historicalPQ={historicalPQ}
+                        lastSetScore={match?.last_set_score}
                       />
                     </div>
                   </div>

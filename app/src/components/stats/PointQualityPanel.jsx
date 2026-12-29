@@ -4,6 +4,7 @@ const TYPE_COLORS = {
   Earned: '#22c55e',
   Free:   '#38bdf8',
   Given:  '#f87171',
+  'Oppo Earned': '#a78bfa',
 };
 
 // The original Point Distribution pie (percent labels inside the slices).
@@ -38,9 +39,9 @@ function PointsPie({ rows, total }) {
   );
 }
 
-// One box: Earned / Free / Given rows (total, share, what it was made of) on
+// One box: Earned / Free / Given / Oppo Earned rows (total, share, what it was made of) on
 // the left, the pie chart on the right.
-export function PointDistribution({ rows, divisor = 1 }) {
+export function PointDistribution({ rows, divisor = 1, note = null }) {
   const fmtN = (v) => (v == null ? '0' : divisor === 1 ? String(Math.round(v)) : v.toFixed(1));
   const total = rows.reduce((a, r) => a + (r.total ?? 0), 0);
   if (!(total > 0)) return null;
@@ -80,6 +81,7 @@ export function PointDistribution({ rows, divisor = 1 }) {
           <p className="mt-2 text-[13px] text-slate-500">
             {rows.map((r) => `${r.name} = ${r.hint}`).join(' · ')}
           </p>
+          {note && <p className="mt-1 text-[13px] text-slate-400">{note}</p>}
         </div>
         <div className="min-w-0 grow basis-[13rem] flex items-center justify-center">
           <PointsPie rows={rows} total={total} />
@@ -89,40 +91,34 @@ export function PointDistribution({ rows, divisor = 1 }) {
   );
 }
 
-function EarnedVsGiven({ earned, given, divisor = 1 }) {
-  if (!earned && !given) return null;
+// [lowest ratio, label, classes], best first. Cutoffs come from 105 real finished matches.
+const TONES = [
+  'text-emerald-300 bg-emerald-900/50', 'text-green-300 bg-green-900/50', 'text-lime-300 bg-lime-900/50',
+  'text-yellow-300 bg-yellow-900/40', 'text-orange-300 bg-orange-900/40', 'text-red-300 bg-red-900/40',
+];
+const VS_GIVEN = [[3.0, 'Very Clean'], [2.0, 'Clean'], [1.5, 'Solid'], [1.0, 'Okay'], [0.67, 'Sloppy'], [0, 'Giving Away']];
+// Teams at 1.4+ won all of those matches; teams under 1.0 won about 1 in 10.
+const VS_OPPO  = [[1.75, 'Dominant'], [1.4, 'In Control'], [1.15, 'Edge'], [1.0, 'Even'], [0.77, 'Outplayed'], [0, 'Overpowered']];
+
+function EarnedVs({ name, earned, other, levels, purple = false, divisor = 1 }) {
+  if (!earned && !other) return null;
   const fmtN = (v) => v == null ? '0' : divisor === 1 ? String(Math.round(v)) : v.toFixed(1);
 
-  const ratio = given > 0 ? earned / given : Infinity;
-
-  let label, labelColor, labelBg;
-  if (ratio >= 3.0) {
-    label = 'Dominant';    labelColor = 'text-emerald-300'; labelBg = 'bg-emerald-900/50';
-  } else if (ratio >= 2.0) {
-    label = 'In Control';  labelColor = 'text-green-300';   labelBg = 'bg-green-900/50';
-  } else if (ratio >= 1.5) {
-    label = 'Competitive'; labelColor = 'text-lime-300';    labelBg = 'bg-lime-900/50';
-  } else if (ratio >= 1.0) {
-    label = 'Balanced';    labelColor = 'text-yellow-300';  labelBg = 'bg-yellow-900/40';
-  } else if (ratio >= 0.67) {
-    label = 'Struggling';  labelColor = 'text-orange-300';  labelBg = 'bg-orange-900/40';
-  } else {
-    label = 'Giving Away'; labelColor = 'text-red-300';     labelBg = 'bg-red-900/40';
-  }
-
+  const ratio = other > 0 ? earned / other : Infinity;
+  const level = levels.findIndex(([min]) => ratio >= min);
   const ratioStr = ratio === Infinity ? '∞ : 1' : `${ratio.toFixed(2)} : 1`;
-  const earnedPct = Math.round((earned / (earned + given)) * 100);
+  const earnedPct = Math.round((earned / (earned + other)) * 100);
 
   return (
     <div className="bg-surface rounded-xl p-4 flex flex-col items-center text-center">
-      <span className="text-xs text-slate-400 uppercase tracking-wide font-semibold mb-2">Earned vs Given</span>
+      <span className="text-xs text-slate-400 uppercase tracking-wide font-semibold mb-2">Earned vs {name}</span>
       <div className="flex items-baseline gap-3 mb-1">
         <span className="text-4xl font-black text-emerald-400 tabular-nums">{fmtN(earned)}</span>
         <span className="text-slate-500 font-bold text-2xl">:</span>
-        <span className="text-4xl font-black text-red-400 tabular-nums">{fmtN(given)}</span>
+        <span className={`text-4xl font-black tabular-nums ${purple ? 'text-violet-400' : 'text-red-400'}`}>{fmtN(other)}</span>
       </div>
       <span className="text-base font-bold text-slate-300 tabular-nums mb-3">{ratioStr}</span>
-      <div className="w-full h-3.5 rounded-full bg-red-900/40 overflow-hidden mb-1">
+      <div className={`w-full h-3.5 rounded-full overflow-hidden mb-1 ${purple ? 'bg-violet-900/60' : 'bg-red-900/40'}`}>
         <div
           className="h-full rounded-full bg-emerald-500 transition-[width] duration-500"
           style={{ width: `${earnedPct}%` }}
@@ -130,9 +126,9 @@ function EarnedVsGiven({ earned, given, divisor = 1 }) {
       </div>
       <div className="flex justify-between w-full mb-3">
         <span className="text-[10px] text-emerald-500/60 font-semibold">EARNED</span>
-        <span className="text-[10px] text-red-400/60 font-semibold">GIVEN</span>
+        <span className={`text-[10px] font-semibold uppercase ${purple ? 'text-violet-400/70' : 'text-red-400/60'}`}>{name}</span>
       </div>
-      <span className={`text-sm font-bold px-3 py-1 rounded-full ${labelBg} ${labelColor}`}>{label}</span>
+      <span className={`text-sm font-bold px-3 py-1 rounded-full ${TONES[level]}`}>{levels[level][1]}</span>
     </div>
   );
 }
@@ -165,6 +161,7 @@ function GapReasons({ gaps, setLabel }) {
 export function PointQualityPanel({ pq, ourScored, oppScored, divisor = 1, gaps = null, setLabel = (s) => `Set ${s.set_number}` }) {
   const ours     = ourScored ?? pq.scored;
   const untagged = Math.round(ours - pq.scored);
+  const theirGap = oppScored != null ? Math.round(oppScored - pq.conceded) : 0;
   const sc  = (v) => (v == null ? null : divisor === 1 ? v : v / divisor);
   const fmt = (v) => {
     if (v == null) return '—';
@@ -212,16 +209,28 @@ export function PointQualityPanel({ pq, ourScored, oppScored, divisor = 1, gaps 
           </p>
         )}
         {untagged !== 0 && gaps && <GapReasons gaps={gaps} setLabel={setLabel} />}
+        {theirGap !== 0 && (
+          <p className="mt-2 text-center text-xs text-slate-400">
+            {theirGap > 0
+              ? `${theirGap} of their points ${theirGap === 1 ? 'was' : 'were'} not tagged to a play`
+              : `Tagged plays against us add up to ${-theirGap} more than their score`}
+          </p>
+        )}
       </div>
 
-      <EarnedVsGiven earned={sc(pq.earned.total)} given={sc(pq.given.total)} divisor={divisor} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <EarnedVs name="Oppo Earned" earned={sc(pq.earned.total)} other={sc(pq.opp.total)} levels={VS_OPPO} purple divisor={divisor} />
+        <EarnedVs name="Given" earned={sc(pq.earned.total)} other={sc(pq.given.total)} levels={VS_GIVEN} divisor={divisor} />
+      </div>
 
       <PointDistribution
         divisor={divisor}
+        note={pq.opp.blk > 0 ? "When they block your hit, it counts here as their block, not your AE. That's why AE is lower here than in your other stats." : null}
         rows={[
           { name: 'Earned', hint: 'we scored',  total: sc(pq.earned.total), items: scItems([['ACE', pq.earned.ace], ['K', pq.earned.k], ['SBLK', pq.earned.sblk], ['HBLK', pq.earned.hblk]]) },
-          { name: 'Free',   hint: 'opp error',  total: sc(pq.free.total),   items: scItems([['SE', pq.free.se], ['AE', pq.free.ae], ['BHE', pq.free.bhe], ['NET', pq.free.net]]) },
-          { name: 'Given',  hint: 'our error',  total: sc(pq.given.total),  items: scItems([['SE', pq.given.se], ['AE', pq.given.ae], ['P0', pq.given.p0], ['LIFT', pq.given.lift], ['DBL', pq.given.dbl], ['NET', pq.given.net], ['ROT', pq.given.rot]]) },
+          { name: 'Free',   hint: 'opp error',  total: sc(pq.free.total),   items: scItems([['SE', pq.free.se], ['AE', pq.free.ae], ['BHE', pq.free.bhe], ['NET', pq.free.net], ['ROT', pq.free.rot]]) },
+          { name: 'Given',  hint: 'our error',  total: sc(pq.given.total),  items: scItems([['SE', pq.given.se], ['AE', pq.given.ae], ['BHE', pq.given.bhe], ['DROP', pq.given.drop], ['FREE 0', pq.given.free0], ['LIFT', pq.given.lift], ['DBL', pq.given.dbl], ['NET', pq.given.net], ['ROT', pq.given.rot]]) },
+          { name: 'Oppo Earned', hint: 'they scored', total: sc(pq.opp.total), items: scItems([['K', pq.opp.k], ['ACE', pq.opp.ace], ['BLK', pq.opp.blk]]) },
         ]}
       />
     </div>

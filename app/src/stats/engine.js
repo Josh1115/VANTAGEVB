@@ -1,5 +1,6 @@
 import { setPoints, totalPoints } from './setPoints';
 import { usesHalfBlocks } from './blockRules';
+import { inSystemMin } from './inSystem';
 import {
   getContactsForMatch, getRalliesForMatch, getSetsPlayedCount,
   getContactsForMatches, getMatchesForSeason, getRalliesForMatches,
@@ -47,14 +48,20 @@ function mkAccum() {
     dig_rtg_sum: 0, dig_rtg_n: 0, free_rtg_sum: 0, free_rtg_n: 0,
     // Perfect (3-rated) dig/freeball counts — feeds Ball Control Rater (bcr)
     dig_rtg3: 0, free_rtg3: 0,
+    free0: 0, // free balls rated 0: unplayable, their point
     // freeball
     fbr: 0, fbs: 0, fbe: 0,
   };
 }
 
+// Receptions typed into a box score have no rating: they count toward REC but not toward
+// pass rating. They used to be saved as '3', so older typed ones are recognized here too.
+export const isUnratedPass = (c) =>
+  c.action === 'pass' && (c.result === 'unrated' || (!!c.synthetic && c.source !== 'video_correction'));
+
 // count > 1 is used by synthetic box-score contacts to represent aggregate totals
-function accumContact(p, { action, result, serve_type, receive_type, error_type, kill_type, dig_rating, timestamp, count = 1 }) {
-  const n = count;
+function accumContact(p, c) {
+  const { action, result, serve_type, receive_type, error_type, kill_type, dig_rating, timestamp, count: n = 1 } = c;
   if (action === 'serve') {
     p.sa += n;
     if (result === 'ace')   p.ace += n;
@@ -75,6 +82,7 @@ function accumContact(p, { action, result, serve_type, receive_type, error_type,
     }
   } else if (action === 'pass') {
     p.pa += n;
+    if (isUnratedPass(c)) return;
     if      (result === '0') p.p0 += n;
     else if (result === '1') p.p1 += n;
     else if (result === '2') p.p2 += n;
@@ -124,7 +132,7 @@ function accumContact(p, { action, result, serve_type, receive_type, error_type,
     if (result === 'error')    p.de     += n;
     if (dig_rating != null) {
       if (result === 'success')       { p.dig_rtg_sum  += dig_rating * n; p.dig_rtg_n  += n; if (dig_rating === 3) p.dig_rtg3  += n; }
-      else if (result === 'freeball') { p.free_rtg_sum += dig_rating * n; p.free_rtg_n += n; if (dig_rating === 3) p.free_rtg3 += n; }
+      else if (result === 'freeball') { p.free_rtg_sum += dig_rating * n; p.free_rtg_n += n; if (dig_rating === 3) p.free_rtg3 += n; if (dig_rating === 0) p.free0 += n; }
     }
   } else if (action === 'freeball_receive') {
     if (result === 'free_ball_error') p.fbe += n;
@@ -142,6 +150,7 @@ function accumContact(p, { action, result, serve_type, receive_type, error_type,
 function deriveStats(p, sp, posLabel = null) {
   const posMult = POSITION_MULTIPLIERS[posLabel] ?? 1.0;
   const hitPct  = div(p.k - p.ae, p.ta);
+  const rated   = p.p0 + p.p1 + p.p2 + p.p3; // receptions with a pass rating
   // Raw VER — every weight below, before the position multiplier is applied.
   // Not position-comparable on its own (a Libero's raw ceiling is far lower than an
   // OH's, since they draw from far fewer stat categories) — that's what posMult exists
@@ -154,8 +163,8 @@ function deriveStats(p, sp, posLabel = null) {
           5.0  * p.bs   +
           2.5  * p.ba   +
           1.0  * p.ast  +
-          2.0  * (p.dig + p.fb_dig) +
-          (p.p1 + p.p2 * 2 + p.p3 * 3 - p.pa * 2) -
+          2.0  * (p.dig + p.fb_dig - p.free0) +
+          (p.p1 + p.p2 * 2 + p.p3 * 3 - rated * 2) -
           3.0  * p.ae   -
           3.0  * p.se   -
           3.0  * p.be   -
@@ -189,8 +198,8 @@ function deriveStats(p, sp, posLabel = null) {
 
     // Passing
     pa: p.pa, p0: p.p0, p1: p.p1, p2: p.p2, p3: p.p3,
-    apr:    div(p.p1 + p.p2 * 2 + p.p3 * 3, p.pa),
-    pp_pct: div(p.p3, p.pa),
+    apr:    div(p.p1 + p.p2 * 2 + p.p3 * 3, rated),
+    pp_pct: div(p.p3, rated),
     f_pa: p.f_pa, f_p0: p.f_p0, f_p1: p.f_p1, f_p2: p.f_p2, f_p3: p.f_p3,
     f_apr: div(p.f_p1 + p.f_p2 * 2 + p.f_p3 * 3, p.f_pa),
     t_pa: p.t_pa, t_p0: p.t_p0, t_p1: p.t_p1, t_p2: p.t_p2, t_p3: p.t_p3,
@@ -228,7 +237,7 @@ function deriveStats(p, sp, posLabel = null) {
     bps: div(p.bs + p.ba * 0.5, sp),
 
     // Defense
-    dig: p.dig, fb_dig: p.fb_dig, de: p.de,
+    dig: p.dig, fb_dig: p.fb_dig, free0: p.free0, de: p.de,
     dips: div(p.dig, sp),
     recs: div(p.pa,  sp),
     dig_rtg:  div(p.dig_rtg_sum,  p.dig_rtg_n),
@@ -236,7 +245,7 @@ function deriveStats(p, sp, posLabel = null) {
     // Ball Control Rater — see STAT_GLOSSARY.bcr for the formula and source.
     bcr: div(
       p.p3 * 1.45 + p.free_rtg3 * 0.16 + p.dig_rtg3 * 0.03,
-      p.pa * 1.45 + p.fb_dig    * 0.16 + p.dig      * 0.03,
+      rated * 1.45 + p.fb_dig    * 0.16 + p.dig      * 0.03,
     ),
 
     // Freeball
@@ -244,7 +253,7 @@ function deriveStats(p, sp, posLabel = null) {
 
     // Volleyball Efficiency Rating (position-adjusted)
     // VER = posMult × verRaw — see verRaw above for the full weighted formula.
-    // APR component (P1+2P2+3P3−2PA): +1 per perfect pass, 0 at APR=2 (neutral), −2 per ace-against.
+    // APR component (P1+2P2+3P3−2×rated passes): +1 per perfect pass, 0 at APR=2 (neutral), −2 per ace-against.
     // Naturally zero when PA=0 (no pass attempts), so no special-casing needed.
     // HIT% term sits outside the (1/sp) division — it's already a rate, not a count, so
     // dividing it by sets played again would wrongly shrink it for players with more playing
@@ -340,13 +349,18 @@ export function computeOppDisplayStats(contacts) {
  * Counts rallies where we were serving and won the point, keyed by server_player_id.
  * Returns { [playerId]: count }
  */
-export function computeServingPoints(rallies) {
+export function computeServingPoints(rallies, contacts = []) {
+  // The player credited with the serve wins over the server saved on the rally:
+  // in some older matches the rally's server was off after a sub.
+  const servedBy = new Map();
+  for (const c of contacts) {
+    if (c.action === 'serve' && !c.opponent_contact && inRally(c) && c.player_id) servedBy.set(`${c.set_id}:${c.rally_number}`, c.player_id);
+  }
   const pts = {};
   for (const r of rallies) {
-    if (r.serve_side === 'us' && r.point_winner === 'us' && r.server_player_id) {
-      const pid = r.server_player_id;
-      pts[pid] = (pts[pid] ?? 0) + 1;
-    }
+    if (r.serve_side !== 'us' || r.point_winner !== 'us') continue;
+    const pid = servedBy.get(`${r.set_id}:${r.rally_number}`) ?? r.server_player_id;
+    if (pid) pts[pid] = (pts[pid] ?? 0) + 1;
   }
   return pts;
 }
@@ -418,35 +432,58 @@ export function computePlayerRotationPassing(contacts, playerId) {
 }
 
 /**
- * In-System vs Out-of-System first-ball offense stats.
+ * In-System vs Out-of-System attack stats.
  *
- * IS  = serve-receive pass rated 3 → track the first attack outcome after that pass
- * OOS = pass rated 1 or 2 → same
- * Rating 0 (ace against us) is excluded.
+ * Every swing is judged by the ball that set it up: the serve-receive pass or dig right
+ * before it, rated 1-3. IS = 3s, or 2s and 3s if the coach picked that in Settings
+ * (passes and digs are set separately). OOS = the other rated balls.
+ * Digs nobody rated can't be placed, so their swings are left out and counted in
+ * total.unrated. A pass rated 0 is an ace against us, so there is no swing.
  *
- * "First offensive contact" after the pass (by timestamp):
- *   action='attack'                             → TA (K if kill, AE if error)
- *   action='set', result='ball_handling_error'  → TA + AE (BHE / lift)
- * If the ball returns to our side and there are more attacks, they are NOT counted.
+ * Stats per slot: ta, k, ae, win (we won the rally), k_pct, hit_pct, win_pct
  *
- * Stats per IS/OOS slot: ta, k, ae, win, k_pct, hit_pct, win_pct
- *
- * Returns { byRotation: { 1..6: { is: {...}, oos: {...} } }, total: same }
+ * Returns { byRotation: { 1..6: { is, oos } }, total: { is, oos, p3, unrated } }
+ * total.p3 = 3 passes only, whatever the settings. 3OPT% reads it.
  */
 
-// Build a rally lookup Map keyed by "set_id_rally_number".
+// The first swing after each serve-receive pass or dig, before the next one.
+// `ours` = one rally's contacts, our side only. rating is null for an unrated dig.
+function firstSwings(ours) {
+  const at = (c) => c.timestamp ?? c.id ?? 0;
+  const out = [];
+  let ball = null;
+  for (const c of [...ours].sort((a, b) => at(a) - at(b))) {
+    if (c.action === 'pass') {
+      ball = { touch: c, rating: parseInt(c.result, 10) || null, isPass: true };
+    } else if (c.action === 'dig' && (c.result === 'success' || c.result === 'freeball')) {
+      ball = { touch: c, rating: c.dig_rating || null, isPass: false };
+    } else if (c.action === 'attack' && ball) {
+      out.push({ ...ball, attack: c });
+      ball = null;
+    }
+  }
+  return out;
+}
+
 // Shared by computeISvsOOS, computeTransitionAttack, computeFreeDigWin, computeFreeballOutcomes
 // so the Map is only built once per stats computation rather than 4 separate times.
 function buildRallyMap(rallies) {
   return new Map(rallies.map((r) => [`${r.set_id}_${r.rally_number}`, r]));
 }
 
+// Corrections and typed-in totals carry rally_number 0, which is also the real first
+// rally of a set. They belong to no rally, so anything rally-based must skip them.
+export const inRally = (c) => !c.synthetic && c.rally_number != null;
+
+// A free ball rated 0 couldn't be played: it's their point.
+export const isFreeZero = (c) => c.action === 'dig' && c.result === 'freeball' && c.dig_rating === 0;
+
 // Group our (non-opponent) contacts by rally key. Pass sorted=true to sort
 // each bucket by timestamp ascending (needed for sequence-dependent functions).
 function groupContactsByRally(contacts, sorted = false) {
   const map = new Map();
   for (const c of contacts) {
-    if (c.opponent_contact) continue;
+    if (c.opponent_contact || !inRally(c)) continue;
     const key = `${c.set_id}_${c.rally_number}`;
     if (!map.has(key)) map.set(key, []);
     map.get(key).push(c);
@@ -457,58 +494,33 @@ function groupContactsByRally(contacts, sorted = false) {
   return map;
 }
 
-export function computeISvsOOS(contacts, rallies, rallyMap = buildRallyMap(rallies)) {
-  const mkSlot = () => ({ ta: 0, k: 0, ae: 0, win: 0 });
+export function computeISvsOOS(contacts, rallies, rallyMap = buildRallyMap(rallies), isMin = inSystemMin()) {
+  const mkSlot = () => ({ ta: 0, k: 0, ae: 0, win: 0, decided: 0 });
   const byRotation = {};
   for (let r = 1; r <= 6; r++) byRotation[r] = { is: mkSlot(), oos: mkSlot() };
-  const total = { is: mkSlot(), oos: mkSlot() };
+  const total = { is: mkSlot(), oos: mkSlot(), p3: mkSlot() };
+  let unrated = 0;
 
-  const contactsByRally = groupContactsByRally(contacts);
+  for (const [key, rallyContacts] of groupContactsByRally(contacts)) {
+    // Some older matches kept their touches but not who won each rally: their hits
+    // still count, just not toward win %.
+    const winner = rallyMap.get(key)?.point_winner;
 
-  for (const [key, rallyContacts] of contactsByRally) {
-    const rally = rallyMap.get(key);
-    if (!rally) continue;
-
-    // Find the serve-receive pass (rating 1-3; skip 0 = ace against us)
-    const pass = rallyContacts
-      .filter((c) => c.action === 'pass' && parseInt(c.result, 10) >= 1)
-      .sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0))[0];
-    if (!pass) continue;
-
-    const rating = parseInt(pass.result, 10);
-    const isIS = rating === 3;
-
-    // Collect all offensive contacts after the pass, sorted earliest-first.
-    // We then pick the terminal one: first kill, then first error, then last
-    // attempt. This handles multi-swing rallies where an earlier "attempt"
-    // precedes the eventual kill rather than locking in a 0-kill result.
-    const passTs = pass.timestamp ?? 0;
-    const attacks = rallyContacts
-      .filter((c) => {
-        const ts = c.timestamp ?? 0;
-        if (ts <= passTs) return false;
-        return (
-          c.action === 'attack' ||
-          (c.action === 'set' && c.result === 'ball_handling_error')
-        );
-      })
-      .sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0));
-    if (!attacks.length) continue;
-
-    const atk =
-      attacks.find((c) => c.result === 'kill') ??
-      attacks.find((c) => c.result === 'error' || c.result === 'ball_handling_error') ??
-      attacks[attacks.length - 1];
-
-    const won  = rally.point_winner === 'us' ? 1 : 0;
-    const isK  = atk.result === 'kill';
-    const isAE = atk.result === 'error' || atk.result === 'ball_handling_error';
-
-    const bucket   = isIS ? 'is' : 'oos';
-    const rotSlot  = byRotation[pass.rotation_num];
-    const acc = (s) => { s.ta++; if (isK) s.k++; if (isAE) s.ae++; s.win += won; };
-    acc(total[bucket]);
-    if (rotSlot) acc(rotSlot[bucket]);
+    for (const { touch, rating, isPass, attack } of firstSwings(rallyContacts)) {
+      if (rating == null) { if (!isPass) unrated++; continue; }
+      const acc = (s) => {
+        s.ta++;
+        if (winner) s.decided++;
+        if (winner === 'us') s.win++;
+        if (attack.result === 'kill')  s.k++;
+        if (attack.result === 'error') s.ae++;
+      };
+      const bucket  = rating >= (isPass ? isMin.pass : isMin.dig) ? 'is' : 'oos';
+      const rotSlot = byRotation[touch.rotation_num];
+      acc(total[bucket]);
+      if (rotSlot) acc(rotSlot[bucket]);
+      if (isPass && rating === 3) acc(total.p3);
+    }
   }
 
   // Derive percentage fields
@@ -516,13 +528,13 @@ export function computeISvsOOS(contacts, rallies, rallyMap = buildRallyMap(ralli
     ...s,
     k_pct:   div(s.k, s.ta),
     hit_pct: div(s.k - s.ae, s.ta),
-    win_pct: div(s.win, s.ta),
+    win_pct: div(s.win, s.decided),
   });
   const deriveGroup = (g) => ({ is: derive(g.is), oos: derive(g.oos) });
 
   return {
     byRotation: Object.fromEntries(Object.entries(byRotation).map(([r, g]) => [r, deriveGroup(g)])),
-    total:      deriveGroup(total),
+    total:      { ...deriveGroup(total), p3: derive(total.p3), unrated },
   };
 }
 
@@ -629,9 +641,9 @@ export function computeTransitionAttack(contacts, rallies, rallyMap = buildRally
  * Scoring run breakdown by rotation.
  * A run = 2+ consecutive rallies won by us. Runs reset at set boundaries.
  * "Belongs to" the rotation where the run started.
- * A stint = 1+ consecutive rallies won by us (includes single-point runs
- * that don't otherwise qualify as a "run") — used for avg_stint, the true
- * average number of points scored each time this rotation comes up.
+ * avg_stint = points we score per visit to a rotation. A visit is every rally in a row
+ * played in it, receiving and serving. Each point counts for the rotation it was won in,
+ * and visits with no points count as 0.
  *
  * Returns { byRotation: { 1..6: { max_run, avg_run, avg_stint, runs_3plus, runs_5plus, total_runs } }, total: same }
  */
@@ -646,10 +658,6 @@ export function computeRunsByRotation(rallies) {
   const tot = mkSlot();
 
   const record = (len, rot) => {
-    if (len < 1) return;
-    const addStint = (s) => { s.total_stints++; s.stint_pts += len; };
-    if (rot >= 1 && rot <= 6) addStint(byRotation[rot]);
-    addStint(tot);
     if (len < 2) return;
     const add = (s) => {
       s.max_run = Math.max(s.max_run, len);
@@ -663,8 +671,17 @@ export function computeRunsByRotation(rallies) {
     add(tot);
   };
 
-  let len = 0, startRot = null, prevSetId = null;
+  let len = 0, startRot = null, prevSetId = null, visitRot = null;
   for (const rally of sorted) {
+    const rot = rally.our_rotation;
+    if (rot >= 1 && rot <= 6) {
+      const newVisit = rally.set_id !== prevSetId || rot !== visitRot;
+      for (const s of [byRotation[rot], tot]) {
+        if (newVisit) s.total_stints++;
+        if (rally.point_winner === 'us') s.stint_pts++;
+      }
+    }
+    visitRot = rot;
     if (rally.set_id !== prevSetId) { record(len, startRot); len = 0; startRot = null; prevSetId = rally.set_id; }
     if (rally.point_winner === 'us') {
       if (len === 0) startRot = rally.our_rotation;
@@ -755,11 +772,12 @@ export function computeDigToKill(contacts, rallies, rallyMap = buildRallyMap(ral
     if (!rally) continue;
     const won = rally.point_winner === 'us' ? 1 : 0;
 
-    const digs = rallyContacts.filter(c => c.action === 'dig' && c.result === 'success');
-    if (!digs.length) continue;
+    // Any later dig ends this one's window, free balls included.
+    const digs = rallyContacts.filter(c => c.action === 'dig' && (c.result === 'success' || c.result === 'freeball'));
 
     for (let i = 0; i < digs.length; i++) {
       const dig    = digs[i];
+      if (dig.result !== 'success') continue;
       const nextDig = digs[i + 1];
       const digTs  = dig.timestamp ?? 0;
       const nextTs = nextDig != null ? (nextDig.timestamp ?? Infinity) : Infinity;
@@ -808,13 +826,20 @@ export function computeDigToKill(contacts, rallies, rallyMap = buildRallyMap(ral
  * Returns earned / given / free detail objects and totals.
  *
  * EARNED  — our team actively scores: ACE, K, SBLK, HBLK
- * GIVEN   — our errors concede a point: SE, AE, P0, Lift, Dbl, Net
- * FREE    — opponent errors give us a point: opp SE, AE, BHE, Net
+ * GIVEN   — our own errors hand them a point: SE, AE, BHE, Drop, Lift, Dbl, Net, Rot,
+ *           and a free ball we couldn't play (rated 0)
+ * FREE    — opponent errors give us a point: opp SE, AE, BHE, Net, Rot
+ * OPP EARNED — the opponent actively scores: their K, ACE (our 0 pass), BLK
+ * Together they are every tagged point: scored (earned + free) and conceded (given + opp).
+ *
+ * A blocked swing is saved as both our attack error and their block. It counts once here,
+ * as their block, so AE in this breakdown is lower than AE everywhere else.
  */
 export function computePointQuality(contacts) {
   const earned = { ace: 0, k: 0, sblk: 0, hblk: 0 };
-  const given  = { se: 0, ae: 0, p0: 0, lift: 0, dbl: 0, net: 0, rot: 0 };
-  const free   = { se: 0, ae: 0, bhe: 0, net: 0 };
+  const given  = { se: 0, ae: 0, bhe: 0, drop: 0, free0: 0, lift: 0, dbl: 0, net: 0, rot: 0 };
+  const opp    = { k: 0, ace: 0, blk: 0 };
+  const free   = { se: 0, ae: 0, bhe: 0, net: 0, rot: 0 };
 
   for (const c of contacts) {
     const n = c.count ?? 1; // box scores hold totals; video corrections can be negative
@@ -823,6 +848,8 @@ export function computePointQuality(contacts) {
       else if (c.action === 'attack' && c.result === 'error')               free.ae += n;
       else if (c.action === 'error'  && c.result === 'ball_handling_error') free.bhe += n;
       else if (c.action === 'error'  && c.result === 'net')                 free.net += n;
+      else if (c.action === 'error'  && c.result === 'rotation_error')      free.rot += n;
+      else if (c.action === 'attack' && c.result === 'kill')                opp.k += n;
     } else {
       if      (c.action === 'serve'  && c.result === 'ace')    earned.ace += n;
       else if (c.action === 'attack' && c.result === 'kill')   earned.k += n;
@@ -830,8 +857,11 @@ export function computePointQuality(contacts) {
       else if (c.action === 'block'  && c.result === 'assist') earned.hblk += 0.5 * n; // 2 contacts per event → each counts 0.5
 
       if      (c.action === 'serve'  && c.result === 'error')  given.se += n;
-      else if (c.action === 'attack' && c.result === 'error')  given.ae += n;
-      else if (c.action === 'pass'   && c.result === '0')      given.p0 += n;
+      else if (c.action === 'attack' && c.result === 'error')  { if (c.error_type === 'blk') opp.blk += n; else given.ae += n; }
+      else if (c.action === 'pass'   && c.result === '0')      opp.ace += n;
+      else if (c.action === 'set'    && c.result === 'ball_handling_error')      given.bhe += n;
+      else if (c.action === 'freeball_receive' && c.result === 'free_ball_error') given.drop += n;
+      else if (isFreeZero(c))                                                    given.free0 += n;
       else if (c.action === 'error'  && c.result === 'lift')   given.lift += n;
       else if (c.action === 'error'  && c.result === 'double') given.dbl += n;
       else if (c.action === 'error'  && c.result === 'net')              given.net += n;
@@ -840,17 +870,22 @@ export function computePointQuality(contacts) {
   }
 
   const earnedTotal = earned.ace + earned.k + earned.sblk + earned.hblk;
-  const givenTotal  = given.se + given.ae + given.p0 + given.lift + given.dbl + given.net + given.rot;
-  const freeTotal   = free.se + free.ae + free.bhe + free.net;
+  const givenTotal  = Object.values(given).reduce((a, b) => a + b, 0);
+  const oppTotal    = Object.values(opp).reduce((a, b) => a + b, 0);
+  const freeTotal   = Object.values(free).reduce((a, b) => a + b, 0);
   const scored      = earnedTotal + freeTotal;
 
   return {
     earned: { ...earned, total: earnedTotal },
     given:  { ...given,  total: givenTotal  },
     free:   { ...free,   total: freeTotal   },
+    opp:    { ...opp,    total: oppTotal    },
     scored,
+    conceded: givenTotal + oppTotal,
     earned_pct: scored > 0 ? earnedTotal / scored : null,
     free_pct:   scored > 0 ? freeTotal   / scored : null,
+    // Of all points either side earned, our share. No opponent stats = nothing to compare.
+    earned_share: oppTotal > 0 ? earnedTotal / (earnedTotal + oppTotal) : null,
   };
 }
 
@@ -884,6 +919,7 @@ export function computePointGaps(sets, contacts) {
 export function computePointPaths(contacts, rallies) {
   const byRally = new Map();
   for (const c of contacts) {
+    if (!inRally(c)) continue;
     const key = `${c.set_id}_${c.rally_number}`;
     if (!byRally.has(key)) byRally.set(key, []);
     byRally.get(key).push(c);
@@ -907,9 +943,11 @@ export function computePointPaths(contacts, rallies) {
     const won    = point_winner === 'us';
 
     const ourEarned  = has(ours, 'attack', ['kill']) || has(ours, 'block', ['solo', 'assist']);
-    const ourErr     = has(ours, 'attack', ['error']) || has(ours, 'error')
-      || has(ours, 'set', ['ball_handling_error']) || ours.some((c) => c.result === 'free_ball_error');
-    const oppEarned  = has(theirs, 'attack', ['kill']) || has(theirs, 'block', ['solo', 'assist'])
+    // A blocked hit is their block (Oppo Earned), not our error.
+    const blocked    = ours.some((c) => c.action === 'attack' && c.result === 'error' && c.error_type === 'blk');
+    const ourErr     = ours.some((c) => c.action === 'attack' && c.result === 'error' && c.error_type !== 'blk') || has(ours, 'error')
+      || has(ours, 'set', ['ball_handling_error']) || ours.some((c) => c.result === 'free_ball_error' || isFreeZero(c));
+    const oppEarned  = blocked || has(theirs, 'attack', ['kill']) || has(theirs, 'block', ['solo', 'assist'])
       || has(theirs, 'serve', ['ace']);
     const oppErr     = has(theirs, 'attack', ['error']) || has(theirs, 'error')
       || has(theirs, 'set', ['ball_handling_error']);
@@ -955,15 +993,15 @@ export function computePointPaths(contacts, rallies) {
 
 /**
  * Kill% and Hit% by pass rating (xK%, xHIT%) — per attacker.
- * For each rally containing a rated pass (1/2/3), finds the first attack
- * by any of our players after that pass and tracks k/ae/ta per rating.
+ * For each rated pass (1/2/3), takes the first swing off that pass. A swing that comes
+ * after a later dig belongs to the dig, not the pass, so it isn't counted here.
  * Returns { [playerId]: { xk1, xk1_ta, xk2, xk2_ta, xk3, xk3_ta,
  *                         xhit1, xhit2, xhit3 } }
  */
 export function computeXKByPassRating(contacts) {
   const byRally = new Map();
   for (const c of contacts) {
-    if (c.opponent_contact) continue;
+    if (c.opponent_contact || !inRally(c)) continue;
     const key = `${c.set_id}:${c.rally_number}`;
     if (!byRally.has(key)) byRally.set(key, []);
     byRally.get(key).push(c);
@@ -971,20 +1009,14 @@ export function computeXKByPassRating(contacts) {
 
   const acc = {};
   for (const rallyContacts of byRally.values()) {
-    const sorted = rallyContacts.slice().sort((a, b) => (a.timestamp ?? a.id ?? 0) - (b.timestamp ?? b.id ?? 0));
-
-    const passIdx = sorted.findIndex(c => c.action === 'pass' && ['1', '2', '3'].includes(String(c.result)));
-    if (passIdx === -1) continue;
-
-    const rating = String(sorted[passIdx].result);
-    const firstAttack = sorted.slice(passIdx + 1).find(c => c.action === 'attack' && c.player_id);
-    if (!firstAttack) continue;
-
-    const pid = String(firstAttack.player_id);
-    acc[pid] ??= { '1': { ta: 0, k: 0, ae: 0 }, '2': { ta: 0, k: 0, ae: 0 }, '3': { ta: 0, k: 0, ae: 0 } };
-    acc[pid][rating].ta++;
-    if (firstAttack.result === 'kill')  acc[pid][rating].k++;
-    if (firstAttack.result === 'error') acc[pid][rating].ae++;
+    for (const { rating, isPass, attack } of firstSwings(rallyContacts)) {
+      if (!isPass || rating == null || !attack.player_id) continue;
+      const pid = String(attack.player_id);
+      acc[pid] ??= { '1': { ta: 0, k: 0, ae: 0 }, '2': { ta: 0, k: 0, ae: 0 }, '3': { ta: 0, k: 0, ae: 0 } };
+      acc[pid][rating].ta++;
+      if (attack.result === 'kill')  acc[pid][rating].k++;
+      if (attack.result === 'error') acc[pid][rating].ae++;
+    }
   }
 
   const result = {};
@@ -1076,7 +1108,7 @@ export async function computeMatchStats(matchId) {
     digToKill,
     runs:             computeRunsByRotation(rallies),
     pointQuality:     computePointQuality(contacts),
-    servingPoints:    computeServingPoints(rallies),
+    servingPoints:    computeServingPoints(rallies, contacts),
     timeoutEffect:    computeTimeoutEffectiveness(timeouts, rallies),
     timeouts,
     setsPlayed,
@@ -1114,12 +1146,13 @@ export function filterMatches(matches, filters = {}) {
   });
 }
 
-// Exhibitions don't count toward a season's stats or record, same as every other
-// page, unless the coach picked them (by type or by match).
-const countsForSeason = (filters = {}) => {
-  const showExhibition = filters.matchType?.includes('exhibition') || filters.matchIds?.length;
-  return (m) => showExhibition || m.match_type !== 'exhibition';
-};
+// Only finished matches count toward a season's stats, so the match count, the record
+// and every total describe the same games. Exhibitions don't count either, unless the
+// coach picked them by type. Matches picked one by one always count.
+const showsExhibition = (filters) => !!(filters.matchType?.includes('exhibition') || filters.matchIds?.length);
+const countsForSeason = (filters = {}) => (m) =>
+  (filters.matchIds?.length ? m.status !== MATCH_STATUS.SCHEDULED : m.status === MATCH_STATUS.COMPLETE)
+  && (showsExhibition(filters) || m.match_type !== 'exhibition');
 
 /**
  * Fetches and aggregates all stats for an entire season.
@@ -1135,20 +1168,19 @@ export async function computeSeasonStats(seasonId, filters = {}) {
 
   const filtered = filterMatches(matches, filters);
   matches = filtered.filter(countsForSeason(filters));
-  const exhibitionsSkipped = filtered.filter(m => m.status !== MATCH_STATUS.SCHEDULED).length
-    - matches.filter(m => m.status !== MATCH_STATUS.SCHEDULED).length;
+  const exhibitionsSkipped = showsExhibition(filters) ? 0
+    : filtered.filter(m => m.status !== MATCH_STATUS.SCHEDULED && m.match_type === 'exhibition').length;
+  // Started but never finished: left out, and named on the page so the coach can finish or delete them.
+  const unfinished = filters.matchIds?.length ? []
+    : filtered.filter(m => m.status === MATCH_STATUS.IN_PROGRESS && (showsExhibition(filters) || m.match_type !== 'exhibition'));
 
-  if (!matches.length) return { empty: true, totalMatchCount, exhibitionsSkipped };
+  if (!matches.length) return { empty: true, totalMatchCount, exhibitionsSkipped, unfinished };
 
   const matchIds = matches.map(m => m.id);
-  // Exclude scheduled (future) matches from denominators — they have no sets/data yet.
-  const playedMatchIds = matches
-    .filter(m => m.status !== MATCH_STATUS.SCHEDULED)
-    .map(m => m.id);
   const [contacts, rallies, setsPerMatch, playerPositions, oppScored, ourScored, timeouts, setRows] = await Promise.all([
     getContactsForMatches(matchIds),
     getRalliesForMatches(matchIds),
-    getBatchSetsPlayedCount(playedMatchIds),
+    getBatchSetsPlayedCount(matchIds),
     getPlayerPositionsForMatches(matchIds),
     getOppScoredForMatches(matchIds),
     getOurScoredForMatches(matchIds),
@@ -1187,13 +1219,14 @@ export async function computeSeasonStats(seasonId, filters = {}) {
     digToKill:        digToKillSeason,
     runs:             computeRunsByRotation(rallies),
     pointQuality:     computePointQuality(contacts),
-    servingPoints:    computeServingPoints(rallies),
+    servingPoints:    computeServingPoints(rallies, contacts),
     timeoutEffect:    computeTimeoutEffectiveness(timeouts, rallies),
-    trends:           computePlayerTrends(matches.filter(m => m.status !== MATCH_STATUS.SCHEDULED), contacts, setsPerMatch, playerPositions),
+    trends:           computePlayerTrends(matches, contacts, setsPerMatch, playerPositions),
     setsPlayed,
-    matchCount:       playedMatchIds.length,
+    matchCount:       matches.length,
     totalMatchCount,
     exhibitionsSkipped,
+    unfinished,
     wins,
     losses,
     oppScored,
@@ -1282,20 +1315,23 @@ export function computeSetTrends(contacts, sets) {
   const setNumById = Object.fromEntries(sets.map(s => [s.id, s.set_number]));
   const bySet = {};
   for (const c of contacts) {
+    if (c.opponent_contact) continue; // their kills and errors aren't ours
     const sn = setNumById[c.set_id];
     if (!sn) continue;
+    const n = c.count ?? 1;
     if (!bySet[sn]) bySet[sn] = { ta: 0, k: 0, ae: 0, pa: 0, p0: 0, p1: 0, p2: 0, p3: 0, sa: 0, ace: 0, se: 0 };
     const s = bySet[sn];
     if (c.action === 'attack') {
-      s.ta++; if (c.result === 'kill') s.k++; if (c.result === 'error') s.ae++;
+      s.ta += n; if (c.result === 'kill') s.k += n; if (c.result === 'error') s.ae += n;
     } else if (c.action === 'pass') {
-      s.pa++;
-      if (c.result === '0') s.p0++;
-      else if (c.result === '1') s.p1++;
-      else if (c.result === '2') s.p2++;
-      else if (c.result === '3') s.p3++;
+      if (isUnratedPass(c)) continue;
+      s.pa += n;
+      if (c.result === '0') s.p0 += n;
+      else if (c.result === '1') s.p1 += n;
+      else if (c.result === '2') s.p2 += n;
+      else if (c.result === '3') s.p3 += n;
     } else if (c.action === 'serve') {
-      s.sa++; if (c.result === 'ace') s.ace++; if (c.result === 'error') s.se++;
+      s.sa += n; if (c.result === 'ace') s.ace += n; if (c.result === 'error') s.se += n;
     }
   }
   return Object.entries(bySet)
@@ -1304,7 +1340,7 @@ export function computeSetTrends(contacts, sets) {
       name:  `Set ${sn}`,
       'K%':  s.ta ? Math.round(s.k / s.ta * 100) : 0,
       'HIT%': s.ta ? Math.round((s.k - s.ae) / s.ta * 100) : 0,
-      'APR': s.pa ? Math.round(((s.p1 * 1 + s.p2 * 2 + s.p3 * 3) / s.pa) * 100) / 100 : 0,
+      'APR': s.pa ? Math.round(((s.p1 * 1 + s.p2 * 2 + s.p3 * 3) / s.pa) * 100) / 100 : null, // no rated passes = blank, not 0
       'ACE%': s.sa ? Math.round(s.ace / s.sa * 100) : 0,
       'SE%':  s.sa ? Math.round(s.se  / s.sa * 100) : 0,
     }));
@@ -1368,34 +1404,6 @@ export function computePQ(rallies, priorP = WP_FALLBACK_P, priorQ = WP_FALLBACK_
   return { p: pAlpha / (pAlpha + pBeta), q: qAlpha / (qAlpha + qBeta), pAlpha, pBeta, qAlpha, qBeta };
 }
 
-// Expected points scored by us when starting a set at 0–0 in a given rotation / serve side.
-// Rotation-cycling DP (our rotation advances only when we side out); returns E[our_score].
-export function computeExpectedPts(rotationRates, startRot, serveSide, isDecider = false) {
-  const target = isDecider ? 15 : 25;
-  const memo = new Map();
-
-  function dp(s1, s2, rot, side) {
-    if (s1 >= target && s1 - s2 >= 2) return s1;
-    if (s2 >= target && s2 - s1 >= 2) return s1;
-    if (s1 > 50 || s2 > 50) return s1;
-    const key = `${s1},${s2},${rot},${side}`;
-    if (memo.has(key)) return memo.get(key);
-    const rates = rotationRates?.[rot] ?? { so_pct: WP_FALLBACK_P, bp_pct: WP_FALLBACK_Q };
-    const w = side === 'them' ? rates.so_pct : rates.bp_pct;
-    let val;
-    if (side === 'them') {
-      const nextRot = (rot % 6) + 1;
-      val = w * dp(s1 + 1, s2, nextRot, 'us') + (1 - w) * dp(s1, s2 + 1, rot, 'them');
-    } else {
-      val = w * dp(s1 + 1, s2, rot, 'us') + (1 - w) * dp(s1, s2 + 1, rot, 'them');
-    }
-    memo.set(key, val);
-    return val;
-  }
-
-  return dp(0, 0, startRot ?? 1, serveSide === 'us' ? 'us' : 'them');
-}
-
 export function computeSetWinProb(p, q, ourScore, oppScore, serveSide, isDecider = false, externalMemo = null) {
   const target = isDecider ? 15 : 25;
   // Callers that re-evaluate the same (p, q) many times (e.g. computePlayerWPA across
@@ -1427,8 +1435,7 @@ export function computeSetWinProb(p, q, ourScore, oppScore, serveSide, isDecider
 // mean of a Beta-distributed estimate — most sharply wrong early in a season or
 // against a new opponent, where the estimate rests on very little evidence.
 // Plugging a single point estimate into a nonlinear win-probability curve
-// systematically overstates confidence (measured directly against a real
-// season: see MATCH_WP_CALIBRATION below). This version instead averages the
+// systematically overstates confidence. This version instead averages the
 // same DP across a fixed grid of plausible p/q values drawn from that Beta
 // uncertainty, so a confident estimate (lots of evidence, narrow spread) and a
 // shaky one (little evidence, wide spread) no longer produce equally-certain
@@ -1532,67 +1539,6 @@ export function computeMatchWinProb(pCurrentSet, pFutureSet, ourSets, oppSets, s
   return pCurrentSet * winAfter + (1 - pCurrentSet) * loseAfter;
 }
 
-// ── Win-probability calibration ──────────────────────────────────────────────
-// computeSetWinProbUncertain() above fixes most of the overconfidence problem
-// structurally (it no longer treats a shaky estimate as certain), but a real
-// season replay still showed a smaller residual gap on top of that — these
-// tables are a thin empirical correction for what's left over, not a
-// replacement for the uncertainty-awareness above. [rawModelOutput,
-// whatActuallyHappened] pairs, measured by replaying a real season's
-// rally-by-rally history point-in-time (no lookahead) through
-// computeSetWinProbUncertain/computeMatchWinProb against real match/set
-// outcomes. Derived from one team's 2026 season (44 matches, ~4,200 points) —
-// re-derive from a fresh backup export periodically as more data accumulates
-// or before relying on this for a very different-sized program.
-const MATCH_WP_CALIBRATION = [
-  [0,     0],
-  [0.034, 0.015],
-  [0.151, 0.087],
-  [0.249, 0.184],
-  [0.345, 0.275],
-  [0.446, 0.282],
-  [0.548, 0.384],
-  [0.649, 0.532],
-  [0.746, 0.612],
-  [0.852, 0.780],
-  [0.968, 0.958],
-  [1,     1],
-];
-
-const SET_WP_CALIBRATION = [
-  [0,     0],
-  [0.034, 0.058],
-  [0.150, 0.093],
-  [0.253, 0.183],
-  [0.349, 0.296],
-  [0.449, 0.372],
-  [0.552, 0.499],
-  [0.648, 0.517],
-  [0.749, 0.678],
-  [0.848, 0.838],
-  [0.971, 0.962],
-  [1,     1],
-];
-
-// Piecewise-linear lookup through a sorted [rawProb, actualRate] table.
-function calibrateWinProb(rawProb, table) {
-  if (rawProb <= table[0][0]) return table[0][1];
-  const last = table[table.length - 1];
-  if (rawProb >= last[0]) return last[1];
-  for (let i = 1; i < table.length; i++) {
-    const [x1, y1] = table[i - 1];
-    const [x2, y2] = table[i];
-    if (rawProb <= x2) {
-      const t = (rawProb - x1) / (x2 - x1);
-      return y1 + t * (y2 - y1);
-    }
-  }
-  return rawProb;
-}
-
-export function calibrateMatchWinProb(rawProb) { return calibrateWinProb(rawProb, MATCH_WP_CALIBRATION); }
-export function calibrateSetWinProb(rawProb)   { return calibrateWinProb(rawProb, SET_WP_CALIBRATION); }
-
 // What WPA needs to know about each set: is it finished, and is it a deciding set
 // played to 15. Returns { [setId]: { done, short } }.
 export function wpaSetInfo(matches, sets) {
@@ -1605,16 +1551,15 @@ export function wpaSetInfo(matches, sets) {
 }
 
 // Per-player Win Probability Added (WPA) using a rally-by-rally Markov delta.
-// For each rally: compute WP_before and WP_after using the same uncertainty-aware,
-// calibrated model as the live win-probability meter (computeSetWinProbUncertain +
-// calibrateSetWinProb), then attribute the delta (WP_after − WP_before) to the
+// For each rally: compute WP_before and WP_after using the same uncertainty-aware
+// model as the live win-probability meter (computeSetWinProbUncertain), then attribute the delta (WP_after − WP_before) to the
 // terminal-contact player. pAlpha/pBeta/qAlpha/qBeta are the Beta-shape params from
 // computePQ (same blended prior/live estimate used for the live meter).
 //
 // Terminal contact attribution (our team only):
 //   We won  → ACE (server), KILL (attacker), BS (blocker), BA (split between assisters)
 //   We lost → SE (server via rally.server_player_id), AE (attacker), P0 (passer),
-//              error-action (BHE/lift/net/rotation), BE (blocker)
+//              error-action (lift/double/net/rotation), BHE, DROP, free ball rated 0, BE (blocker)
 //   Opponent error / opponent earned point → unattributed
 //
 // Returns { [playerId]: { wpa, wpa_pos, wpa_neg, wpa_count } }
@@ -1643,12 +1588,13 @@ export function computePlayerWPA(
         sum += computeSetWinProb(pPoints[i], qPoints[j], ourScore, oppScore, serveSide, isDecider, grid[i][j]);
       }
     }
-    return calibrateSetWinProb(sum / (pPoints.length * qPoints.length));
+    return sum / (pPoints.length * qPoints.length);
   }
 
   // Group all contacts (incl. opponent) by set_id + rally_number
   const contactsByRally = new Map();
   for (const c of contacts) {
+    if (!inRally(c)) continue;
     const key = `${c.set_id}_${c.rally_number}`;
     if (!contactsByRally.has(key)) contactsByRally.set(key, []);
     contactsByRally.get(key).push(c);
@@ -1711,13 +1657,15 @@ export function computePlayerWPA(
         const ae  = ours.find(c => c.action === 'attack' && c.result === 'error');
         const p0  = ours.find(c => c.action === 'pass'   && c.result === '0');
         const err = ours.find(c => c.action === 'error');
+        const err2 = ours.find(c => c.result === 'ball_handling_error' || c.result === 'free_ball_error' || isFreeZero(c));
         const be  = ours.find(c => c.action === 'block'  && c.result === 'error');
         if (se) {
-          const pid = rally.server_player_id ? String(rally.server_player_id) : se.player_id ? String(se.player_id) : null;
+          const pid = se.player_id ? String(se.player_id) : rally.server_player_id ? String(rally.server_player_id) : null;
           if (pid) attributions.push({ pid, w: 1 });
         } else if (ae?.player_id)  attributions.push({ pid: String(ae.player_id),  w: 1 });
         else if (p0?.player_id)    attributions.push({ pid: String(p0.player_id),  w: 1 });
         else if (err?.player_id)   attributions.push({ pid: String(err.player_id), w: 1 });
+        else if (err2?.player_id)  attributions.push({ pid: String(err2.player_id), w: 1 });
         else if (be?.player_id)    attributions.push({ pid: String(be.player_id),  w: 1 });
       }
 
@@ -1877,7 +1825,7 @@ export function splitSetsByResult(sets, matchIds) {
 // Builds one win or loss bucket for computeWinCorrelation. `units` are matches or
 // sets; the accessors say how to find each unit's contacts/rallies, how many sets
 // it spans, and how much it should count.
-function buildCorrelationGroup(units, { contactsOf, ralliesOf, setsOf, weightOf }, playerPositions) {
+function buildCorrelationGroup(units, { contactsOf, ralliesOf, setsOf, weightOf, oppTracked }, playerPositions) {
   const perUnitStats = units.map((u) => {
     const uContacts = contactsOf(u);
     const uRallies  = ralliesOf(u);
@@ -1903,8 +1851,14 @@ function buildCorrelationGroup(units, { contactsOf, ralliesOf, setsOf, weightOf 
   for (const pid of Object.keys(merged.players ?? {})) {
     merged.players[pid].matchesPlayed = appearances[pid] ?? 0;
   }
-  return { ...merged, matches: units.length };
+  // Point groups per unit, for Point Battles. Matches entered without opponent stats are
+  // left out: their Oppo Earned would look like zero.
+  const pointSplits = perUnitStats.filter((_, i) => oppTracked(units[i])).map((s) => s.pointQuality);
+  return { ...merged, matches: units.length, pointSplits };
 }
+
+const matchesWithOppKills = (contacts) =>
+  new Set(contacts.filter((c) => c.opponent_contact && c.action === 'attack' && c.result === 'kill').map((c) => c.match_id));
 
 /**
  * Splits a season's matches into win-game and loss-game buckets to show which
@@ -1934,6 +1888,7 @@ export async function computeWinCorrelation(seasonId, filters = {}, { unit = 'ma
       getRalliesForMatchesWithMatchId(matchIds),
       getPlayerPositionsForMatches(matchIds),
     ]);
+    const tracked = matchesWithOppKills(contacts);
     const contactsBySet = {};
     for (const c of contacts) (contactsBySet[c.set_id] ??= []).push(c);
     const ralliesBySet = {};
@@ -1944,6 +1899,7 @@ export async function computeWinCorrelation(seasonId, filters = {}, { unit = 'ma
       ralliesOf:  (s) => ralliesBySet[s.id] ?? [],
       setsOf:     () => 1,
       weightOf:   (s) => setCloseness(s.our_score, s.opp_score),
+      oppTracked: (s) => tracked.has(s.match_id),
     };
     return {
       win:  buildCorrelationGroup(won,  access, playerPositions),
@@ -1963,6 +1919,7 @@ export async function computeWinCorrelation(seasonId, filters = {}, { unit = 'ma
     getPlayerPositionsForMatches(matchIds),
   ]);
 
+  const tracked = matchesWithOppKills(contacts);
   const contactsByMatch = {};
   for (const c of contacts) (contactsByMatch[c.match_id] ??= []).push(c);
   const ralliesByMatch = {};
@@ -1973,6 +1930,7 @@ export async function computeWinCorrelation(seasonId, filters = {}, { unit = 'ma
     ralliesOf:  (m) => ralliesByMatch[m.id] ?? [],
     setsOf:     (m) => setsPerMatch[m.id] ?? 1,
     weightOf:   (m) => matchCloseness(m.our_sets_won, m.opp_sets_won),
+    oppTracked: (m) => tracked.has(m.id),
   };
   return {
     win:  buildCorrelationGroup(winMatches,  access, playerPositions),
@@ -1982,7 +1940,7 @@ export async function computeWinCorrelation(seasonId, filters = {}, { unit = 'ma
 
 export function pickMetricVal(src, key, d) {
   if (src === 'rotation')     return d?.rotation?.[key];
-  if (src === 'isOos_is')     return d?.isOos?.total?.is?.[key];
+  if (src === 'isOos_p3')     return d?.isOos?.total?.p3?.[key];
   if (src === 'pointQuality') return d?.pointQuality?.[key];
   return d?.team?.[key];
 }
@@ -1998,7 +1956,7 @@ export function computeRallyHistogram(contacts) {
   if (!contacts?.length) return [];
   const lenByRally = new Map();
   for (const c of contacts) {
-    if (c.rally_number == null) continue;
+    if (!inRally(c)) continue;
     // Key on set_id+rally_number so rally counts don't bleed across sets
     const key = `${c.set_id}_${c.rally_number}`;
     lenByRally.set(key, (lenByRally.get(key) ?? 0) + 1);

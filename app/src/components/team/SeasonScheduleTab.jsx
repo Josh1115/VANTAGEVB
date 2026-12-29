@@ -1,3 +1,4 @@
+import { ratedPasses } from '../../utils/reportCardGrades';
 import { Fragment, useState, useRef } from 'react';
 import { TeamLogo } from '../../components/shared/TeamLogo';
 import { PostseasonDivider } from '../shared/PostseasonDivider';
@@ -134,7 +135,7 @@ export function SeasonScheduleTab({ seasonId }) {
         digs:    findLeader(s => s.dig  ?? 0),
         assists: findLeader(s => s.ast ?? 0),
         rec:     findLeader(s => s.pa   ?? 0),
-        apr:     findLeader(s => (s.pa  ?? 0) >= 10 ? (s.apr  ?? 0) : 0),
+        apr:     findLeader(s => ratedPasses(s) >= 10 ? (s.apr  ?? 0) : 0),
       },
     };
   }, [seasonId]);

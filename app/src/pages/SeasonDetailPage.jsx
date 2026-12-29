@@ -1,3 +1,4 @@
+import { ratedPasses } from '../utils/reportCardGrades';
 import { blockTotal } from '../stats/blockRules';
 import { Fragment, useState, useEffect, useRef } from 'react';
 import { ourShortName } from '../utils/teamLabel';
@@ -146,7 +147,7 @@ export function SeasonDetailPage() {
         digs:    findLeader(s => s.dig  ?? 0),
         assists: findLeader(s => s.ast ?? 0),
         rec:     findLeader(s => s.pa   ?? 0),
-        apr:     findLeader(s => (s.pa  ?? 0) >= 10 ? (s.apr  ?? 0) : 0),
+        apr:     findLeader(s => ratedPasses(s) >= 10 ? (s.apr  ?? 0) : 0),
       },
     };
   }, [id]);
