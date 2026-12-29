@@ -1,7 +1,6 @@
 import { totalPoints } from '../stats/setPoints';
 import { NextSetPrompt } from '../components/match/NextSetPrompt';
 import { needsNextSetChoice } from '../stats/matchSettle';
-import { blockTotal } from '../stats/blockRules';
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { weekdayOf } from '../utils/playerProfile';
 import { useLogoColor, opponentColor } from '../utils/logoColor';
@@ -502,7 +501,7 @@ const ShareCard = ({ cardRef, match, sets, stats, teamColors, seasonRecord, play
       { label: 'KILLS', entry: best(s => s.k   ?? 0) },
       { label: 'ACES',  entry: best(s => s.ace  ?? 0) },
       { label: 'DIGS',  entry: best(s => s.dig  ?? 0) },
-      { label: 'BLKS',  entry: best(blockTotal) },
+      { label: 'BLKS',  entry: best(s => s.blk ?? 0) },
       { label: 'AST',   entry: best(s => s.ast  ?? 0) },
     ];
     return rows.filter(r => r.entry !== null).map(r => ({

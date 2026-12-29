@@ -15,6 +15,7 @@ import { fmtDate, fmtHitting, fmtPct } from '../stats/formatters';
 import { currentStreak, seasonOpener, sortByDateTime, postseasonSide } from '../utils/seasonSummary';
 import { PostseasonDivider } from '../components/shared/PostseasonDivider';
 import { allTimeRank, resolveSeasonFinish, seasonTitles } from '../utils/seasonUtils';
+import { cloudSaveLine, lastCloudSave } from '../utils/lastCloudSave';
 import { computePlayerStats, computeTeamStats } from '../stats/engine';
 import { deleteMatch, getContactsForMatches } from '../stats/queries';
 import { useUiStore, selectShowToast } from '../store/uiStore';
@@ -511,6 +512,17 @@ export function HomePage() {
     const raw = getStorageItem(STORAGE_KEYS.LAST_CLOUD_SYNC);
     return raw ? Number(raw) : null;
   });
+  // The cloud's own save time: this device's note misses syncs made from Settings or another device.
+  const [cloudSave, setCloudSave] = useState(null);
+  useEffect(() => {
+    if (!session?.access_token) return;
+    let live = true;
+    lastCloudSave(session).then((r) => {
+      // Keep a sync that finished while we were asking.
+      if (live) setCloudSave((prev) => (prev?.status === 'found' && !(new Date(r.at) > new Date(prev.at)) ? prev : r));
+    });
+    return () => { live = false; };
+  }, [session]);
 
   // ── One-time "2026 season kickoff" popup ──────────────────────────────────
   // Shows once per account, on the first dashboard visit Aug 13 – Nov 30, 2026 (2026 season only).
@@ -535,6 +547,7 @@ export function HomePage() {
       const now = Date.now();
       setStorageItem(STORAGE_KEYS.LAST_CLOUD_SYNC, now);
       setLastSyncedAt(now);
+      setCloudSave({ status: 'found', at: new Date(now).toISOString() });
       if (result === 'unchanged') showToast('Already up to date — nothing new to sync.', 'success');
       else if (shouldShowSyncSteps()) setShowSyncDone(true);
       else showToast(SYNC_DONE_TOAST, 'success');
@@ -2074,7 +2087,7 @@ export function HomePage() {
               {cloudSaving ? (SYNC_STEP_LABELS[syncStep] ?? 'Syncing…') : 'Sync Now'}
             </Button>
             <p className="text-[11px] text-slate-500 text-center mt-5">
-              {lastSyncedAt ? `Last synced ${fmtRelativeTime(lastSyncedAt)}` : 'Not yet synced to the cloud'}
+              {cloudSaveLine(cloudSave, lastSyncedAt, fmtRelativeTime)}
             </p>
             <TeamEndLine teamId={defaultTeamId} />
           </div>

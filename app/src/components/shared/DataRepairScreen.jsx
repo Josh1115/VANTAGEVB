@@ -6,26 +6,11 @@ import { clearDamagedDb } from '../../db/repair';
 import { clearRestorePending } from '../../db/openState';
 import { friendlySyncError } from '../../utils/syncErrorMessage';
 import { reportError } from '../../utils/errorReporting';
+import { lastCloudSave } from '../../utils/lastCloudSave';
 
 const SUPPORT = 'vantagevb@gmail.com';
 const primary = 'w-full rounded-xl bg-primary py-3.5 text-lg font-bold text-white active:brightness-90 disabled:opacity-50';
 const secondary = 'w-full rounded-xl border border-slate-600 bg-slate-800 py-3.5 text-lg font-bold text-white active:brightness-90 disabled:opacity-50';
-
-// When was this account last saved to the cloud? { status: 'found', at } | 'none' | 'failed'.
-// Plain fetch with the token we already hold: see AuthContext on iOS and getSession().
-async function lastCloudSave(session) {
-  try {
-    const res = await fetch(
-      `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/backups?select=created_at&user_id=eq.${encodeURIComponent(session.user.id)}&order=created_at.desc&limit=1`,
-      { headers: { Authorization: `Bearer ${session.access_token}`, apikey: import.meta.env.VITE_SUPABASE_ANON_KEY, Accept: 'application/json' } },
-    );
-    if (!res.ok) return { status: 'failed' };
-    const rows = await res.json();
-    return rows?.[0]?.created_at ? { status: 'found', at: rows[0].created_at } : { status: 'none' };
-  } catch {
-    return { status: 'failed' };
-  }
-}
 
 const fmtSaved = (at) => new Date(at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
