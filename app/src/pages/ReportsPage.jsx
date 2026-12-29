@@ -24,6 +24,7 @@ import { computeStartRotations } from '../stats/startRotations';
 import { RotationSpotlight } from '../components/stats/RotationSpotlight';
 import { inSystemLabels, unratedNote } from '../stats/inSystem';
 import { PointQualityPanel } from '../components/stats/PointQualityPanel';
+import { BREAK_NEUTRAL, SIDEOUT_NEUTRAL, smallAttackSample, timeoutVsNormal } from '../stats/sampleNotes';
 import { RatioBar } from '../components/stats/RatioBar';
 import { RATIO_EDGE } from '../components/stats/ratioEdge';
 import { HittingBarChart } from '../components/charts/HittingBarChart';
@@ -1034,6 +1035,7 @@ export function ReportsPage() {
                       <div>
                         <div className={`text-3xl font-black tabular-nums ${hitColor(hit_pct)}`}>{fmtHitting(hit_pct)}</div>
                         <div className="text-[10px] text-slate-500 uppercase tracking-wide">HIT%</div>
+                        {smallAttackSample(ta) && <div className="text-[11px] font-semibold text-amber-500 mt-0.5">Small sample: {fmtCount(ta)} attack{ta === 1 ? '' : 's'}</div>}
                       </div>
                       <div className="grid grid-cols-3 gap-1 pt-2 border-t border-slate-700/50">
                         {[['ATK', sc(ta)], ['K%', fmtPct(k_pct)], ['WIN%', fmtPct(win_pct)]].map(([lbl, val]) => (
@@ -1160,7 +1162,7 @@ export function ReportsPage() {
                   const barColor = (v, hi, mid) => v >= hi ? 'bg-emerald-500' : v >= mid ? 'bg-amber-500' : 'bg-red-500';
                   const InputCard = ({ label, sub, value, neutralPct }) => {
                     const v = pct(value);
-                    const hi = neutralPct + 8; const mid = neutralPct - 5;
+                    const hi = neutralPct + 5; const mid = neutralPct - 5;
                     return (
                       <div className="bg-slate-800/60 rounded-xl p-3 text-center space-y-1.5">
                         <div className="text-[10px] font-semibold text-primary uppercase tracking-wide">{label}</div>
@@ -1170,7 +1172,7 @@ export function ReportsPage() {
                           <div className={`h-full rounded-full transition-all ${barColor(value, hi/100, mid/100)}`} style={{ width: `${v}%` }} />
                           <div className="absolute top-0 bottom-0 w-px bg-slate-400/50" style={{ left: `${neutralPct}%` }} />
                         </div>
-                        <div className="text-[9px] text-slate-600">{neutralPct}% neutral</div>
+                        <div className="text-[9px] text-slate-600">{neutralPct}% typical</div>
                       </div>
                     );
                   };
@@ -1183,8 +1185,8 @@ export function ReportsPage() {
 
                       {/* Inputs row */}
                       <div className="grid grid-cols-2 gap-2">
-                        <InputCard label="Sideout%" sub="when receiving" value={p} neutralPct={50} />
-                        <InputCard label="Break%"   sub="when serving"   value={q} neutralPct={40} />
+                        <InputCard label="Sideout%" sub="when receiving" value={p} neutralPct={SIDEOUT_NEUTRAL} />
+                        <InputCard label="Break%"   sub="when serving"   value={q} neutralPct={BREAK_NEUTRAL} />
                       </div>
 
                       {/* Conclusion — full width */}
@@ -1209,11 +1211,12 @@ export function ReportsPage() {
                   const EMPTY = { count: 0, win3: 0, total3: 0, win_pct: null };
                   const te = stats.timeoutEffect ?? { us: EMPTY, them: EMPTY };
                   const noData = te.us.count === 0 && te.them.count === 0;
+                  const basePct = te.base_pct != null ? Math.round(te.base_pct * 100) : null;
                   return (
                     <div className="bg-surface rounded-xl p-3 space-y-3">
                       <div>
                         <SectionHeader>Timeout Effectiveness</SectionHeader>
-                        <p className="text-[11px] text-slate-500 -mt-1">Our win % in the 3 rallies after each timeout</p>
+                        <p className="text-[11px] text-slate-500 -mt-1">Our win % in the 3 rallies after each timeout{basePct != null && <>, next to our normal {basePct}% of all rallies</>}</p>
                       </div>
                       {noData ? (
                         <p className="text-xs text-slate-500 text-center py-2">No timeout data in selected matches</p>
@@ -1226,14 +1229,9 @@ export function ReportsPage() {
                             const pct      = d.win_pct != null ? Math.round(d.win_pct * 100) : null;
                             const barPct   = pct ?? 0;
                             const limited  = d.count > 0 && d.count < 3;
-                            const txtColor = pct == null ? 'text-slate-400'
-                              : pct >= 55 ? 'text-emerald-400'
-                              : pct >= 40 ? 'text-amber-400'
-                              : 'text-red-400';
-                            const barColor = pct == null ? 'bg-slate-600'
-                              : pct >= 55 ? 'bg-emerald-500'
-                              : pct >= 40 ? 'bg-amber-500'
-                              : 'bg-red-500';
+                            const vs       = timeoutVsNormal(pct, basePct);
+                            const txtColor = { good: 'text-emerald-400', same: 'text-amber-400', bad: 'text-red-400' }[vs?.tone] ?? 'text-slate-400';
+                            const barColor = { good: 'bg-emerald-500', same: 'bg-amber-500', bad: 'bg-red-500' }[vs?.tone] ?? 'bg-slate-600';
                             return (
                               <div key={label} className="bg-slate-800/60 rounded-xl p-3 text-center space-y-2">
                                 {/* Header: label then TO count below */}
@@ -1250,18 +1248,18 @@ export function ReportsPage() {
                                 <div className={`text-3xl font-black tabular-nums ${txtColor}`}>
                                   {pct != null ? `${pct}%` : '—'}
                                 </div>
+                                {vs && <div className={`text-xs font-bold -mt-1 ${txtColor}`}>{vs.text}</div>}
 
-                                {/* Fill bar with 50% neutral marker */}
+                                {/* Fill bar with a marker at our normal rally win % */}
                                 <div className="relative h-2 bg-slate-700 rounded-full overflow-hidden">
                                   <div
                                     className={`h-full rounded-full transition-all duration-500 ${barColor}`}
                                     style={{ width: `${barPct}%` }}
                                   />
-                                  {/* 50% neutral line */}
-                                  <div className="absolute top-0 bottom-0 w-px bg-slate-400/60" style={{ left: '50%' }} />
+                                  {basePct != null && <div className="absolute top-0 bottom-0 w-px bg-white" style={{ left: `${basePct}%` }} />}
                                 </div>
                                 <div className="text-[9px] text-slate-600 -mt-1 flex justify-between px-0.5">
-                                  <span>0%</span><span className="text-slate-500">50% neutral</span><span>100%</span>
+                                  <span>0%</span>{basePct != null && <span className="text-slate-500">line = normal {basePct}%</span>}<span>100%</span>
                                 </div>
 
                                 {/* Rally breakdown */}

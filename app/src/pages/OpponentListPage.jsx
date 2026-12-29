@@ -1,4 +1,4 @@
-import { scoutNoteView, OUR_ROTATION_NOTE_TYPES } from '../utils/scoutNotes';
+import { scoutNoteView, AUTO_NOTE_TYPES } from '../utils/scoutNotes';
 import { exportTeamLabel } from '../utils/exportLabel';
 import { useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -66,7 +66,7 @@ function OppReportSection({ opp, tendencies, navigate }) {
 
       <div className="px-4 py-3 space-y-3">
         {/* Tendencies grouped by type */}
-        {[...TENDENCY_TYPES, ...OUR_ROTATION_NOTE_TYPES].filter(t => grouped[t.type]?.length).map(({ type, label, icon }) => (
+        {[...TENDENCY_TYPES, ...AUTO_NOTE_TYPES].filter(t => grouped[t.type]?.length).map(({ type, label, icon }) => (
           <div key={type}>
             <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500 mb-1.5 flex items-center gap-1">
               <span>{icon}</span> {label}

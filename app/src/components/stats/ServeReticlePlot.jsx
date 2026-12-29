@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { SubToggle } from './SubToggle';
+import { serveCoverage } from '../../stats/sampleNotes';
 
 const RETICLE_ZONE_GRID = [[1, 6, 5], [2, 3, 4]];
 const RW = 912, RH = 608;
@@ -37,6 +38,11 @@ export function ServeReticlePlot({ contacts, serveType, playerNames = {}, showPl
   const activePick = serverIds.includes(pick) ? pick : null;
   const serves = activePick == null ? teamServes : teamServes.filter(c => c.player_id === activePick);
 
+  // Every serve under the same filters, landing spot or not (`count` = video corrections, typed box scores)
+  const totalServes = contacts.reduce((n, c) => n + (c.action === 'serve' && !c.opponent_contact
+    && (type === 'all' || c.serve_type === type) && (activePick == null || c.player_id === activePick) ? (c.count ?? 1) : 0), 0);
+  const coverage = serveCoverage(serves.length, totalServes);
+
   const zoneCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
   for (const c of serves) if (c.zone) zoneCounts[c.zone]++;
 
@@ -62,6 +68,7 @@ export function ServeReticlePlot({ contacts, serveType, playerNames = {}, showPl
         <span className="text-yellow-400 font-bold">★ {aces} ace{aces !== 1 ? 's' : ''}</span>
         <span className="text-emerald-400 font-bold">○ {ins} in-play</span>
       </div>
+      {coverage && <p className="text-xs text-amber-500 text-center">{coverage}</p>}
       <div className="rounded-lg overflow-hidden" style={{ aspectRatio: `${RW} / ${RH}` }}>
         <svg viewBox={`0 0 ${RW} ${RH}`} style={{ width: '100%', height: '100%', display: 'block' }}>
           <rect width={RW} height={RH} fill="#0f172a" />

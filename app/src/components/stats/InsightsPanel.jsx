@@ -1,3 +1,4 @@
+import { winLossSampleNote } from '../../stats/sampleNotes';
 import { useState, useEffect } from 'react';
 import { computeWinCorrelation, computeSeasonStats, pickMetricVal, pickMetricVar } from '../../stats/engine';
 import { fmtHitting } from '../../stats/formatters';
@@ -259,6 +260,7 @@ export function InsightsPanel({ seasonId, currentStats = null, currentLabel = 'T
     { badge: '#3', cls: 'bg-orange-900/40 text-orange-400 border border-orange-700/40' },
   ];
 
+  const sampleNote = winLossSampleNote(win.matches, loss.matches, isSet);
   const recordLabel = isSet
     ? `${win.matches} sets won / ${loss.matches} lost`
     : `${win.matches}W / ${loss.matches}L`;
@@ -466,6 +468,7 @@ export function InsightsPanel({ seasonId, currentStats = null, currentLabel = 'T
               <p className="text-xs text-slate-600 mt-0.5">
                 Which player skills change the most between your wins and losses.
               </p>
+              {sampleNote && <p className="text-xs font-semibold text-amber-500 mt-1">{sampleNote}. Treat these as hints, not proof.</p>}
             </div>
             <div className="grid grid-cols-1 gap-2.5">
               {scoredPlayers.map(({ pid, key, label, fmt, higherBetter, winVal, lossVal }) => {

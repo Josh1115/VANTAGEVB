@@ -21,14 +21,14 @@ import { Spinner } from '../components/ui/Spinner';
 import { Button } from '../components/ui/Button';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { matchResult } from '../utils/matchResult';
-import { scoutNoteView, OUR_ROTATION_NOTE_TYPES } from '../utils/scoutNotes';
+import { scoutNoteView, AUTO_NOTE_TYPES } from '../utils/scoutNotes';
 
 const EditScheduledMatchModal = lazy(() => import('../components/home/EditScheduledMatchModal').then(m => ({ default: m.EditScheduledMatchModal })));
 
 const TENDENCY_LABELS = {
   serve_target: '🎯 Serve Target', attack_pattern: '📐 Attack Pattern', defense_style: '🛡️ Defense Style',
   rotation_strength: '💪 Strong Rotation', rotation_weakness: '⚠️ Weak Rotation', key_player: '⭐ Key Player', note: '📝 Note',
-  ...Object.fromEntries(OUR_ROTATION_NOTE_TYPES.map((t) => [t.type, `${t.icon} ${t.label}`])),
+  ...Object.fromEntries(AUTO_NOTE_TYPES.map((t) => [t.type, `${t.icon} ${t.label}`])),
 };
 
 function fmtTime(t) {

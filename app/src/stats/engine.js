@@ -1717,6 +1717,7 @@ export function computePlayerWPA(
  * timeouts: array of { set_id, rally_number, our_score, opp_score, side }
  * rallies:  array of { set_id, rally_number, point_winner }
  * Returns { us: { count, win3, total3, win_pct }, them: { count, win3, total3, win_pct },
+ *           base_pct: share of ALL these rallies we won (what a timeout has to beat),
  *           list: [{ set_id, rally_number, side, our_score, opp_score, won, of }] } — list = each
  *           timeout in order (won = rallies WE won of the next `of`, up to 3).
  */
@@ -1756,6 +1757,7 @@ export function computeTimeoutEffectiveness(timeouts, rallies) {
   return {
     us:   { ...result.us,   win_pct: pct(result.us)   },
     them: { ...result.them, win_pct: pct(result.them) },
+    base_pct: rallies.length ? rallies.filter(r => r.point_winner === 'us').length / rallies.length : null,
     list,
   };
 }

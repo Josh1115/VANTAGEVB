@@ -30,6 +30,7 @@ import { TabBar } from '../components/ui/Tab';
 import { Button } from '../components/ui/Button';
 import { Spinner } from '../components/ui/Spinner';
 import { StatTable } from '../components/stats/StatTable';
+import { timeoutVsNormal } from '../stats/sampleNotes';
 import { ServeReticlePlot } from '../components/stats/ServeReticlePlot';
 import { ShotChartPanel } from '../components/stats/AttackShotChart';
 import { RotationSpotlight } from '../components/stats/RotationSpotlight';
@@ -1769,10 +1770,11 @@ export function MatchSummaryPage() {
                   const EMPTY = { count: 0, win3: 0, total3: 0, win_pct: null };
                   const te = displayStats.timeoutEffect ?? { us: EMPTY, them: EMPTY };
                   const noData = te.us.count === 0 && te.them.count === 0;
+                  const basePct = te.base_pct != null ? Math.round(te.base_pct * 100) : null;
                   return (
                     <div className="bg-surface rounded-xl p-3 space-y-2">
                       <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide">Timeout Effectiveness</p>
-                      <p className="text-[11px] text-slate-500 -mt-1 mb-2">Win % in the 3 rallies immediately following each timeout</p>
+                      <p className="text-[11px] text-slate-500 -mt-1 mb-2">Win % in the 3 rallies immediately following each timeout{basePct != null && <>, next to our normal {basePct}% of all rallies</>}</p>
                       {noData ? (
                         <p className="text-xs text-slate-500 text-center py-2">No timeout data</p>
                       ) : (
@@ -1782,10 +1784,8 @@ export function MatchSummaryPage() {
                             { label: 'Opp Timeouts', who: 'Opp', logo: oppLogo ?? null,                 d: te.them },
                           ].map(({ label, who, logo, d }) => {
                             const pct   = d.win_pct != null ? Math.round(d.win_pct * 100) : null;
-                            const color = pct == null ? 'text-slate-400'
-                              : pct >= 55 ? 'text-emerald-400'
-                              : pct >= 40 ? 'text-yellow-400'
-                              : 'text-red-400';
+                            const vs    = timeoutVsNormal(pct, basePct);
+                            const color = { good: 'text-emerald-400', same: 'text-yellow-400', bad: 'text-red-400' }[vs?.tone] ?? 'text-slate-400';
                             return (
                               <div key={label} className="bg-slate-800/60 rounded-lg p-3 text-center">
                                 <div className="text-sm md:text-lg text-slate-400 mb-1 min-h-8 md:min-h-10 flex items-center justify-center gap-2">
@@ -1795,6 +1795,7 @@ export function MatchSummaryPage() {
                                 <div className={`text-2xl font-black ${color}`}>
                                   {pct != null ? `${pct}%` : '—'}
                                 </div>
+                                {vs && <div className={`text-xs md:text-sm font-bold ${color}`}>{vs.text}</div>}
                                 <div className="text-sm md:text-lg text-white mt-1">
                                   {d.win3}/{d.total3} pts · {d.count} TO{d.count !== 1 ? 's' : ''}
                                 </div>

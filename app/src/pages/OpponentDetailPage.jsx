@@ -19,7 +19,7 @@ import { shrinkLogo } from '../utils/shrinkLogo';
 import { SharedLogoSuggestion } from '../components/shared/SharedLogoSuggestion';
 import { shareLogo, getHomeState, stateCode, STATE_CODES } from '../utils/sharedLogos';
 import { useAuth } from '../contexts/AuthContext';
-import { scoutNoteView, OUR_ROTATION_NOTE_TYPES } from '../utils/scoutNotes';
+import { scoutNoteView, AUTO_NOTE_TYPES } from '../utils/scoutNotes';
 
 const selectClass = 'bg-surface border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-primary';
 
@@ -210,7 +210,7 @@ function TendenciesTab({ oppId, selectedTeamId, selectedSeasonId }) {
       ) : (tendencies.length === 0 && !addType) ? (
         <EmptyState icon="🔭" title="No tendencies yet" description="Tap a category above to add your first scouting note." />
       ) : (
-        [...TENDENCY_TYPES, ...OUR_ROTATION_NOTE_TYPES]
+        [...TENDENCY_TYPES, ...AUTO_NOTE_TYPES]
           .filter(t => grouped[t.type]?.length)
           .map(t => (
             <div key={t.type}>

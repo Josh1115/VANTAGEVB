@@ -6,13 +6,19 @@
 const HELD = /^R([1-6]) held us to (\d+)% SR \((\d+\/\d+)\)$/;
 const GOOD = /^R([1-6]) — we sideout (\d+)% \((\d+\/\d+)\)$/;
 
-export const OUR_ROTATION_NOTE_TYPES = [
+// Auto notes about their serving ("6 aces on us, 14 serve err") were filed under
+// "Serve Target", but they don't say where to serve. Hand-typed targets stay put.
+const SERVING = /^\d+ aces? on us(, \d+ serve err)?$/;
+
+export const AUTO_NOTE_TYPES = [
+  { type: 'their_serving',     label: 'Their Serving',                 icon: '🏐' },
   { type: 'our_rotation_low',  label: 'Our Toughest Rotation vs Them', icon: '🔻' },
   { type: 'our_rotation_high', label: 'Our Best Rotation vs Them',     icon: '🔺' },
 ];
 
 export function scoutNoteView(note) {
   const text = String(note?.value ?? '').trim();
+  if (note?.type === 'serve_target' && SERVING.test(text)) return { ...note, type: 'their_serving' };
   const low = note?.type === 'rotation_strength' && text.match(HELD);
   const high = note?.type === 'rotation_weakness' && text.match(GOOD);
   const m = low || high;
