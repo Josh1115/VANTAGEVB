@@ -7,6 +7,7 @@ import { PENDING_PLAN_KEY, startPlanCheckout } from '../utils/checkout';
 import { router } from '../router';
 import { db } from '../db/schema';
 import { backfillLiberoSwapPositions } from '../db/liberoBackfill';
+import { reviewSets } from '../db/setReview';
 import { getStorageItem, setStorageItem, STORAGE_KEYS } from '../utils/storage';
 import { raiseTrialCreatedFloor, applyServerReset } from '../utils/trialMatchCount';
 import { AUTO_SYNC_ENABLED, PASSES_ENABLED } from '../constants';
@@ -284,7 +285,7 @@ export function AuthProvider({ children }) {
         setSession(initialSession);
         fetchProfile(initialSession.user.id);
         maybeStartPendingCheckout(initialSession);
-        Promise.all([migrateSharedDb(), backfillLiberoSwapPositions()]).then(() => autoSync(initialSession));
+        Promise.all([migrateSharedDb(), backfillLiberoSwapPositions()]).then(reviewSets).then(() => autoSync(initialSession));
       } else {
         setSession(null);
       }
@@ -323,7 +324,7 @@ export function AuthProvider({ children }) {
         fetchProfile(session.user.id);
         maybeStartPendingCheckout(session);
         if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
-          Promise.all([migrateSharedDb(), backfillLiberoSwapPositions()]).then(() => autoSync(session));
+          Promise.all([migrateSharedDb(), backfillLiberoSwapPositions()]).then(reviewSets).then(() => autoSync(session));
         }
       } else {
         setProfile(null);

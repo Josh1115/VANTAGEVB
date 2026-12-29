@@ -2077,8 +2077,10 @@ export const useMatchStore = create((set, get) => ({
         winner,
       });
 
-      const newSetsUs   = s.ourSetsWon + (winner === SIDE.US   ? 1 : 0);
-      const newSetsThem = s.oppSetsWon + (winner === SIDE.THEM ? 1 : 0);
+      // Count the finished sets instead of adding one to a running total, so ending
+      // the same match twice can't count its last set twice.
+      const allSets = await db.sets.where('match_id').equals(s.matchId).toArray();
+      const { us: newSetsUs, them: newSetsThem } = matchOutcome(allSets);
 
       await db.matches.update(s.matchId, {
         status:       MATCH_STATUS.COMPLETE,
