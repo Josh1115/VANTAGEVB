@@ -86,18 +86,20 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
   const historicalPQ = useHistoricalPQ(matchId);
   const matchLogos = useMatchLogos(matchId);
 
+  // The live store only holds the set being played (it's cleared after every set), so
+  // anything about the whole match has to be read from the database.
   const allMatchContactsFromDb = useLiveQuery(
-    () => scope === 'match' && matchId
+    () => matchId
       ? db.contacts.where('match_id').equals(matchId).toArray()
       : Promise.resolve(null),
-    [scope, matchId]
+    [matchId]
   );
 
   const allMatchRalliesFromDb = useLiveQuery(
-    () => scope === 'match' && matchId
+    () => matchId
       ? db.sets.where('match_id').equals(matchId).primaryKeys().then((ids) => db.rallies.where('set_id').anyOf(ids).toArray())
       : Promise.resolve(null),
-    [scope, matchId]
+    [matchId]
   );
 
   const allMatchSetsFromDb = useLiveQuery(
@@ -107,18 +109,26 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
     [scope, matchId]
   );
 
+  const matchContacts = allMatchContactsFromDb ?? committedContacts;
+  const matchRallies  = allMatchRalliesFromDb ?? committedRallies;
+  // Sets with stats, the one being played included.
+  const matchSets = useMemo(
+    () => Math.max(1, new Set(matchContacts.map((c) => c.set_id)).size),
+    [matchContacts]
+  );
+
   const setContacts = useMemo(
     () => scope === 'set'
       ? committedContacts.filter((c) => c.set_id === currentSetId)
-      : (allMatchContactsFromDb ?? committedContacts),
-    [committedContacts, currentSetId, scope, allMatchContactsFromDb]
+      : matchContacts,
+    [committedContacts, currentSetId, scope, matchContacts]
   );
 
   const setRallies = useMemo(
     () => scope === 'set'
       ? committedRallies.filter((r) => r.set_id === currentSetId)
-      : (allMatchRalliesFromDb ?? committedRallies),
-    [committedRallies, currentSetId, scope, allMatchRalliesFromDb]
+      : matchRallies,
+    [committedRallies, currentSetId, scope, matchRallies]
   );
 
   // Scoreboard points; the set being played uses the live score.
@@ -129,7 +139,7 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
     [scope, allMatchSetsFromDb, allMatchRalliesFromDb, currentSetId, ourScore, oppScore]
   );
 
-  const setsPlayed = scope === 'match' ? Math.max(1, ourSetsWon + oppSetsWon) : 1;
+  const setsPlayed = scope === 'match' ? matchSets : 1;
 
   const timelineData = useMemo(() => {
     const sorted = [...setRallies].sort((a, b) => a.rally_number - b.rally_number);
@@ -148,7 +158,7 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
   const pointQuality = useMemo(() => computePointQuality(setContacts),    [setContacts]);
   const oppStats     = useMemo(() => computeOppDisplayStats(setContacts), [setContacts]);
 
-  const matchRotationStats = useMemo(() => computeRotationStats(committedRallies), [committedRallies]);
+  const matchRotationStats = useMemo(() => computeRotationStats(matchRallies), [matchRallies]);
   const rotationStats      = useMemo(
     () => scope === 'set' ? computeRotationStats(setRallies) : matchRotationStats,
     [scope, setRallies, matchRotationStats]
@@ -156,14 +166,14 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
 
   // Always match-scoped regardless of the scope toggle — InsightsPanel compares full match to season avgs
   const matchInsightStats = useMemo(() => {
-    if (!committedContacts.length) return null;
+    if (!matchContacts.length) return null;
     return {
-      team:         computeTeamStats(committedContacts, Math.max(1, ourSetsWon + oppSetsWon)),
+      team:         computeTeamStats(matchContacts, matchSets),
       rotation:     matchRotationStats,
-      pointQuality: computePointQuality(committedContacts),
-      isOos:        computeISvsOOS(committedContacts, committedRallies),
+      pointQuality: computePointQuality(matchContacts),
+      isOos:        computeISvsOOS(matchContacts, matchRallies),
     };
-  }, [committedContacts, committedRallies, ourSetsWon, oppSetsWon, matchRotationStats]);
+  }, [matchContacts, matchRallies, matchSets, matchRotationStats]);
 
   const currentWinProbs = useMemo(() => computeLiveWinProb({
     rallies: committedRallies, historicalPQ, ourScore, oppScore, serveSide, ourSetsWon, oppSetsWon, setNumber, format, lastSetScore,
@@ -241,7 +251,11 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
     return withMinMax(rows, ROTATION_STAT_KEYS);
   }, [rotationStats]);
 
-  const currentRotStat = rotationStats.rotations?.[rotationNum] ?? null;
+  // Labeled "This Set", so it ignores the scope toggle.
+  const currentRotStat = useMemo(
+    () => computeRotationStats(committedRallies.filter((r) => r.set_id === currentSetId)).rotations[rotationNum] ?? null,
+    [committedRallies, currentSetId, rotationNum]
+  );
 
   // ── Feature 2: Error leader (SE + AE combined) ────────────────────────────
   const errorLeader = useMemo(() => {
@@ -822,15 +836,15 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
           <div className="flex gap-3 justify-center mt-1 pt-1 border-t border-slate-800">
             <div className="text-center">
               <div className="text-[10px] text-slate-600 mb-0.5">Match SO%</div>
-              <div className={`text-sm font-black ${soColor(currentWinProbs.p)}`}>
-                {Math.round(currentWinProbs.p * 100)}%
+              <div className={`text-sm font-black ${soColor(matchRotationStats.so_pct)}`}>
+                {fmtPct(matchRotationStats.so_pct)}
               </div>
             </div>
             <div className="w-px bg-slate-800 self-stretch" />
             <div className="text-center">
               <div className="text-[10px] text-slate-600 mb-0.5">Match SP%</div>
-              <div className={`text-sm font-black ${bpColor(currentWinProbs.q)}`}>
-                {Math.round(currentWinProbs.q * 100)}%
+              <div className={`text-sm font-black ${bpColor(matchRotationStats.bp_pct)}`}>
+                {fmtPct(matchRotationStats.bp_pct)}
               </div>
             </div>
           </div>

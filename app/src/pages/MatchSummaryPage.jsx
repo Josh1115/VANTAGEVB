@@ -17,7 +17,7 @@ import { computeMatchStats,
          computeMatchPlayers, computeOppDisplayStats, computePlayerStats, computeTeamStats, computeRotationStats, computePointQuality, computePointGaps,
          computeServeZoneStats, computeISvsOOS, computeTransitionAttack,
          computeServingPoints, computeRunsByRotation,
-         computePQ, computeSetWinProb, computeMatchWinProb, playedTo15,
+         computePQ, computeSetWinProb, computeMatchWinProb, playedTo15, countSetsTracked,
          aggregateXKTeamStats, computeWinCorrelation, pickMetricVal,
          computeTimeoutEffectiveness } from '../stats/engine';
 import { TeamTotalsStrip } from '../components/stats/TeamTotalsStrip';
@@ -850,7 +850,7 @@ export function MatchSummaryPage() {
     const matchIds = seasonMatches.map(m => m.id);
     const contacts = await getContactsForMatches(matchIds);
     if (!contacts.length) return null;
-    const numSets = seasonMatches.reduce((s, m) => s + ((m.our_sets_won ?? 0) + (m.opp_sets_won ?? 0)), 0) || 1;
+    const numSets = Object.values(countSetsTracked(matchIds, contacts)).reduce((a, b) => a + b, 0) || 1;
     const ts = computeTeamStats(contacts, numSets);
     return {
       hit_pct: ts.hit_pct,
@@ -1005,7 +1005,7 @@ export function MatchSummaryPage() {
     };
   }, [stats, rawRallies, selectedSetId]);
   // Sets covered by displayStats — the divisor for every per-set number shown.
-  const setsShown = selectedSetId ? 1 : (sets ?? []).filter(s => s.status === 'complete').length || 1;
+  const setsShown = selectedSetId ? 1 : displayStats?.setsTracked ?? 1;
 
   const playerNames   = useMemo(() => players
     ? Object.fromEntries(Object.entries(players).map(([pid, p]) => [pid, p.name]))
@@ -1059,6 +1059,7 @@ export function MatchSummaryPage() {
 
     // Team sets and matches, not every player's added together.
     const sp = selectedSetId ? 1 : (displayStats.setsPlayed || 1), mp = 1;
+    const per = selectedSetId ? 1 : (displayStats.setsTracked || 1); // per-set averages: sets with stats only
 
     // Serving
     const sa = sum('sa'), ace = sum('ace'), se = sum('se'),
@@ -1116,7 +1117,7 @@ export function MatchSummaryPage() {
       },
       setting: {
         name: 'TOTAL', sp, mp, set_att: ast + bhe, ast, bhe, lift, dbl,
-        aps: sp > 0 ? ast / sp : null,
+        aps: ast / per,
       },
       // Attacking views
       attacking: {
@@ -1136,17 +1137,17 @@ export function MatchSummaryPage() {
         hit_pct:   ta > 0 ? (k - ae) / ta : null,
         k_pct:     ta > 0 ? k / ta : null,
         att_k:     k > 0 ? ta / k : null,
-        kps:       sp > 0 ? k / sp : null,
+        kps:       k / per,
         pos_label: null, pos_mult: null, ver: teamVer,
       },
       blocking: {
         name: 'TOTAL', sp, mp, bs, ba, be,
-        bps: sp > 0 ? (bs + ba * 0.5) / sp : null,
+        bps: (bs + ba * 0.5) / per,
       },
       // Defense view
       defense: {
         name: 'TOTAL', sp, mp, dig, fb_dig, de, fbr, fbs, fbe,
-        dips: sp > 0 ? dig / sp : null,
+        dips: dig / per,
       },
       // VER tab totals row
       ver: {

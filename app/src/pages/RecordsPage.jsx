@@ -6,8 +6,8 @@ import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { deleteRow } from '../stats/deleteMarkers';
-import { computeTeamStats, computePlayerStats } from '../stats/engine';
-import { getContactsForMatches, getBatchSetsPlayedCount } from '../stats/queries';
+import { computeTeamStats, computePlayerStats, countSetsTracked } from '../stats/engine';
+import { getContactsForMatches } from '../stats/queries';
 import { buildPlayerMaps } from '../utils/players';
 import { getEligibleTeams } from '../utils/teams';
 import { fmtCount, fmtBlocks, fmtDate, fmtPct, fmtHitting, fmtRawPct } from '../stats/formatters';
@@ -351,10 +351,8 @@ export async function computeLeaderboards(tab, teamId, { excludeMatchId = null }
   if (!allMatches.length) return Object.fromEntries(statsForTab.map(s => [s.key, mergeAndRank([], historicalRows(s.key))]));
 
   const matchIds = allMatches.map(m => m.id);
-  const [contacts, setsMap] = await Promise.all([
-    getContactsForMatches(matchIds),
-    getBatchSetsPlayedCount(matchIds),
-  ]);
+  const contacts = await getContactsForMatches(matchIds);
+  const setsMap = countSetsTracked(matchIds, contacts);
   const byMatch = groupByMatch(contacts);
 
   // season tab — compute stats per season, track year on each row
@@ -488,10 +486,8 @@ export async function computePlayerMatchLines(teamId, playerId) {
     .toArray();
   if (!allMatches.length) return [];
   const matchIds = allMatches.map(m => m.id);
-  const [contacts, setsMap] = await Promise.all([
-    getContactsForMatches(matchIds),
-    getBatchSetsPlayedCount(matchIds),
-  ]);
+  const contacts = await getContactsForMatches(matchIds);
+  const setsMap = countSetsTracked(matchIds, contacts);
   const byMatch = groupByMatch(contacts);
   const lines = [];
   for (const m of allMatches) {
@@ -1381,10 +1377,8 @@ export function RecordsPage() {
     if (!matches.length) return { year: season.year, players: [] };
 
     const matchIds = matches.map(m => m.id);
-    const [contacts, setsMap] = await Promise.all([
-      getContactsForMatches(matchIds),
-      getBatchSetsPlayedCount(matchIds),
-    ]);
+    const contacts = await getContactsForMatches(matchIds);
+    const setsMap = countSetsTracked(matchIds, contacts);
     const totalSets = Math.max(1, matches.reduce((a, m) => a + (setsMap[m.id] ?? 1), 0));
 
     const players = await db.players.where('team_id').equals(teamId).toArray();

@@ -303,6 +303,15 @@ export function computePlayerStats(contacts, setsPlayed = 1, playerPositions = {
   );
 }
 
+// Sets that have at least one stat in them, per match: { [matchId]: count }, 0 when none.
+// Team per-set averages divide by this. getBatchSetsPlayedCount counts every set, so one with
+// only a typed final score (or an empty 0-0 one) would drag the average down.
+export function countSetsTracked(matchIds, contacts) {
+  const seen = new Map(matchIds.map((id) => [id, new Set()]));
+  for (const c of contacts) if (c.set_id != null) seen.get(c.match_id)?.add(c.set_id);
+  return Object.fromEntries([...seen].map(([id, sets]) => [id, sets.size]));
+}
+
 /**
  * Team-aggregate stats from any contacts array.
  * Returns a single statRow summing all players.
@@ -1091,13 +1100,14 @@ export async function computeMatchStats(matchId) {
     getMatch(matchId),
     getSetsForMatches([matchId]),
   ]);
+  const setsTracked = Math.max(1, countSetsTracked([matchId], contacts)[matchId]); // sets with stats: divide by this
   const rallyMap = buildRallyMap(rallies);
   const pq = computePQ(rallies);
   const setInfo = wpaSetInfo(match ? [match] : [], setRows);
   const { players, digToKill } = computeMatchPlayers(contacts, rallies, setsPlayed, playerPositions, pq, setInfo, rallyMap);
   return {
     players,
-    team:             computeTeamStats(contacts, setsPlayed),
+    team:             computeTeamStats(contacts, setsTracked),
     opp:              computeOppDisplayStats(contacts),
     serveZones:       computeServeZoneStats(contacts),
     rotation:         computeRotationStats(rallies),
@@ -1112,6 +1122,7 @@ export async function computeMatchStats(matchId) {
     timeoutEffect:    computeTimeoutEffectiveness(timeouts, rallies),
     timeouts,
     setsPlayed,
+    setsTracked,
     playerPositions,
     pq,
     setInfo,
@@ -1188,6 +1199,9 @@ export async function computeSeasonStats(seasonId, filters = {}) {
     getSetsForMatches(matchIds),
   ]);
   const setsPlayed = Object.values(setsPerMatch).reduce((a, b) => a + b, 0);
+  const trackedPerMatch = Object.values(countSetsTracked(matchIds, contacts));
+  const setsTracked     = Math.max(1, trackedPerMatch.reduce((a, b) => a + b, 0)); // sets with stats: divide by this
+  const matchesTracked  = Math.max(1, trackedPerMatch.filter(Boolean).length);     // same for per-match averages
 
   const rallyMap = buildRallyMap(rallies);
   const players = computePlayerStats(contacts, setsPlayed, playerPositions);
@@ -1209,7 +1223,7 @@ export async function computeSeasonStats(seasonId, filters = {}) {
   const losses = decided.filter(m => (m.our_sets_won ?? 0) < (m.opp_sets_won ?? 0)).length;
   return {
     players,
-    team:             computeTeamStats(contacts, setsPlayed),
+    team:             computeTeamStats(contacts, setsTracked),
     opp:              computeOppDisplayStats(contacts),
     rotation:         computeRotationStats(rallies),
     freeball:         computeFreeballOutcomes(contacts, rallies, rallyMap),
@@ -1223,7 +1237,9 @@ export async function computeSeasonStats(seasonId, filters = {}) {
     timeoutEffect:    computeTimeoutEffectiveness(timeouts, rallies),
     trends:           computePlayerTrends(matches, contacts, setsPerMatch, playerPositions),
     setsPlayed,
+    setsTracked,
     matchCount:       matches.length,
+    matchesTracked,
     totalMatchCount,
     exhibitionsSkipped,
     unfinished,
@@ -1926,12 +1942,12 @@ export async function computeWinCorrelation(seasonId, filters = {}, { unit = 'ma
   if (winMatches.length < 2 || lossMatches.length < 2) return null;
 
   const matchIds = [...winMatches, ...lossMatches].map(m => m.id);
-  const [contacts, rallies, setsPerMatch, playerPositions] = await Promise.all([
+  const [contacts, rallies, playerPositions] = await Promise.all([
     getContactsForMatches(matchIds),
     getRalliesForMatchesWithMatchId(matchIds),
-    getBatchSetsPlayedCount(matchIds),
     getPlayerPositionsForMatches(matchIds),
   ]);
+  const setsPerMatch = countSetsTracked(matchIds, contacts);
 
   const tracked = matchesWithOppKills(contacts);
   const contactsByMatch = {};

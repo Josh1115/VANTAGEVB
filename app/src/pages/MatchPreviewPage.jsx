@@ -6,8 +6,8 @@ import { useParams, useNavigate, Navigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { MATCH_STATUS, ORG_COLOR_HEX } from '../constants';
-import { computePlayerStats, computeTeamStats, computeRotationStats } from '../stats/engine';
-import { getContactsForMatches, getRalliesForMatches, getBatchSetsPlayedCount, deleteMatch } from '../stats/queries';
+import { computePlayerStats, computeTeamStats, computeRotationStats, countSetsTracked } from '../stats/engine';
+import { getContactsForMatches, getRalliesForMatches, deleteMatch } from '../stats/queries';
 import { fmtDate, fmtHitting, fmtPct, fmtPassRating } from '../stats/formatters';
 import { findMatchOpponent } from '../utils/shrinkLogo';
 import { weekdayOf } from '../utils/playerProfile';
@@ -43,10 +43,10 @@ const fmt1 = (v) => (v == null || isNaN(v) ? '—' : v.toFixed(1));
 // Team stats + leaders for a set of finished games.
 async function statsFor(matchIds) {
   if (!matchIds.length) return null;
-  const [contacts, rallies, setsMap] = await Promise.all([
-    getContactsForMatches(matchIds), getRalliesForMatches(matchIds), getBatchSetsPlayedCount(matchIds),
+  const [contacts, rallies] = await Promise.all([
+    getContactsForMatches(matchIds), getRalliesForMatches(matchIds),
   ]);
-  const sets = Object.values(setsMap).reduce((a, b) => a + b, 0);
+  const sets = Object.values(countSetsTracked(matchIds, contacts)).reduce((a, b) => a + b, 0);
   if (!contacts.length && !rallies.length) return null;
   const t = computeTeamStats(contacts, sets);
   const rot = computeRotationStats(rallies);

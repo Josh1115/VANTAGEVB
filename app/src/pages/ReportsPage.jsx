@@ -92,7 +92,7 @@ const fmtAvg1 = (v) => v == null ? '—' : v.toFixed(1);
 function getTeamStatDisplay(item, stats, view) {
   const raw = item.key ? stats.team[item.key] : item.get(stats);
   if (item.isRate || view === 'totals') return item.fmt(raw);
-  const divisor = view === 'per_set' ? (stats.setsPlayed || 1) : (stats.matchCount || 1);
+  const divisor = view === 'per_set' ? (stats.setsTracked || 1) : (stats.matchesTracked || 1);
   const avg = raw != null ? raw / divisor : null;
   return item.fmt === fmtCount ? fmtAvg1(avg) : item.fmt(avg);
 }
@@ -542,7 +542,7 @@ export function ReportsPage() {
 
   const teamViewDivisor = useMemo(() => {
     if (!stats || teamView === 'totals') return 1;
-    return teamView === 'per_set' ? (stats.setsPlayed || 1) : (stats.matchCount || 1);
+    return teamView === 'per_set' ? (stats.setsTracked || 1) : (stats.matchesTracked || 1);
   }, [stats, teamView]);
 
   const playerTotalsRow = useMemo(() => {
@@ -975,6 +975,7 @@ export function ReportsPage() {
                     ourScored={stats.points?.us}
                     oppScored={stats.points?.them}
                     divisor={teamViewDivisor}
+                    scoreDivisor={teamView === 'per_set' ? (stats.setsPlayed || 1) : teamView === 'per_match' ? (stats.matchCount || 1) : 1}
                     gaps={stats.pointGaps}
                     setLabel={(s) => {
                       const m = (seasonMatches ?? []).find((x) => x.id === s.match_id);
@@ -1814,7 +1815,7 @@ export function ReportsPage() {
                     { label: 'BLK',  raw: stats.opp.blk,  desc: 'Blocks vs us'         },
                     { label: 'ERR',  raw: stats.opp.errs, desc: 'Ball handling errors' },
                   ].map(({ label, raw, desc }) => {
-                    const divisor = oppView === 'per_set' ? (stats.setsPlayed || 1) : oppView === 'per_match' ? (stats.matchCount || 1) : 1;
+                    const divisor = oppView === 'per_set' ? (stats.setsTracked || 1) : oppView === 'per_match' ? (stats.matchesTracked || 1) : 1;
                     const val = oppView === 'totals' ? raw : raw != null ? (raw / divisor).toFixed(1) : '—';
                     return (
                       <div key={label} className="bg-surface rounded-xl p-3 text-center">

@@ -158,20 +158,21 @@ function GapReasons({ gaps, setLabel }) {
 
 // ourScored / oppScored come from the scoreboard. The breakdown below counts tagged
 // plays, so when the two disagree a small line says by how much.
-export function PointQualityPanel({ pq, ourScored, oppScored, divisor = 1, gaps = null, setLabel = (s) => `Set ${s.set_number}` }) {
+// scoreDivisor: scoreboard points cover every set, stats only the sets that have any.
+export function PointQualityPanel({ pq, ourScored, oppScored, divisor = 1, scoreDivisor = divisor, gaps = null, setLabel = (s) => `Set ${s.set_number}` }) {
   const ours     = ourScored ?? pq.scored;
   const untagged = Math.round(ours - pq.scored);
   const theirGap = oppScored != null ? Math.round(oppScored - pq.conceded) : 0;
   const sc  = (v) => (v == null ? null : divisor === 1 ? v : v / divisor);
   const fmt = (v) => {
     if (v == null) return '—';
-    const n = divisor === 1 ? v : v / divisor;
-    return divisor === 1 ? String(Math.round(n)) : n.toFixed(1);
+    const n = scoreDivisor === 1 ? v : v / scoreDivisor;
+    return scoreDivisor === 1 ? String(Math.round(n)) : n.toFixed(1);
   };
   const fmtDiff = (v) => {
     if (v == null) return '—';
-    const n = divisor === 1 ? v : v / divisor;
-    const s = divisor === 1 ? String(Math.abs(Math.round(n))) : Math.abs(n).toFixed(1);
+    const n = scoreDivisor === 1 ? v : v / scoreDivisor;
+    const s = scoreDivisor === 1 ? String(Math.abs(Math.round(n))) : Math.abs(n).toFixed(1);
     return n > 0 ? `+${s}` : n < 0 ? `-${s}` : s;
   };
 

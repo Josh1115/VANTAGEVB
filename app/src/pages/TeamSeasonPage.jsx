@@ -8,8 +8,8 @@ import {
   Tooltip, ResponsiveContainer,
 } from 'recharts';
 import { db } from '../db/schema';
-import { computeTeamStats, computePointQuality } from '../stats/engine';
-import { getContactsForMatches, getBatchSetsPlayedCount } from '../stats/queries';
+import { computeTeamStats, computePointQuality, countSetsTracked } from '../stats/engine';
+import { getContactsForMatches } from '../stats/queries';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Spinner } from '../components/ui/Spinner';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -249,11 +249,9 @@ export function TeamSeasonPage() {
     }
     setLoading(true);
     const matchIds = matches.map(m => m.id);
-    Promise.all([
-      getContactsForMatches(matchIds),
-      getBatchSetsPlayedCount(matchIds),
-    ])
-      .then(([contacts, setsPerMatch]) => {
+    getContactsForMatches(matchIds)
+      .then((contacts) => {
+        const setsPerMatch = countSetsTracked(matchIds, contacts);
         const sorted = [...matches].sort((a, b) => {
           if (!a.date && !b.date) return 0;
           if (!a.date) return 1;
