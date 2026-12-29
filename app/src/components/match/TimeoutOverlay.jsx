@@ -284,9 +284,10 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
       const cat = normalize(posMap[c.player_id]);
       if (!cat) continue;
       if (!groups[cat]) groups[cat] = { ta: 0, k: 0, ae: 0 };
-      groups[cat].ta++;
-      if (c.result === 'kill')  groups[cat].k++;
-      if (c.result === 'error') groups[cat].ae++;
+      const n = c.count ?? 1;
+      groups[cat].ta += n;
+      if (c.result === 'kill')  groups[cat].k += n;
+      if (c.result === 'error') groups[cat].ae += n;
     }
     const totalTA = Object.values(groups).reduce((s, g) => s + g.ta, 0);
     return ['OUTSIDE', 'MIDDLE', 'OPPOSITE', 'SETTER'].map((cat) => {

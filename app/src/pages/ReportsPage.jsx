@@ -443,12 +443,12 @@ export function ReportsPage() {
   } else if (result === 'l5' || result === 'l10') {
     const n = result === 'l10' ? 10 : 5;
     const lastN = (seasonMatches ?? [])
-      .filter((m) => m.status !== 'scheduled')
+      .filter((m) => m.status !== 'scheduled' && m.match_type !== 'exhibition')
       .slice(-n)
       .map((m) => m.id);
     activeFilters.matchIds = lastN.length ? lastN : [-1];
   } else if (result === 'h1' || result === 'h2') {
-    const played = (seasonMatches ?? []).filter((m) => m.status !== 'scheduled');
+    const played = (seasonMatches ?? []).filter((m) => m.status !== 'scheduled' && m.match_type !== 'exhibition');
     const mid = Math.ceil(played.length / 2);
     const halfIds = result === 'h1'
       ? played.slice(0, mid).map((m) => m.id)
@@ -840,7 +840,7 @@ export function ReportsPage() {
         <EmptyState
           icon="🔍"
           title="No matches for this filter"
-          description={`${stats.totalMatchCount} match${stats.totalMatchCount !== 1 ? 'es' : ''} in this season — none match the current filters`}
+          description={stats.exhibitionsSkipped > 0 ? 'Only exhibition matches here, and they don\'t count toward season stats. Pick Exhibition under Type to see them.' : `${stats.totalMatchCount} match${stats.totalMatchCount !== 1 ? 'es' : ''} in this season — none match the current filters`}
           action={
             <button
               onClick={() => { setConference(''); setLocation(''); setMatchTypes([]); setResult(''); setSelectedMatchIds(null); }}
@@ -877,6 +877,11 @@ export function ReportsPage() {
               <div className="text-xs text-slate-400">Sets</div>
               <div className="font-bold">{stats.setsPlayed}</div>
             </div>
+            {stats.exhibitionsSkipped > 0 && (
+              <p className="col-span-3 text-xs text-slate-400">
+                {stats.exhibitionsSkipped === 1 ? '1 exhibition match is' : `${stats.exhibitionsSkipped} exhibition matches are`} not counted. Pick Exhibition under Type to see {stats.exhibitionsSkipped === 1 ? 'it' : 'them'}.
+              </p>
+            )}
           </div>
 
           <TabBar tabs={TABS} active={tab} onChange={handleTabChange} />
@@ -1690,9 +1695,10 @@ export function ReportsPage() {
                     const pos = normalizePos(rawPos);
                     if (!POS_ORDER.includes(pos)) continue;
                     groups[pos] ??= { ta: 0, k: 0, ae: 0 };
-                    groups[pos].ta++;
-                    if (c.result === 'kill')  groups[pos].k++;
-                    if (c.result === 'error') groups[pos].ae++;
+                    const n = c.count ?? 1; // corrections can be negative, box scores hold totals
+                    groups[pos].ta += n;
+                    if (c.result === 'kill')  groups[pos].k += n;
+                    if (c.result === 'error') groups[pos].ae += n;
                   }
                   const totalTA = POS_ORDER.reduce((s, p) => s + (groups[p]?.ta ?? 0), 0);
                   if (totalTA === 0) return null;
@@ -1703,7 +1709,7 @@ export function ReportsPage() {
                       <div className="space-y-3">
                         {POS_ORDER.map(pos => {
                           const g = groups[pos];
-                          if (!g || g.ta === 0) return null;
+                          if (!g || g.ta <= 0) return null;
                           const sharePct = Math.round(g.ta / totalTA * 100);
                           const kW      = g.ta > 0 ? (g.k  / g.ta) * 100 : 0;
                           const eW      = g.ta > 0 ? (g.ae / g.ta) * 100 : 0;

@@ -1114,8 +1114,9 @@ export function filterMatches(matches, filters = {}) {
   });
 }
 
-// Exhibitions don't count as a win or loss unless the coach filtered to them.
-const countsForRecord = (filters = {}) => {
+// Exhibitions don't count toward a season's stats or record, same as every other
+// page, unless the coach picked them (by type or by match).
+const countsForSeason = (filters = {}) => {
   const showExhibition = filters.matchType?.includes('exhibition') || filters.matchIds?.length;
   return (m) => showExhibition || m.match_type !== 'exhibition';
 };
@@ -1132,9 +1133,12 @@ export async function computeSeasonStats(seasonId, filters = {}) {
 
   const totalMatchCount = matches.length;
 
-  matches = filterMatches(matches, filters);
+  const filtered = filterMatches(matches, filters);
+  matches = filtered.filter(countsForSeason(filters));
+  const exhibitionsSkipped = filtered.filter(m => m.status !== MATCH_STATUS.SCHEDULED).length
+    - matches.filter(m => m.status !== MATCH_STATUS.SCHEDULED).length;
 
-  if (!matches.length) return { empty: true, totalMatchCount };
+  if (!matches.length) return { empty: true, totalMatchCount, exhibitionsSkipped };
 
   const matchIds = matches.map(m => m.id);
   // Exclude scheduled (future) matches from denominators — they have no sets/data yet.
@@ -1167,9 +1171,8 @@ export async function computeSeasonStats(seasonId, filters = {}) {
   for (const [pid, dg] of Object.entries(digToKillSeason.byPlayer)) {
     if (players[pid]) Object.assign(players[pid], dg);
   }
-  // Record: finished matches only, and like the Season page no exhibitions, unless
-  // the coach filtered to them.
-  const decided = matches.filter(m => m.status === MATCH_STATUS.COMPLETE).filter(countsForRecord(filters));
+  // Record: finished matches only.
+  const decided = matches.filter(m => m.status === MATCH_STATUS.COMPLETE);
   const wins   = decided.filter(m => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)).length;
   const losses = decided.filter(m => (m.our_sets_won ?? 0) < (m.opp_sets_won ?? 0)).length;
   return {
@@ -1190,6 +1193,7 @@ export async function computeSeasonStats(seasonId, filters = {}) {
     setsPlayed,
     matchCount:       playedMatchIds.length,
     totalMatchCount,
+    exhibitionsSkipped,
     wins,
     losses,
     oppScored,
@@ -1918,7 +1922,7 @@ function buildCorrelationGroup(units, { contactsOf, ralliesOf, setsOf, weightOf 
 export async function computeWinCorrelation(seasonId, filters = {}, { unit = 'match' } = {}) {
   const allMatches = (await getMatchesForSeason(Number(seasonId)))
     .filter(m => m.status !== MATCH_STATUS.SCHEDULED);
-  const matches = filterMatches(allMatches, filters).filter(countsForRecord(filters));
+  const matches = filterMatches(allMatches, filters).filter(countsForSeason(filters));
 
   if (unit === 'set') {
     const matchIds = matches.map(m => m.id);

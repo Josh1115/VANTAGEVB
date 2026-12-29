@@ -347,6 +347,12 @@ export function TeamSeasonPage() {
               <StatTile label="ACE%" value={fmtPct(seasonTotals.ace_pct)} />
               <StatTile label="VER"  value={fmtVal(seasonTotals.ver, 1)} />
             </div>
+            {/* The old half-block rule keeps this total higher than the Stats page (blockRules.js) */}
+            {blockTotal(seasonTotals) !== (seasonTotals.bs ?? 0) + (seasonTotals.ba ?? 0) * 0.5 && (
+              <p className="text-xs text-slate-400">
+                BLK counts each half block from before Dec 23, 2026 as 1. The Stats page counts them all as 0.5, so its total is lower.
+              </p>
+            )}
           </div>
 
           {/* ── Trend Chart ── */}

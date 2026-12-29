@@ -25,8 +25,8 @@ export function SideoutPieChart({ so_pct, label = 'Sideout' }) {
           data={data}
           cx="50%"
           cy="42%"
-          innerRadius={55}
-          outerRadius={80}
+          innerRadius="52%"
+          outerRadius="76%" /* 80px at full size; shrinks to fit a phone column */
           paddingAngle={2}
           dataKey="value"
           label={false}
@@ -46,7 +46,7 @@ export function SideoutPieChart({ so_pct, label = 'Sideout' }) {
         />
       </PieChart>
     </ResponsiveContainer>
-    <div className="flex gap-6 mt-1 mb-2">
+    <div className="flex flex-wrap justify-center gap-x-6 mt-1 mb-2">
       <div className="flex items-center gap-1.5">
         <span className="w-2.5 h-2.5 rounded-full bg-[#4ade80] inline-block" />
         <span className="text-sm font-bold text-[#4ade80]">{win}%</span>
