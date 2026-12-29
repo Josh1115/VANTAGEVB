@@ -1,4 +1,5 @@
 import { PageHeader } from '../components/layout/PageHeader';
+import { DiagTrainCard } from './helpTrainDiagrams';
 import { BG, SURFACE, SURFACE2, BORDER, TXT3, TXT4, TXT5, PRIMARY, EMERALD, RED, AMBER, HelpStep as Step } from './helpTheme';
 
 function DiagTabBar() {
@@ -70,25 +71,6 @@ function DiagRotationTable() {
   );
 }
 
-function DiagInsights() {
-  return (
-    <svg viewBox="0 0 320 80" className="w-full rounded-xl" style={{ background: SURFACE }}>
-      <text x="16" y="14" fill={TXT5} fontSize="8" fontWeight="900" letterSpacing="2">WIN CORRELATION — SEASON</text>
-      <rect x="8" y="22" width="304" height="50" rx="8" fill={SURFACE2} stroke={BORDER} strokeWidth="1" />
-      <text x="16" y="36" fill={TXT3} fontSize="8" fontWeight="900">SIDEOUT %</text>
-      <text x="306" y="36" fill={EMERALD} fontSize="8" fontWeight="800" textAnchor="end">✓ On track</text>
-      <text x="50" y="54" fill={RED} fontSize="11" fontWeight="900" textAnchor="middle">51%</text>
-      <text x="50" y="62" fill="#7f1d1d" fontSize="6" textAnchor="middle">LOSS AVG</text>
-      <text x="160" y="54" fill={EMERALD} fontSize="11" fontWeight="900" textAnchor="middle">66%</text>
-      <text x="160" y="62" fill={TXT5} fontSize="6" textAnchor="middle">THIS MATCH</text>
-      <text x="270" y="54" fill={EMERALD} fontSize="11" fontWeight="900" textAnchor="middle">68%</text>
-      <text x="270" y="62" fill="#14532d" fontSize="6" textAnchor="middle">WIN AVG</text>
-      <rect x="16" y="66" width="288" height="4" rx="2" fill="#334155" />
-      <rect x="16" y="66" width="225" height="4" rx="2" fill={EMERALD} />
-    </svg>
-  );
-}
-
 export function HelpReportsPage() {
   return (
     <div className="min-h-screen" style={{ background: BG }}>
@@ -128,10 +110,10 @@ export function HelpReportsPage() {
         <Step number={5} title="Trends — set-by-set momentum across the season"
           note="Trends shows how the team is progressing over time. The score timeline view shows both teams' scoring curves within a set. Look for stretches where both lines run parallel — those are traded-point sequences — versus stretches where yours pulls ahead. Useful for identifying which part of the game (first third, late-set pressure) breaks down most." />
 
-        <Step number={6} title="Insights — win correlation across the season">
-          <DiagInsights />
+        <Step number={6} title="Insights — what to work on">
+          <DiagTrainCard />
           <p className="text-sm text-slate-400 mt-3 leading-relaxed">
-            Insights compares 12 key metrics between your wins and losses for the season — sideout %, hitting efficiency, ace rate, and more. Each metric shows your Loss Average (red, left), Win Average (green, right), and this season's current value as an animated bar. Requires at least 2 wins and 2 losses.
+            Insights compares your wins and losses. Six skills you can train each get a mark to aim for, your record when you hit it or miss it, and your last 5 matches. Work on this first names the skill to start with. Results like sideout % are in their own section below. Requires at least 2 wins and 2 losses.
           </p>
         </Step>
 

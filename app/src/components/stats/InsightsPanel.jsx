@@ -4,6 +4,8 @@ import { computeWinCorrelation, computeSeasonStats, pickMetricVal, pickMetricVar
 import { fmtHitting } from '../../stats/formatters';
 import { Drawer } from '../ui/Drawer';
 import { PointBattles } from './PointBattles';
+import { TrainFactors } from './TrainFactors';
+import { effectSize } from '../../stats/trainFactors';
 
 const INSIGHTS_GLOSSARY = [
   { abbr: 'Win Factors',  full: 'Ranked by impact',         def: 'Metrics are sorted by how strongly they separate your wins from losses, relative to how much that stat normally bounces around match-to-match. A big gap on a stat that\'s usually steady ranks higher than the same-size gap on a stat that swings wildly anyway — a jumpy stat isn\'t a real pattern just because it looks big. Close matches (decided by one set) count more toward these averages than lopsided sweeps, since close matches show what winning actually takes.' },
@@ -25,6 +27,15 @@ const INSIGHTS_GLOSSARY = [
   { abbr: 'SE%',          full: 'Serve Error %',             def: 'Percentage of serves that result in an error. Lower is better — serve errors are free points for the opponent with no defensive effort required.' },
   { abbr: 'BLK/Set',      full: 'Blocks per Set',            def: 'Blocks (solo + 0.5 × block assist) per set. Strong blocking directly scores points and suppresses opponent hitting efficiency over time.' },
   { abbr: 'Player Win Factors', full: 'Players who swing outcomes', def: 'Ranks players by how much their overall rating (VER) differs between matches you won and matches you lost. VER already adjusts for position, so a libero and an outside hitter can be compared on the same scale. Only players with at least 2 matches in both your wins and your losses are shown, to avoid one big game looking like a pattern.' },
+];
+
+// The Insights tab's own wording; the timeout screen still shows the older cards.
+const TRAIN_GLOSSARY = [
+  { abbr: 'Your mark', full: 'The number to aim for', def: 'Halfway between your average in wins and your average in losses. Close matches count more than blowouts in those averages. Your record is shown for matches where you hit the mark and matches where you missed it.' },
+  { abbr: 'Gap', full: 'Big, some or no clear gap', def: 'How different the stat is between your wins and losses, compared with how much it normally bounces around. No clear gap means it looks about the same win or lose.' },
+  { abbr: 'Work on this first', full: 'Where to start', def: 'The strongest stat you can train that you missed in most of your last 5. If nothing is slipping, this box is hidden.' },
+  { abbr: 'Results', full: 'Results, not causes', def: 'Stats like Sideout % go up because you win rallies, so they always look important. They are kept separate from the skills you can practice.' },
+  ...INSIGHTS_GLOSSARY.filter((e) => !['Win Factors', 'Win Factor %', 'Colors'].includes(e.abbr)),
 ];
 
 const pctFmt = (v) => v != null ? `${Math.round(v * 100)}%` : '—';
@@ -59,18 +70,6 @@ const PLAYER_SKILLS = [
   { label: 'Blocks / Set',        key: 'bps',     vol: 'blk',     min: 0.5, fmt: (v) => v.toFixed(2), higherBetter: true  },
   { label: 'Assists / Set',       key: 'aps',     vol: 'set_att', min: 10,  fmt: (v) => v.toFixed(1), higherBetter: true  },
 ];
-
-// How much a stat separates wins from losses, relative to how much it normally moves
-// around from match to match (Cohen's-d-style effect size). The denominator is floored
-// relative to the metric's own scale — with only a couple of matches per side, a
-// variance of exactly 0 is a sample-size artifact, not proof the stat is perfectly
-// consistent, so don't let it blow the score up to infinity.
-function effectSize(winVal, lossVal, winVar, lossVar) {
-  const gap = Math.abs(winVal - lossVal);
-  const pooledSd = Math.sqrt(((winVar ?? 0) + (lossVar ?? 0)) / 2);
-  const scale = (Math.abs(winVal) + Math.abs(lossVal)) / 2 || 1;
-  return gap / Math.max(pooledSd, scale * 0.05);
-}
 
 // "How?" breakdown for the two rally-outcome metrics — maps an INSIGHT_METRICS key to
 // its computePointPaths bucket. good: true = more of this helps you win.
@@ -144,7 +143,7 @@ function PointPathsBreakdown({ config, win, loss }) {
 // filters: optional, same shape as computeSeasonStats' filters (conference, location, matchType,
 //   result, matchIds, dateFrom/dateTo) — narrows which matches the win/loss comparison is built
 //   from, e.g. so a "Last 5" or "Conference only" filter on the page also reshapes Insights.
-export function InsightsPanel({ seasonId, currentStats = null, currentLabel = 'THIS SEASON', filters = null, playerNames = null, battlesFirst = false }) {
+export function InsightsPanel({ seasonId, currentStats = null, currentLabel = 'THIS SEASON', filters = null, playerNames = null, battlesFirst = false, trainView = false }) {
   const [data,         setData]         = useState(null);
   const [allStats,     setAllStats]     = useState(null);
   const [loading,      setLoading]      = useState(false);
@@ -282,9 +281,9 @@ export function InsightsPanel({ seasonId, currentStats = null, currentLabel = 'T
         <div>
           <p className="text-xs font-black tracking-widest text-slate-500 uppercase">Win Factors</p>
           <p className="text-xs text-slate-600 mt-0.5">
-            Ranked by impact — stats that most separate your {isSet
-              ? `${win.matches} sets won from your ${loss.matches} sets lost`
-              : `${win.matches}W from your ${loss.matches}L`}.
+            {trainView ? 'What looks different between your' : 'Ranked by impact — stats that most separate your'} {isSet
+              ? `${win.matches} sets won ${trainView ? 'and' : 'from'} your ${loss.matches} sets lost`
+              : `${win.matches}W ${trainView ? 'and' : 'from'} your ${loss.matches}L`}.
           </p>
           <span className={`inline-block mt-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-md border tracking-wide ${confidence.cls}`}>
             {confidence.label} · {recordLabel}
@@ -302,7 +301,7 @@ export function InsightsPanel({ seasonId, currentStats = null, currentLabel = 'T
       {glossaryOpen && (
         <Drawer centered title="Insights Glossary" onClose={() => setGlossaryOpen(false)}>
           <ul className="space-y-4">
-            {INSIGHTS_GLOSSARY.map((e) => (
+            {(trainView ? TRAIN_GLOSSARY : INSIGHTS_GLOSSARY).map((e) => (
               <li key={e.abbr} className="flex gap-3 items-start">
                 <span className="w-20 shrink-0 font-mono text-sm font-bold text-primary pt-px">{e.abbr}</span>
                 <div>
@@ -315,7 +314,15 @@ export function InsightsPanel({ seasonId, currentStats = null, currentLabel = 'T
         </Drawer>
       )}
 
-      <div className="grid grid-cols-1 gap-2.5">
+      {trainView ? (
+        <TrainFactors
+          win={win}
+          loss={loss}
+          metrics={INSIGHT_METRICS}
+          isSet={isSet}
+          howFor={(key) => POINT_PATHS[key] && <PointPathsBreakdown config={POINT_PATHS[key]} win={win} loss={loss} />}
+        />
+      ) : <div className="grid grid-cols-1 gap-2.5">
         {scoredMetrics.map(({ label, key, src, fmt, higherBetter, winVal, lossVal, impactScore }, idx) => {
           const nowVal = pickMetricVal(src, key, displayStats);
 
@@ -428,7 +435,7 @@ export function InsightsPanel({ seasonId, currentStats = null, currentLabel = 'T
             </div>
           );
         })}
-      </div>
+      </div>}
 
       {!battlesFirst && battles}
 

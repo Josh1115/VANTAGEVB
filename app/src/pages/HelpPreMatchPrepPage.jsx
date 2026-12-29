@@ -1,4 +1,5 @@
 import { PageHeader } from '../components/layout/PageHeader';
+import { DiagFocusBox } from './helpTrainDiagrams';
 import { BG, SURFACE, SURFACE2, BORDER, TXT, TXT3, TXT4, TXT5, PRIMARY, RED, AMBER, HelpStep as Step } from './helpTheme';
 
 function DiagRotationWeakness() {
@@ -37,29 +38,6 @@ function DiagRotationWeakness() {
         const ly = cy + Math.sin(angles[i] - Math.PI/2) * (R + 10);
         return <text key={l} x={lx} y={ly + 3} fill={i === 2 ? RED : TXT4} fontSize="8" fontWeight="700" textAnchor="middle">{l}</text>;
       })}
-    </svg>
-  );
-}
-
-// ── Diagram: insights "watch this" banner ─────────────────────────────────────
-function DiagInsightsBanner() {
-  return (
-    <svg viewBox="0 0 320 96" className="w-full rounded-xl" style={{ background: SURFACE }}>
-      <text x="16" y="16" fill={TXT5} fontSize="8" fontWeight="900" letterSpacing="2">INSIGHTS — FOCUS AREAS</text>
-
-      {/* Close — watch this */}
-      <rect x="8" y="22" width="304" height="30" rx="7" fill="rgba(251,191,36,0.1)" stroke="rgba(251,191,36,0.4)" strokeWidth="1" />
-      <text x="16" y="35" fill={TXT3} fontSize="8" fontWeight="900">HITTING EFF.</text>
-      <text x="306" y="35" fill={AMBER} fontSize="8" fontWeight="800" textAnchor="end">Close — watch this</text>
-      <rect x="16" y="40" width="288" height="5" rx="2.5" fill="#334155" />
-      <rect x="16" y="40" width="144" height="5" rx="2.5" fill={AMBER} />
-
-      {/* Below threshold */}
-      <rect x="8" y="60" width="304" height="30" rx="7" fill="rgba(248,113,113,0.1)" stroke="rgba(248,113,113,0.4)" strokeWidth="1" />
-      <text x="16" y="73" fill={TXT3} fontSize="8" fontWeight="900">SERVING POINT %</text>
-      <text x="306" y="73" fill={RED} fontSize="8" fontWeight="800" textAnchor="end">✗ Below threshold</text>
-      <rect x="16" y="78" width="288" height="5" rx="2.5" fill="#334155" />
-      <rect x="16" y="78" width="60" height="5" rx="2.5" fill={RED} />
     </svg>
   );
 }
@@ -162,8 +140,8 @@ export function HelpPreMatchPrepPage() {
         </Step>
 
         <Step number={2} title="Review Insights for focus metrics"
-          note="Still in Reports, tap the Insights tab. Look for any metric flagged 'Close — watch this' or '✗ Below threshold.' These are the areas where small improvements produce the biggest swing in match outcomes. Identify one or two specific focus points to emphasize in your pre-match talk.">
-          <DiagInsightsBanner />
+          note="Still in Reports, tap the Insights tab. The orange Work on this first box names the strongest skill you've been missing lately, and the cards below it show your record when you hit each mark. Pick one or two marks to emphasize in your pre-match talk.">
+          <DiagFocusBox />
         </Step>
 
         <Step number={3} title="Pull up opponent scouting notes"

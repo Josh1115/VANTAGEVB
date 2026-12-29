@@ -1,96 +1,6 @@
 import { PageHeader } from '../components/layout/PageHeader';
-import { SURFACE2 as BG, SURFACE, PRIMARY, TXT, TXT4, TXT5, BLUE, GREEN, AMBER, RED, HelpStep as Step } from './helpTheme';
-
-function DiagWinFactorsPanel() {
-  return (
-    <svg viewBox="0 0 320 290" className="w-full rounded-xl" style={{ background: BG }}>
-      {/* Card 1 */}
-      <rect x="12" y="12" width="296" height="122" rx="10" fill={SURFACE} />
-      <rect x="22" y="22" width="28" height="16" rx="4" fill="#7c3aed33" stroke="#7c3aed" strokeWidth="1" />
-      <text x="36" y="34" textAnchor="middle" fill={AMBER} fontSize="9" fontWeight="900">#1</text>
-      <text x="58" y="34" fill={TXT} fontSize="10" fontWeight="900">HITTING EFFICIENCY</text>
-      <text x="298" y="34" textAnchor="end" fill={RED} fontSize="9" fontWeight="700">✗ Focus here</text>
-      <text x="70" y="60" textAnchor="middle" fill={RED} fontSize="15" fontWeight="900">+.087</text>
-      <text x="70" y="73" textAnchor="middle" fill="#7f1d1d" fontSize="8" fontWeight="700">LOSS AVG</text>
-      <text x="160" y="60" textAnchor="middle" fill={AMBER} fontSize="15" fontWeight="900">+.142</text>
-      <text x="160" y="73" textAnchor="middle" fill={TXT5} fontSize="8" fontWeight="700">THIS SEASON</text>
-      <text x="252" y="60" textAnchor="middle" fill={GREEN} fontSize="15" fontWeight="900">+.248</text>
-      <text x="252" y="73" textAnchor="middle" fill="#065f46" fontSize="8" fontWeight="700">WIN AVG</text>
-      <rect x="22" y="84" width="276" height="6" rx="3" fill="#334155" />
-      <rect x="22" y="84" width="100" height="6" rx="3" fill={AMBER} />
-      <line x1="22" y1="101" x2="298" y2="101" stroke="#334155" strokeWidth="1" />
-      <text x="22" y="116" fill={TXT} fontSize="9" fontWeight="700">WIN FACTOR:</text>
-      <text x="100" y="116" fill={BLUE} fontSize="9" fontWeight="900">28%</text>
-
-      {/* Card 2 */}
-      <rect x="12" y="146" width="296" height="122" rx="10" fill={SURFACE} />
-      <rect x="22" y="156" width="28" height="16" rx="4" fill="#47556944" stroke="#475569" strokeWidth="1" />
-      <text x="36" y="168" textAnchor="middle" fill={TXT4} fontSize="9" fontWeight="900">#2</text>
-      <text x="58" y="168" fill={TXT} fontSize="10" fontWeight="900">SIDEOUT %</text>
-      <text x="298" y="168" textAnchor="end" fill={GREEN} fontSize="9" fontWeight="700">✓ On track</text>
-      <text x="70" y="194" textAnchor="middle" fill={RED} fontSize="15" fontWeight="900">54%</text>
-      <text x="70" y="207" textAnchor="middle" fill="#7f1d1d" fontSize="8" fontWeight="700">LOSS AVG</text>
-      <text x="160" y="194" textAnchor="middle" fill={GREEN} fontSize="15" fontWeight="900">68%</text>
-      <text x="160" y="207" textAnchor="middle" fill={TXT5} fontSize="8" fontWeight="700">THIS SEASON</text>
-      <text x="252" y="194" textAnchor="middle" fill={GREEN} fontSize="15" fontWeight="900">71%</text>
-      <text x="252" y="207" textAnchor="middle" fill="#065f46" fontSize="8" fontWeight="700">WIN AVG</text>
-      <rect x="22" y="218" width="276" height="6" rx="3" fill="#334155" />
-      <rect x="22" y="218" width="228" height="6" rx="3" fill={GREEN} />
-      <line x1="22" y1="235" x2="298" y2="235" stroke="#334155" strokeWidth="1" />
-      <text x="22" y="250" fill={TXT} fontSize="9" fontWeight="700">WIN FACTOR:</text>
-      <text x="100" y="250" fill={BLUE} fontSize="9" fontWeight="900">21%</text>
-
-      {/* Arrow label */}
-      <text x="160" y="282" textAnchor="middle" fill={TXT5} fontSize="9">Move your season value → toward WIN AVG</text>
-    </svg>
-  );
-}
-
-function DiagColorLegend() {
-  return (
-    <svg viewBox="0 0 320 90" className="w-full rounded-xl" style={{ background: SURFACE }}>
-      <text x="16" y="20" fill={TXT5} fontSize="9" fontWeight="700" letterSpacing="1.5">STATUS COLORS</text>
-      {/* Green */}
-      <circle cx="26" cy="44" r="7" fill={GREEN} />
-      <text x="40" y="40" fill={TXT} fontSize="11" fontWeight="700">On track</text>
-      <text x="40" y="55" fill={TXT4} fontSize="9">At or near win-level performance</text>
-      {/* Amber */}
-      <circle cx="26" cy="76" r="7" fill={AMBER} />
-      <text x="40" y="72" fill={TXT} fontSize="11" fontWeight="700">Watch this</text>
-      <text x="40" y="83" fill={TXT4} fontSize="9">Trending closer to loss average</text>
-      {/* Red — right column */}
-      <circle cx="200" cy="44" r="7" fill={RED} />
-      <text x="214" y="40" fill={TXT} fontSize="11" fontWeight="700">Focus here</text>
-      <text x="214" y="55" fill={TXT4} fontSize="9">Below win threshold — priority</text>
-    </svg>
-  );
-}
-
-function DiagWinFactorExplainer() {
-  return (
-    <svg viewBox="0 0 320 110" className="w-full rounded-xl" style={{ background: SURFACE }}>
-      <text x="16" y="20" fill={TXT5} fontSize="9" fontWeight="700" letterSpacing="1.5">WIN FACTOR % — WHAT IT MEANS</text>
-      {/* Bar chart of 4 metrics */}
-      {[
-        { label: 'HIT%',  pct: 28, color: PRIMARY },
-        { label: 'SO%',   pct: 21, color: '#818cf8' },
-        { label: 'APR',   pct: 18, color: BLUE },
-        { label: 'BLK',   pct: 12, color: '#22d3ee' },
-      ].map(({ label, pct, color }, i) => {
-        const y = 32 + i * 18;
-        return (
-          <g key={label}>
-            <text x="16" y={y + 10} fill={TXT4} fontSize="9" fontWeight="700">{label}</text>
-            <rect x="54" y={y} width="220" height="12" rx="3" fill="#334155" />
-            <rect x="54" y={y} width={220 * pct / 30} height="12" rx="3" fill={color} />
-            <text x={54 + 220 * pct / 30 + 5} y={y + 10} fill={color} fontSize="9" fontWeight="900">{pct}%</text>
-          </g>
-        );
-      })}
-      <text x="16" y="108" fill={TXT5} fontSize="9">Larger bar = bigger share of what decides your matches</text>
-    </svg>
-  );
-}
+import { SURFACE2 as BG, HelpStep as Step } from './helpTheme';
+import { DiagFocusBox, DiagTrainCard } from './helpTrainDiagrams';
 
 export function HelpVantageWinFactorsPage() {
   return (
@@ -99,49 +9,47 @@ export function HelpVantageWinFactorsPage() {
       <div className="p-4 space-y-8 max-w-lg mx-auto pb-12">
 
         <div className="bg-surface rounded-xl p-4 border border-slate-700 space-y-2">
-          <p className="text-white font-semibold">Your most powerful coaching tool</p>
+          <p className="text-white font-semibold">What should we practice?</p>
           <p className="text-slate-400 text-sm leading-relaxed">
-            The Win Factors panel ranks every tracked stat by how strongly it predicts your match outcomes. Instead of guessing what to improve, the app tells you — ranked #1 to #12 based on your own data.
+            Win Factors compares how your team plays in wins and in losses. It gives you a number to aim for in each skill, and shows your record when you reach it and when you don&apos;t.
           </p>
         </div>
 
         <div className="space-y-8">
           <Step number={1} title="Open the Insights tab"
-            note="From the bottom nav tap Reports, then tap the Insights tab at the top. The season needs at least 2 wins and 2 losses." />
+            note="From the bottom nav tap Stats, then tap the Insights tab at the top. You need at least 2 wins and 2 losses. Use the Matches / Sets switch to compare sets won and lost instead." />
 
-          <Step number={2} title="Read the ranking"
-            note="Stats are sorted by impact — #1 has the biggest gap between your win average and loss average. The #1 stat is the single metric that most separates how you play in wins vs. losses this season.">
-            <DiagWinFactorsPanel />
+          <Step number={2} title="Start with the orange box"
+            note="Work on this first names the strongest skill you missed in most of your last 5 matches. If nothing is slipping, the box is hidden.">
+            <DiagFocusBox />
           </Step>
 
-          <Step number={3} title="Understand the three columns"
-            note="Each card shows: Loss Average (red, left) — how this stat looks in your losses. This Season (center, color-coded) — where you currently sit. Win Average (green, right) — how this stat looks in your wins. Your goal is to move the center column toward the right." />
-
-          <Step number={4} title="Use the color coding"
-            note="The color of your current season value tells you where you stand relative to your own win/loss history.">
-            <DiagColorLegend />
+          <Step number={3} title="Read a skill card"
+            note="Your mark is halfway between your average in wins and your average in losses. Hit it and Missed it show your win-loss record on each side of the mark. The ✓ and ✗ are your last 5 matches, newest on the right.">
+            <DiagTrainCard />
           </Step>
 
-          <Step number={5} title="Read the Win Factor %"
-            note="Each card shows a Win Factor percentage — how much of the total win/loss separation this stat accounts for across all metrics. A 28% win factor means this one stat explains more of your match outcomes than almost anything else.">
-            <DiagWinFactorExplainer />
-          </Step>
+          <Step number={4} title="Check the gap"
+            note="Big gap means the skill looks very different in wins and losses. Some gap means a smaller difference. No clear gap means there is no difference to count on, so there is no mark to chase. Skills are ranked with the biggest gap first." />
 
-          <Step number={6} title="Take action on red metrics"
-            note='Any metric showing "✗ Focus here" means your current performance is closer to your loss average than your win average. These are your highest-leverage practice priorities. Red + high Win Factor% = the most urgent area of improvement on your entire team.' />
+          <Step number={5} title="Open Results, not causes"
+            note="Stats like Sideout % and Kills / Set go up because you win rallies, so they always look important. They are kept in their own section. Tap it to open. For Sideout % and Serving Point %, tap How? to see how those points ended." />
+
+          <Step number={6} title="Look for the small sample tag"
+            note="It shows up when you hit or missed the mark in fewer than 5 matches. Treat those records as a hint until you have more matches." />
         </div>
 
         <div className="space-y-3">
           <p className="text-slate-400 text-xs font-semibold uppercase tracking-wider">Pro Tips</p>
           {[
-            ['Check after every match', 'The ranking updates live. A tough loss can shift which stat is #1 — check Insights the day after each match.'],
-            ['Your #1 changes season to season', 'Every team has a different #1 win factor. Some win on serving, others on passing. Trust your data, not generic volleyball advice.'],
-            ['Red + high Win Factor% = most urgent', 'If a metric is red AND carries 20%+ of win factors, that combination is your single most important coaching focus.'],
+            ['Pick one skill for the week', 'Build practice around the orange box, then see if you hit the mark in your next match.'],
+            ['Remember who you played', 'This shows what goes along with winning, not proof of what causes it. Tough opponents can lower every number and beat you too.'],
+            ['The other Insights screens look different', 'The timeout screen and the match summary compare one match to your averages in wins and losses, with labels like On track.'],
           ].map(([title, body]) => (
             <div key={title} className="flex gap-3">
               <span className="text-primary mt-0.5 shrink-0">›</span>
               <div>
-                <span className="text-slate-300 text-sm font-semibold">{title} — </span>
+                <span className="text-slate-300 text-sm font-semibold">{title}: </span>
                 <span className="text-slate-400 text-sm">{body}</span>
               </div>
             </div>

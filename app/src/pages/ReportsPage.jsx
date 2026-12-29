@@ -1784,6 +1784,7 @@ export function ReportsPage() {
                 filters={activeFilters}
                 playerNames={playerNames}
                 battlesFirst
+                trainView
               />
             )}
 

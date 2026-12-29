@@ -21,6 +21,14 @@ import { getIntStorage, STORAGE_KEYS } from './storage';
 // 1.0 = Aug 2026 season launch, +1 per month of new features).
 export const RELEASES = [
   {
+    id: '2026-12-29-2',
+    version: '2.3.0',
+    date: 'Dec 29, 2026',
+    features: [
+      { text: 'New Win Factors. Stats → Insights now shows a mark to aim for in each skill, your record when you hit it or miss it, and your last 5 matches. "Work on this first" tells you where to start.', to: '/reports?tab=insights' },
+    ],
+  },
+  {
     id: '2026-12-29',
     version: '2.2.0',
     date: 'Dec 29, 2026',

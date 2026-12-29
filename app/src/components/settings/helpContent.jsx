@@ -661,11 +661,11 @@ export const FAQ_TOPICS = [
       },
       {
         heading: 'Insights Tab',
-        body: 'Requires at least 2 wins and 2 losses in the selected season. Shows 12 key metrics (Pass Rating, SO%, SP%, 3OPT %, Kill %, Kills/Set, Attack Errors/Set, Hitting Efficiency, Earned Points %, Ace %, Serve Error %, Blocks/Set) comparing your win averages vs. your loss averages. The bar shows where your season average sits between those two extremes.',
+        body: 'Requires at least 2 wins and 2 losses in the selected season. Six skills you can train (Pass Rating, Hitting Eff., Attack Errors/Set, Serve Error %, Ace %, Blocks/Set) come first. Work on this first names the strongest skill you missed in most of your last 5 matches. Results like SO% and Kills/Set are in their own section below, because they go up when you win rallies.',
       },
       {
-        heading: 'Insights Status Labels',
-        body: '✓ On track = your season average is 65%+ of the way toward your win average. Close = 35–64%. ✗ Below threshold = below 35% — this metric may be costing you matches.',
+        heading: 'Insights Marks and Gaps',
+        body: 'Your mark is halfway between your average in wins and your average in losses. Hit it and Missed it show your record on each side of the mark. Big gap = the skill looks very different in wins and losses. Some gap = a smaller difference. No clear gap = no difference to count on, so no mark is shown.',
       },
       {
         heading: 'Win/Loss Shortcut',
@@ -891,14 +891,14 @@ export const FAQ_TOPICS = [
       },
       {
         heading: 'Where to Find It',
-        body: 'There are two Insights locations. Reports → Insights tab shows season-wide averages — your overall win avg vs. loss avg for the selected season. Match Summary → Insights tab shows this specific match\'s stats positioned against those season averages, so you can see exactly how this game compared to your typical winning or losing performance.',
+        body: 'There are two Insights locations. Reports → Insights tab covers the season: a mark to aim for in each skill, your record when you hit it or miss it, and your last 5 matches. Match Summary → Insights tab shows this specific match\'s stats positioned against those season averages, so you can see exactly how this game compared to your typical winning or losing performance.',
       },
       {
-        heading: 'Reading the Bar',
-        body: 'Each metric card shows three values: LOSS AVG (red, left), THIS SEASON or THIS MATCH (center), and WIN AVG (green, right). The bar below fills left-to-right from 0% (at your loss average) to 100% (at your win average). The further right the bar, the closer you performed to your winning standard.',
+        heading: 'Reading the Bar (Match Summary)',
+        body: 'Each metric card shows three values: LOSS AVG (red, left), THIS MATCH (center), and WIN AVG (green, right). The bar below fills left-to-right from 0% (at your loss average) to 100% (at your win average). The further right the bar, the closer you performed to your winning standard.',
       },
       {
-        heading: 'Status Labels',
+        heading: 'Status Labels (Match Summary)',
         body: '✓ On track = bar is 65% or more filled — you performed at or above your win benchmark. Close — watch this = 35–64% filled — this metric was in range but not quite winning standard. ✗ Below threshold = under 35% filled — this metric was closer to your loss average and may have cost you the match.',
       },
       {

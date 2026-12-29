@@ -1857,7 +1857,7 @@ export function splitSetsByResult(sets, matchIds) {
 // Builds one win or loss bucket for computeWinCorrelation. `units` are matches or
 // sets; the accessors say how to find each unit's contacts/rallies, how many sets
 // it spans, and how much it should count.
-function buildCorrelationGroup(units, { contactsOf, ralliesOf, setsOf, weightOf, oppTracked }, playerPositions) {
+function buildCorrelationGroup(units, { contactsOf, ralliesOf, setsOf, weightOf, oppTracked, orderOf }, playerPositions) {
   const perUnitStats = units.map((u) => {
     const uContacts = contactsOf(u);
     const uRallies  = ralliesOf(u);
@@ -1886,7 +1886,11 @@ function buildCorrelationGroup(units, { contactsOf, ralliesOf, setsOf, weightOf,
   // Point groups per unit, for Point Battles. Matches entered without opponent stats are
   // left out: their Oppo Earned would look like zero.
   const pointSplits = perUnitStats.filter((_, i) => oppTracked(units[i])).map((s) => s.pointQuality);
-  return { ...merged, matches: units.length, pointSplits };
+  // Each match (or set) on its own, for the marks on the Insights tab (trainFactors.js)
+  const unitRows = perUnitStats.map((stats, i) => ({
+    stats, weight: weights[i], order: orderOf(units[i]), hasStats: contactsOf(units[i]).some((c) => !c.opponent_contact),
+  }));
+  return { ...merged, matches: units.length, pointSplits, units: unitRows };
 }
 
 const matchesWithOppKills = (contacts) =>
@@ -1909,6 +1913,9 @@ export async function computeWinCorrelation(seasonId, filters = {}, { unit = 'ma
   const allMatches = (await getMatchesForSeason(Number(seasonId)))
     .filter(m => m.status !== MATCH_STATUS.SCHEDULED);
   const matches = filterMatches(allMatches, filters).filter(countsForSeason(filters));
+  // Oldest to newest; same-day matches (tournaments) go in the order they were made
+  const day = (m) => new Date(m.date).getTime() || 0;
+  const matchOrder = new Map([...matches].sort((a, b) => day(a) - day(b) || a.id - b.id).map((m, i) => [m.id, i]));
 
   if (unit === 'set') {
     const matchIds = matches.map(m => m.id);
@@ -1932,6 +1939,7 @@ export async function computeWinCorrelation(seasonId, filters = {}, { unit = 'ma
       setsOf:     () => 1,
       weightOf:   (s) => setCloseness(s.our_score, s.opp_score),
       oppTracked: (s) => tracked.has(s.match_id),
+      orderOf:    (s) => [matchOrder.get(s.match_id), s.set_number ?? 0],
     };
     return {
       win:  buildCorrelationGroup(won,  access, playerPositions),
@@ -1963,6 +1971,7 @@ export async function computeWinCorrelation(seasonId, filters = {}, { unit = 'ma
     setsOf:     (m) => setsPerMatch[m.id] ?? 1,
     weightOf:   (m) => matchCloseness(m.our_sets_won, m.opp_sets_won),
     oppTracked: (m) => tracked.has(m.id),
+    orderOf:    (m) => [matchOrder.get(m.id), 0],
   };
   return {
     win:  buildCorrelationGroup(winMatches,  access, playerPositions),
