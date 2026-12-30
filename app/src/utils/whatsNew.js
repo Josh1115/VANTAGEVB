@@ -21,6 +21,18 @@ import { getIntStorage, STORAGE_KEYS } from './storage';
 // 1.0 = Aug 2026 season launch, +1 per month of new features).
 export const RELEASES = [
   {
+    id: '2026-12-30-2',
+    version: '2.3.2',
+    date: 'Dec 30, 2026',
+    fixes: [
+      'Season and career projections no longer drop below a player\'s real totals late in the year, and finished seasons no longer show one.',
+      'Ties now show in your record on every screen.',
+      'The overall grade in the match report was a little too high. Straight B\'s now show as a B, not a B+.',
+      'A player now needs at least 5 rated passes to be a match\'s top passer, and 10 to be ranked in passing on their player page.',
+      'Season Progress now matches on the dashboard and season page, and the pass rating arrow no longer shows a false jump.',
+    ],
+  },
+  {
     id: '2026-12-30',
     version: '2.3.1',
     date: 'Dec 30, 2026',

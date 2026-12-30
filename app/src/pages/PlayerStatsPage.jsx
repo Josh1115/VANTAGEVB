@@ -27,7 +27,7 @@ import {
 } from '../stats/queries';
 import { TAB_COLUMNS, SERVING_COLS } from '../stats/columns';
 import { fmt, fmtBlocks, fmtCount, fmtHitting, fmtPassRating, fmtPct, fmtVER } from '../stats/formatters';
-import { PROJECTION_MIN_MATCHES, buildProjectedRow, buildCareerProjectedRow, SEASONS_LEFT_BY_GRADE } from '../stats/projection';
+import { PROJECTION_MIN_MATCHES, projectionLength, buildProjectedRow, buildCareerProjectedRow, SEASONS_LEFT_BY_GRADE } from '../stats/projection';
 import { useProjectedSeasonMatches } from '../hooks/useSettingsStorage';
 import { PageHeader } from '../components/layout/PageHeader';
 import { TabBar } from '../components/ui/Tab';
@@ -762,14 +762,17 @@ function PlayerStatsPageInner() {
     [statTab, servingCols]
   );
 
-  const [projectedMatches] = useProjectedSeasonMatches();
+  const [seasonLength] = useProjectedSeasonMatches();
   const teamMatchesPlayed = matches?.length ?? 0;
+  const projectedMatches = projectionLength(seasonLength, teamMatchesPlayed);
+  // A finished season (ended, or an older year) has nothing left to project.
+  const seasonOver = season?.status === 'ended' || !isLatestSeason;
   const projectedRow = useMemo(() => {
-    if (!stats?.playerRow || teamMatchesPlayed < PROJECTION_MIN_MATCHES) return null;
+    if (seasonOver || !stats?.playerRow || teamMatchesPlayed < PROJECTION_MIN_MATCHES) return null;
     if ((stats.playerRow.mp ?? 0) < 1) return null;
     const factor = projectedMatches / teamMatchesPlayed;
     return buildProjectedRow(stats.playerRow, currentCols, factor, projectedMatches);
-  }, [stats, currentCols, projectedMatches, teamMatchesPlayed]);
+  }, [stats, currentCols, projectedMatches, teamMatchesPlayed, seasonOver]);
 
   // Pre-app career totals typed in on the Records page (players.pre_vbstat_*) are
   // added on top of in-app past seasons — same as the Records career board.
@@ -900,7 +903,7 @@ function PlayerStatsPageInner() {
   // rows) when this season has no sets yet.
   const snapshot = useMemo(() => {
     const done = (matches ?? []).filter(hasResult);
-    const record = { w: done.filter((m) => m.our_sets_won > m.opp_sets_won).length, l: done.filter((m) => m.opp_sets_won > m.our_sets_won).length };
+    const record = { w: done.filter((m) => m.our_sets_won > m.opp_sets_won).length, l: done.filter((m) => m.opp_sets_won > m.our_sets_won).length, t: done.filter((m) => m.our_sets_won === m.opp_sets_won).length };
     return seasonSnapshot({
       position: player?.position, pid,
       current: { year: season?.year, row: stats?.playerRow ?? null, byId: stats?.byId, matchesPlayed: byGameRows.length, record },

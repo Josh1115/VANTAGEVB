@@ -63,7 +63,8 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine,
   ResponsiveContainer,
 } from 'recharts';
-import { matchResult, isLoss } from '../utils/matchResult';
+import { matchResult, isLoss, countRecord, fmtRecord } from '../utils/matchResult';
+import { overallLetter, ratedPasses, TOP_PASSER_MIN } from '../utils/reportCardGrades';
 
 // Zone layout (server's perspective, top = back row)
 //   [1, 6, 5]
@@ -558,7 +559,7 @@ const ShareCard = ({ cardRef, match, sets, stats, teamColors, seasonRecord, play
           </div>
           {seasonRecord && (
             <div style={{ fontSize: 11, color: '#9498a1', marginTop: 6 }}>
-              Record <b style={{ color: SHARE_WHITE, fontWeight: 400, fontVariantNumeric: 'tabular-nums' }}>{seasonRecord.w}–{seasonRecord.l}</b>
+              Record <b style={{ color: SHARE_WHITE, fontWeight: 400, fontVariantNumeric: 'tabular-nums' }}>{fmtRecord(seasonRecord.wins, seasonRecord.losses, seasonRecord.ties)}</b>
             </div>
           )}
         </div>
@@ -945,8 +946,7 @@ export function MatchSummaryPage() {
       .where('season_id').equals(match.season_id)
       .filter(m => m.status === 'complete' && m.match_type !== 'exhibition')
       .toArray();
-    const w = all.filter(m => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)).length;
-    return { w, l: all.filter(isLoss).length };
+    return countRecord(all);
   }, [match?.season_id]);
 
   const handlePlayerClick = useCallback((row) => {
@@ -1161,8 +1161,8 @@ export function MatchSummaryPage() {
 
   const topPerformers = useMemo(() => {
     if (!playerRows.length) return null;
-    const best = (key, minVal = 1, fmt = (v) => v) => {
-      const row = playerRows.reduce((best, r) => {
+    const best = (key, minVal = 1, fmt = (v) => v, rows = playerRows) => {
+      const row = rows.reduce((best, r) => {
         const v = r[key] ?? 0;
         return (!best || v > (best[key] ?? 0)) ? r : best;
       }, null);
@@ -1188,7 +1188,7 @@ export function MatchSummaryPage() {
       { label: 'Aces',    entry: best('ace', 1) },
       { label: 'Digs',    entry: best('dig',  1) },
       { label: 'Blocks',  entry: blockEntry },
-      { label: 'APR',     entry: best('apr',  0.1, (v) => v.toFixed(2)) },
+      { label: 'APR',     entry: best('apr',  0.1, (v) => v.toFixed(2), playerRows.filter((r) => ratedPasses(r) >= TOP_PASSER_MIN)) },
       { label: 'Assists', entry: best('ast',  1) },
       { label: 'wVER',    entry: best('ver',  0.1, (v) => v.toFixed(1)) },
     ];
@@ -2212,10 +2212,7 @@ export function MatchSummaryPage() {
               const gradePoints = { A: 4, B: 3, C: 2, D: 1, F: 0, '—': null };
               const validGrades = categories.map(c => gradePoints[c.grade]).filter(g => g != null);
               const gpa = validGrades.length ? validGrades.reduce((s, g) => s + g, 0) / validGrades.length : null;
-              const overallGrade = gpa == null ? '—' :
-                gpa >= 3.7 ? 'A' : gpa >= 3.3 ? 'A-' : gpa >= 3.0 ? 'B+' :
-                gpa >= 2.7 ? 'B' : gpa >= 2.3 ? 'B-' : gpa >= 2.0 ? 'C+' :
-                gpa >= 1.7 ? 'C' : gpa >= 1.3 ? 'C-' : gpa >= 1.0 ? 'D' : 'F';
+              const overallGrade = overallLetter(gpa);
               const overallColor = gpa == null ? 'text-slate-500' : gpa >= 3.0 ? 'text-emerald-400' : gpa >= 2.0 ? 'text-yellow-400' : 'text-red-400';
 
               return (

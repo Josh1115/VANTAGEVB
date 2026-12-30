@@ -33,3 +33,13 @@ const GRADE_DETAILS = {
 export function gradeDetails(skill, row) {
   return (GRADE_DETAILS[skill] ?? []).map(([key, label]) => ({ label, value: row?.[key] ?? 0 }));
 }
+
+// Fewest rated passes to be a match's top passer (one perfect pass isn't enough).
+export const TOP_PASSER_MIN = 5;
+
+// Average of A–F grades (A = 4 … F = 0) as the nearest letter, so straight B's are a B.
+const OVERALL_GRADES = [
+  [3.85, 'A'], [3.5, 'A-'], [3.15, 'B+'], [2.85, 'B'], [2.5, 'B-'],
+  [2.15, 'C+'], [1.85, 'C'], [1.5, 'C-'], [0.5, 'D'], [-Infinity, 'F'],
+];
+export const overallLetter = (gpa) => (gpa == null ? '—' : OVERALL_GRADES.find(([min]) => gpa >= min)[1]);

@@ -12,7 +12,7 @@ import { DeleteSeasonDialog } from '../components/shared/DeleteSeasonDialog';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useUiStore, selectShowToast } from '../store/uiStore';
 import { STORAGE_KEYS, getIntStorage, setStorageItem } from '../utils/storage';
-import { isLoss } from '../utils/matchResult';
+import { countRecord, fmtRecord } from '../utils/matchResult';
 
 const JERSEY_HEX = Object.fromEntries(JERSEY_COLORS.map(c => [c.id, c.bg]));
 const DEFAULT_ACCENT = '#e8530b'; // app orange
@@ -163,14 +163,14 @@ export function SeasonsPage() {
       const team = teamMap[s.team_id];
       const matches = matchesBySeason[s.id] ?? [];
       const completed = matches.filter((m) => m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition');
-      const wins   = completed.filter((m) => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)).length;
-      const losses = completed.filter(isLoss).length;
+      const { wins, losses, ties } = countRecord(completed);
       const isActive = s.status !== 'ended';
       return {
         ...s,
         team,
         wins,
         losses,
+        ties,
         played: completed.length,
         total:  matches.length,
         isActive,
@@ -242,7 +242,7 @@ export function SeasonsPage() {
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
                       {season.played > 0 && (
-                        <span className="font-mono font-bold text-sm tabular-nums">{season.wins}–{season.losses}</span>
+                        <span className="font-mono font-bold text-sm tabular-nums">{fmtRecord(season.wins, season.losses, season.ties)}</span>
                       )}
                       <span className="text-slate-500 text-lg">›</span>
                     </div>

@@ -3,6 +3,7 @@ import { exportTeamLabel } from '../utils/exportLabel';
 import { useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { countRecord, fmtRecord } from '../utils/matchResult';
 import { db } from '../db/schema';
 import { deleteOpponent } from '../stats/deleteMarkers';
 import { getScoutTeamId, setScoutTeamId } from '../utils/scoutTeam';
@@ -174,13 +175,12 @@ export function OpponentListPage() {
         return true;
       });
       const complete = played.filter(match => match.status === 'complete');
-      const wins   = complete.filter(match => (match.our_sets_won ?? 0) > (match.opp_sets_won ?? 0)).length;
-      const losses = complete.filter(match => (match.opp_sets_won ?? 0) > (match.our_sets_won ?? 0)).length;
+      const { wins, losses, ties } = countRecord(complete);
       const latest = played.reduce((best, match) => {
         if (!match.date) return best;
         return !best || match.date > best ? match.date : best;
       }, null);
-      m[opp.id] = { wins, losses, total: played.length, latest };
+      m[opp.id] = { wins, losses, ties, total: played.length, latest };
     }
     return m;
   }, [opponents, matches, teamSeasonIds]);
@@ -357,7 +357,7 @@ export function OpponentListPage() {
               {visibleOpponents.map((opp, i) => {
                 const s = oppStats[opp.id] ?? {};
                 const isArchived = archivedIds.has(opp.id);
-                const record   = s.total > 0 ? `${s.wins}–${s.losses}` : null;
+                const record   = s.total > 0 ? fmtRecord(s.wins, s.losses, s.ties) : null;
                 const lastDate = s.latest
                   ? new Date(s.latest).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
                   : null;

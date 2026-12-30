@@ -20,7 +20,7 @@ import { TeamLogo } from '../components/shared/TeamLogo';
 import { Spinner } from '../components/ui/Spinner';
 import { Button } from '../components/ui/Button';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
-import { matchResult } from '../utils/matchResult';
+import { matchResult, fmtRecord } from '../utils/matchResult';
 import { scoutNoteView, AUTO_NOTE_TYPES } from '../utils/scoutNotes';
 
 const EditScheduledMatchModal = lazy(() => import('../components/home/EditScheduledMatchModal').then(m => ({ default: m.EditScheduledMatchModal })));
@@ -219,7 +219,7 @@ export function MatchPreviewPage() {
             <div className="flex flex-col items-center text-center min-w-0">
               <TeamLogo src={us.logo} className="h-20 w-auto max-w-[6rem] !object-center" keepSpace />
               <div className="mt-2 text-xl md:text-2xl font-black text-white leading-tight truncate max-w-full">{us.name}</div>
-              <div className="text-sm text-slate-400 font-mono">{record.wins}–{record.losses}</div>
+              <div className="text-sm text-slate-400 font-mono">{fmtRecord(record.wins, record.losses, record.ties)}</div>
             </div>
 
             <div className="flex flex-col items-center text-center gap-1 px-2">
@@ -357,7 +357,7 @@ export function MatchPreviewPage() {
               ) : <p className="text-sm text-slate-400">Leaders show up here after your first tracked game.</p>}
             </Section>
 
-            <Section title="Head-to-Head" right={<span className="text-xs font-bold text-slate-300">{h2h.games.length ? `${h2h.wins}–${h2h.losses}` : ''}</span>}>
+            <Section title="Head-to-Head" right={<span className="text-xs font-bold text-slate-300">{h2h.games.length ? fmtRecord(h2h.wins, h2h.losses, h2h.ties) : ''}</span>}>
               {h2h.games.length ? (
                 <div className="space-y-1">
                   {h2h.games.map(g => {

@@ -875,6 +875,7 @@ export function ReportsPage() {
                 <span className="text-emerald-400">{stats.wins ?? 0}</span>
                 <span className="text-slate-500 font-normal">–</span>
                 <span className="text-red-400">{stats.losses ?? 0}</span>
+                {stats.ties > 0 && <span className="text-slate-300"><span className="text-slate-500 font-normal">–</span>{stats.ties}</span>}
               </div>
             </div>
             <div>

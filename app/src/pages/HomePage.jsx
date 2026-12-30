@@ -12,7 +12,7 @@ import { liveMatchLine } from '../utils/liveMatchLine';
 import { db } from '../db/schema';
 import { MATCH_STATUS, PASSES_ENABLED } from '../constants';
 import { fmtDate, fmtHitting, fmtPct } from '../stats/formatters';
-import { currentStreak, seasonOpener, sortByDateTime, postseasonSide } from '../utils/seasonSummary';
+import { currentStreak, seasonOpener, sortByDateTime, postseasonSide, seasonProgress } from '../utils/seasonSummary';
 import { PostseasonDivider } from '../components/shared/PostseasonDivider';
 import { allTimeRank, resolveSeasonFinish, seasonTitles } from '../utils/seasonUtils';
 import { cloudSaveLine, lastCloudSave } from '../utils/lastCloudSave';
@@ -42,7 +42,7 @@ import { SchoolLogoPopup } from '../components/home/SchoolLogoPopup';
 import { SyncDoneModal } from '../components/shared/SyncDoneModal';
 import { shouldShowSyncSteps, SYNC_DONE_TOAST } from '../utils/syncSteps';
 import { returningProgress } from '../utils/setupChecklist';
-import { matchResult, isLoss, countRecord, winRate, fmtRecord } from '../utils/matchResult';
+import { matchResult, isLoss, countRecord, winRate, fmtRecord, RESULT_DOT, RESULT_EDGE } from '../utils/matchResult';
 
 // Dashboard pop-ups load the first time they open (not part of the startup download).
 const StartSeasonWizard = lazy(() => import('../components/home/StartSeasonWizard').then(m => ({ default: m.StartSeasonWizard })));
@@ -161,7 +161,7 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
 
   function dotCls(match) {
     if (match.status === MATCH_STATUS.COMPLETE)
-      return (match.our_sets_won ?? 0) > (match.opp_sets_won ?? 0) ? 'bg-emerald-500' : 'bg-red-500';
+      return RESULT_DOT[matchResult(match).label];
     if (match.status === MATCH_STATUS.IN_PROGRESS) return 'bg-primary';
     if (match.match_type === 'tourney') return 'bg-violet-400';
     return 'bg-orange-400';
@@ -256,6 +256,9 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
       <div className="flex items-center gap-3 px-1 flex-wrap">
         <span className="flex items-center gap-1 text-[10px] md:text-[12px] text-slate-500"><span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />Win</span>
         <span className="flex items-center gap-1 text-[10px] md:text-[12px] text-slate-500"><span className="w-2 h-2 rounded-full bg-red-500 inline-block" />Loss</span>
+        {matches.some(m => m.status === MATCH_STATUS.COMPLETE && matchResult(m).label === 'T') && (
+          <span className="flex items-center gap-1 text-[10px] md:text-[12px] text-slate-500"><span className={`w-2 h-2 rounded-full ${RESULT_DOT.T} inline-block`} />Tie</span>
+        )}
         <span className="flex items-center gap-1 text-[10px] md:text-[12px] text-slate-500"><span className="w-2 h-2 rounded-full bg-orange-400 inline-block" />Upcoming</span>
         <span className="flex items-center gap-1 text-[10px] md:text-[12px] text-slate-500"><span className="w-2 h-2 rounded-full bg-violet-400 inline-block" />Tourney</span>
       </div>
@@ -345,7 +348,7 @@ function ScheduleCalendar({ matches, navigate, scoreDetail, onDeleteConfirm, ope
                   )}
                   className={`group w-full bg-surface p-4 text-left flex items-center justify-between hover:bg-slate-700 rounded-xl transition-colors border-l-4 cursor-pointer ${
                     match.status === MATCH_STATUS.COMPLETE
-                      ? (match.our_sets_won ?? 0) > (match.opp_sets_won ?? 0) ? 'border-emerald-600' : 'border-red-700'
+                      ? RESULT_EDGE[matchResult(match).label]
                       : match.status === MATCH_STATUS.IN_PROGRESS ? 'border-primary' : 'border-transparent'
                   }`}
                 >
@@ -738,8 +741,6 @@ export function HomePage() {
     const last5L = last5.filter(isLoss).length;
     // Progress bar only tracks the regular-season slate (reg-season + tourney),
     // so playoff matches don't count toward "season" completion.
-    const progressMatches = allSeasonMatches.filter(m => m.match_type === 'reg-season' || m.match_type === 'tourney');
-    const progressCompleted = progressMatches.filter(m => m.status === MATCH_STATUS.COMPLETE).length;
     const seasonEnded = season.status === 'ended';
     return {
       teamName:   team.name ?? team.abbreviation ?? 'Team',
@@ -750,7 +751,7 @@ export function HomePage() {
       homeW, homeL, awayW, awayL, neutW, neutL, confW, confL, tourneyW, tourneyL, last5W, last5L,
       homeT: tiesIn(m => m.location === 'home'), awayT: tiesIn(m => m.location === 'away'), neutT: tiesIn(m => m.location === 'neutral'),
       confT: tiesIn(m => m.conference === 'conference'), tourneyT: tiesIn(m => m.match_type === 'tourney'), last5T: countRecord(last5).ties, last5Count: last5.length,
-      matchProgress: { completed: progressCompleted, total: progressMatches.length },
+      matchProgress: seasonProgress(allSeasonMatches, MATCH_STATUS.COMPLETE),
       streak: seasonEnded ? null : streak,
       seasonEnded,
       finish: seasonEnded ? resolveSeasonFinish(historyEntry?.state_finish, historyEntry?.playoff_rounds, allSeasonMatches) : '',
@@ -911,7 +912,8 @@ export function HomePage() {
       const prevTs    = computeTeamStats(prevContacts);
       const ld = (key, leaderId, getField) => {
         if (!leaderId) return null;
-        return (leaders[key]?.val ?? 0) - (getField(prevStats[leaderId] ?? {}) ?? 0);
+        const before = getField(prevStats[leaderId] ?? {});
+        return before == null ? null : (leaders[key]?.val ?? 0) - before;
       };
       leaderDeltas = {
         kills:   ld('kills',   leaders.kills?.id,   ps => ps.k   ?? 0),
@@ -920,7 +922,7 @@ export function HomePage() {
         digs:    ld('digs',    leaders.digs?.id,    ps => ps.dig  ?? 0),
         assists: ld('assists', leaders.assists?.id, ps => ps.ast  ?? 0),
         rec:     ld('rec',     leaders.rec?.id,     ps => ps.pa   ?? 0),
-        apr:     ld('apr',     leaders.apr?.id,     ps => ps.apr  ?? 0),
+        apr:     ld('apr',     leaders.apr?.id,     ps => ps.apr), // no rated passes before = nothing to compare
       };
       teamDeltas = {
         k:       (ts.k   ?? 0) - (prevTs.k   ?? 0),
@@ -1894,9 +1896,7 @@ export function HomePage() {
                   )}
                   className={`group w-full bg-surface p-4 text-left flex items-center justify-between hover:bg-slate-700 rounded-xl transition-colors border-l-4 cursor-pointer ${
                     match.status === MATCH_STATUS.COMPLETE
-                      ? (match.our_sets_won ?? 0) > (match.opp_sets_won ?? 0)
-                        ? 'border-emerald-600'
-                        : 'border-red-700'
+                      ? RESULT_EDGE[matchResult(match).label]
                       : match.status === MATCH_STATUS.IN_PROGRESS
                       ? 'border-primary'
                       : 'border-transparent'

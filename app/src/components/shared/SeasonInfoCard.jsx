@@ -5,7 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
 import { MATCH_STATUS } from '../../constants';
 import { fmtPct } from '../../stats/formatters';
-import { sortByDateTime } from '../../utils/seasonSummary';
+import { sortByDateTime, seasonProgress } from '../../utils/seasonSummary';
 import { countRecord, winRate, fmtRecord } from '../../utils/matchResult';
 import { resolveSeasonFinish, seasonTitles } from '../../utils/seasonUtils';
 
@@ -51,7 +51,7 @@ export function SeasonInfoCard({ season, team: teamProp = null, matches = [], hi
     { label: team?.state ?? 'STATE', cur: stateRank },
     { label: 'NATIONAL', cur: nationalRank },
   ].filter((r) => r.cur != null && r.cur !== '');
-  const doneCount = matches.filter((m) => m.status === MATCH_STATUS.COMPLETE).length;
+  const progress = seasonProgress(matches, MATCH_STATUS.COMPLETE); // same matches as the dashboard's bar
   const rec = (r, label) => (
     <span className="text-white font-semibold">
       {fmtRecord(r.wins, r.losses, r.ties)} <span className="text-orange-500">{label}</span>
@@ -137,14 +137,14 @@ export function SeasonInfoCard({ season, team: teamProp = null, matches = [], hi
       </div>
 
       {/* Season progress (static) */}
-      {season.status !== 'ended' && matches.length > 0 && (
+      {season.status !== 'ended' && progress.total > 0 && (
         <div className="px-4 pt-2 pb-3 border-t border-slate-700/60">
           <div className="flex justify-between text-[10px] font-bold tracking-[0.15em] text-white mb-1.5">
-            <span>SEASON PROGRESS · {Math.round((doneCount / matches.length) * 100)}%</span>
-            <span>{doneCount} / {matches.length}</span>
+            <span>SEASON PROGRESS · {Math.round((progress.completed / progress.total) * 100)}%</span>
+            <span>{progress.completed} / {progress.total}</span>
           </div>
           <div className="h-1.5 bg-slate-700 rounded-full overflow-hidden">
-            <div className="h-full bg-primary rounded-full" style={{ width: `${(doneCount / matches.length) * 100}%` }} />
+            <div className="h-full bg-primary rounded-full" style={{ width: `${(progress.completed / progress.total) * 100}%` }} />
           </div>
         </div>
       )}

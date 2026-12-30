@@ -2,11 +2,9 @@
 // Kept free of the database so they can be unit tested.
 import { MATCH_STATUS } from '../constants';
 import { sortByDateTime } from './seasonSummary';
+import { countRecord, fmtRecord } from './matchResult';
 
 const normName = (s) => String(s ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
-
-export const isWin  = (m) => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0);
-export const isLoss = (m) => (m.our_sets_won ?? 0) < (m.opp_sets_won ?? 0);
 
 // True when `m` is a game against the same opponent as `target`
 // (same opponent row, or the same name typed in).
@@ -19,7 +17,7 @@ export function sameOpponent(m, target, oppId = null) {
 // Season W–L, counting finished non-exhibition games only.
 export function seasonRecord(matches) {
   const done = matches.filter(m => m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition');
-  return { wins: done.filter(isWin).length, losses: done.filter(isLoss).length };
+  return countRecord(done);
 }
 
 // Last `n` finished games, newest first.
@@ -38,13 +36,13 @@ export function headToHead(matches, target, oppId = null) {
     .filter(m => m.id !== target.id && m.status === MATCH_STATUS.COMPLETE && sameOpponent(m, target, oppId))
     .sort(sortByDateTime)
     .reverse();
-  return { games, wins: games.filter(isWin).length, losses: games.filter(isLoss).length };
+  return { games, ...countRecord(games) };
 }
 
 // "Lead 2–1" / "Trail 0–1" / "Tied 1–1" / "First meeting"
-export function seriesLabel({ wins, losses }) {
-  if (!wins && !losses) return 'First meeting';
-  const rec = `${wins}–${losses}`;
+export function seriesLabel({ wins, losses, ties = 0 }) {
+  if (!wins && !losses && !ties) return 'First meeting';
+  const rec = fmtRecord(wins, losses, ties);
   if (wins > losses) return `Lead series ${rec}`;
   if (wins < losses) return `Trail series ${rec}`;
   return `Series tied ${rec}`;

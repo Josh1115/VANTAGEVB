@@ -3,6 +3,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { TeamLogo } from '../components/shared/TeamLogo';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { countRecord, fmtRecord } from '../utils/matchResult';
 import { db } from '../db/schema';
 import { deleteNote, deleteOpponent } from '../stats/deleteMarkers';
 import { MATCH_STATUS } from '../constants';
@@ -68,14 +69,13 @@ function HistoryTab({ oppId, oppName, oppLogo = null, selectedTeamId, selectedSe
   }
 
   const complete = matches.filter(m => m.status === MATCH_STATUS.COMPLETE);
-  const wins   = complete.filter(m => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)).length;
-  const losses = complete.filter(m => (m.opp_sets_won ?? 0) > (m.our_sets_won ?? 0)).length;
+  const { wins, losses, ties } = countRecord(complete);
 
   return (
     <div className="p-4 space-y-3">
       {complete.length > 0 && (
         <div className="text-center py-2">
-          <span className="text-2xl font-bold text-white">{wins}–{losses}</span>
+          <span className="text-2xl font-bold text-white">{fmtRecord(wins, losses, ties)}</span>
           <span className="text-sm text-slate-400 ml-2">{selectedSeasonId ? 'this season' : 'all-time'}</span>
         </div>
       )}
@@ -87,7 +87,7 @@ function HistoryTab({ oppId, oppName, oppLogo = null, selectedTeamId, selectedSe
         const won = isComplete && (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0);
         const lost = isComplete && (m.opp_sets_won ?? 0) > (m.our_sets_won ?? 0);
         const resultColor = won ? 'text-emerald-400' : lost ? 'text-red-400' : 'text-slate-400';
-        const resultLabel = won ? 'W' : lost ? 'L' : isComplete ? '?' : '…';
+        const resultLabel = won ? 'W' : lost ? 'L' : isComplete ? 'T' : '…';
         const setScore = isComplete ? `${m.our_sets_won ?? 0}–${m.opp_sets_won ?? 0}` : null;
         return (
           <button

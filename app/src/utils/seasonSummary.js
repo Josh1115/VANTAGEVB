@@ -51,3 +51,9 @@ export function isPostseasonBoundary(list, i) {
 // Sort order for seasons, newest first. Goes by year, not by which was added
 // last (a past season can be added later).
 export const newestSeasonFirst = (a, b) => String(b.year ?? '').localeCompare(String(a.year ?? '')) || b.id - a.id;
+
+// Season progress bar: regular-season and tourney matches only (no exhibitions or playoffs).
+export function seasonProgress(matches, completeStatus) {
+  const counted = (matches ?? []).filter((m) => m.match_type === 'reg-season' || m.match_type === 'tourney');
+  return { completed: counted.filter((m) => m.status === completeStatus).length, total: counted.length };
+}

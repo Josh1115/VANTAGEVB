@@ -17,7 +17,7 @@ const games = [
 
 describe('match preview helpers', () => {
   it('season record skips exhibitions and unplayed games', () => {
-    expect(seasonRecord(games)).toEqual({ wins: 3, losses: 2 });
+    expect(seasonRecord(games)).toEqual({ wins: 3, losses: 2, ties: 0 });
   });
 
   it('last 5 is newest first and only finished games', () => {
@@ -38,6 +38,7 @@ describe('match preview helpers', () => {
 
   it('series labels', () => {
     expect(seriesLabel({ wins: 0, losses: 0 })).toBe('First meeting');
+    expect(seriesLabel({ wins: 0, losses: 0, ties: 1 })).toBe('Series tied 0–0–1');
     expect(seriesLabel({ wins: 2, losses: 0 })).toBe('Lead series 2–0');
     expect(seriesLabel({ wins: 0, losses: 1 })).toBe('Trail series 0–1');
   });

@@ -1,3 +1,4 @@
+import { ratedPasses } from './reportCardGrades';
 import { preAppTotal, comboClubs, clubLineValue } from './seasonRecords';
 import { compareAwardPrestige } from './awardPresets';
 import { fmtHitting } from '../stats/formatters';
@@ -16,7 +17,9 @@ export function statValue(row, stat) {
   return v == null || Number.isNaN(v) ? null : v;
 }
 
-const qualifies = (row, stat) => !stat.min || (row?.[stat.min.field] ?? 0) >= stat.min.value;
+// 'rated' = passes that got a rating (typed-in receptions have none).
+const volume = (row, field) => (field === 'rated' ? ratedPasses(row) : row?.[field] ?? 0);
+const qualifies = (row, stat) => !stat.min || volume(row, stat.min.field) >= stat.min.value;
 
 // 1-based rank of `pid` among teammates for this stat (higher = better).
 // `byId` = computePlayerStats output ({ [playerId]: row }). null when the
@@ -69,7 +72,6 @@ export function lastGames(byGameRows, matches, n = 5) {
 // oldest first). preApp = player record (pre_vbstat_* totals from before the
 // app). Rates in the career row are rebuilt from summed counts.
 const CAREER_SUM = ['sp', 'k', 'ae', 'ta', 'ace', 'dig', 'ast', 'blk', 'pa', 'p0', 'p1', 'p2', 'p3'];
-const ratedPasses = (r) => (r.p0 ?? 0) + (r.p1 ?? 0) + (r.p2 ?? 0) + (r.p3 ?? 0);
 const rates = (r) => ({
   ...r,
   kps: r.sp > 0 ? r.k / r.sp : null,
@@ -185,9 +187,10 @@ function monthGroups(sorted, won, lost) {
   if (byMonth.size < 2) return [];
   return [...byMonth.entries()].map(([key, ms]) => {
     const done = ms.filter(hasResult);
+    const tied = done.filter((m) => !won(m) && !lost(m)).length;
     return {
       group: 'Month',
-      label: `${MONTH_NAMES[Number(key.slice(5, 7)) - 1]} (${done.filter(won).length}-${done.filter(lost).length})`,
+      label: `${MONTH_NAMES[Number(key.slice(5, 7)) - 1]} (${done.filter(won).length}-${done.filter(lost).length}${tied ? `-${tied}` : ''})`,
       ids: ms.map((m) => m.id),
     };
   });
@@ -318,7 +321,7 @@ const SNAP = {
   dig: { key: 'dig',     label: 'DIGS',    fmt: 'int' },
   ast: { key: 'ast',     label: 'ASSISTS', fmt: 'int' },
   blk: { key: 'blk',     label: 'BLOCKS',  fmt: 'int' },
-  apr: { key: 'apr',     label: 'PASS',    fmt: 'dec2', min: { field: 'pa', value: 10 } },
+  apr: { key: 'apr',     label: 'PASS',    fmt: 'dec2', min: { field: 'rated', value: 10 } },
 };
 
 export function snapshotStatsFor(position) {
@@ -335,7 +338,7 @@ const fmtSnap = (v, fmt) => {
   return formatStat(v, fmt);
 };
 
-// current = { year, row, byId, matchesPlayed, record:{w,l} } for the open season.
+// current = { year, row, byId, matchesPlayed, record:{w,l,t} } for the open season.
 // pastRows = [{ year, row }] oldest→newest (career table input). When the
 // open season has no sets yet, falls back to the newest past season with
 // sets (no team ranks — teammates aren't loaded for it). null = nothing.
@@ -370,7 +373,7 @@ export function seasonSnapshot({ position, pid, current, pastRows = [] }) {
   const sub = [
     src.matchesPlayed ? `${src.matchesPlayed} MP` : null,
     `${src.row.sp} SETS`,
-    src.record && (src.record.w || src.record.l) ? `TEAM ${src.record.w}-${src.record.l}` : null,
+    src.record && (src.record.w || src.record.l || src.record.t) ? `TEAM ${src.record.w}-${src.record.l}${src.record.t ? `-${src.record.t}` : ''}` : null,
   ].filter(Boolean).join(' · ');
   // Last season (newest earlier season with sets) for the ▲/▼ change line.
   // Totals are compared per set so a half-finished season isn't always ▼.

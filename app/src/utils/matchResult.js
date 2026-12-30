@@ -6,6 +6,10 @@ const BADGES = {
   T: 'bg-slate-700 text-slate-300',
 };
 
+// Same idea for calendar dots and the colored edge on match cards.
+export const RESULT_DOT  = { W: 'bg-emerald-500', L: 'bg-red-500', T: 'bg-slate-400' };
+export const RESULT_EDGE = { W: 'border-emerald-600', L: 'border-red-700', T: 'border-slate-500' };
+
 export function matchResult(match) {
   const us = match?.our_sets_won ?? 0, them = match?.opp_sets_won ?? 0;
   const label = us > them ? 'W' : us < them ? 'L' : 'T';

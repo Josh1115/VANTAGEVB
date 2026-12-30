@@ -1221,6 +1221,7 @@ export async function computeSeasonStats(seasonId, filters = {}) {
   const decided = matches.filter(m => m.status === MATCH_STATUS.COMPLETE);
   const wins   = decided.filter(m => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)).length;
   const losses = decided.filter(m => (m.our_sets_won ?? 0) < (m.opp_sets_won ?? 0)).length;
+  const ties   = decided.length - wins - losses;
   return {
     players,
     team:             computeTeamStats(contacts, setsTracked),
@@ -1245,6 +1246,7 @@ export async function computeSeasonStats(seasonId, filters = {}) {
     unfinished,
     wins,
     losses,
+    ties,
     oppScored,
     ourScored,
     pointGaps: computePointGaps(setRows, contacts),

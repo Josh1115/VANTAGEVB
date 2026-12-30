@@ -18,7 +18,7 @@ import { useIsGone } from '../hooks/useIsGone';
 import { TeamLogo } from '../components/shared/TeamLogo';
 import { OppLogo } from '../components/shared/OppLogo';
 import { fmtVal, fmtPct } from '../utils/seasonUtils';
-import { isLoss } from '../utils/matchResult';
+import { countRecord, fmtRecord } from '../utils/matchResult';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -277,9 +277,8 @@ export function TeamSeasonPage() {
     if (!matches?.length) return null;
     const completed = matches.filter(m => m.status === 'complete' && m.match_type !== 'exhibition');
     if (!completed.length) return null;
-    const w = completed.filter(m => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)).length;
-    const l = completed.filter(isLoss).length;
-    return `${w}–${l}`;
+    const { wins, losses, ties } = countRecord(completed);
+    return fmtRecord(wins, losses, ties);
   }, [matches]);
 
   const perSetData = useMemo(() =>

@@ -3,6 +3,10 @@ import { fmtBlocks, fmtCount } from './formatters';
 // Below this many team matches a full-season projection is too noisy to show.
 export const PROJECTION_MIN_MATCHES = 3;
 
+// Matches to project to: the season length from Settings, or matches already
+// played once a team passes it, so a projection never drops below real totals.
+export const projectionLength = (settingMatches, played) => Math.max(settingMatches, played);
+
 // Counting stats scale with games played; rates / percentages / ratings do not.
 // A stat column is a counting stat iff it renders as a plain integer.
 export const isCountingCol = (col) => col.fmt === fmtCount || col.fmt === fmtBlocks;
