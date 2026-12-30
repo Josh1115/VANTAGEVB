@@ -9,11 +9,14 @@ const POS_CFG = {
 };
 const PRIMARY_POS = ['OH', 'MB', 'OPP'];
 
-function buildPosGroups(playerStats, positionMap) {
+// Right side (RS) and opposite (OPP) are the same spot, as on the other charts.
+// eslint-disable-next-line react-refresh/only-export-components
+export function buildPosGroups(playerStats, positionMap) {
   const acc = {};
   for (const key of [...PRIMARY_POS, 'Other']) acc[key] = { ta: 0, k: 0, ae: 0 };
   for (const [playerId, s] of Object.entries(playerStats)) {
-    const pos = positionMap[Number(playerId)] ?? positionMap[playerId];
+    const label = positionMap[Number(playerId)] ?? positionMap[playerId];
+    const pos = label === 'RS' ? 'OPP' : label;
     const grp = PRIMARY_POS.includes(pos) ? pos : 'Other';
     acc[grp].ta += s.ta ?? 0;
     acc[grp].k  += s.k  ?? 0;

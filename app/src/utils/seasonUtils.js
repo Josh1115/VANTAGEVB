@@ -1,6 +1,7 @@
 import { db } from '../db/schema';
 import { MATCH_STATUS, SET_STATUS } from '../constants';
 import { sortByDateTime } from './seasonSummary';
+import { winRate } from './matchResult';
 
 export function fmtVal(val, decimals = 0) {
   if (val == null || isNaN(val)) return '—';
@@ -472,15 +473,15 @@ export function gradeInSeason(player, seasonId, seasons) {
 }
 
 // ── Season record pills ──────────────────────────────────────────────────────
-// rows: [{ key, year, wins, losses, playoffWins, furthestRound }]. Returns { [key]: [pill labels] }.
+// rows: [{ key, year, wins, losses, ties, playoffWins, furthestRound }]. Returns { [key]: [pill labels] }.
 // Biggest Turnaround: largest win % jump over the previous full season.
 // Longest Playoff Run: furthest playoff round reached (furthestRound from furthestPlayoffRank).
 // Win % and fewest losses need a full-ish season (MIN_PILL_GAMES) so a 1-0 start
 // or a half-entered old season can't take the record. Ties all get the pill.
 export const MIN_PILL_GAMES = 10;
 export function seasonRecordPills(rows) {
-  const full = rows.filter(r => r.wins != null && r.losses != null && r.wins + r.losses >= MIN_PILL_GAMES);
-  const pct = r => r.wins / (r.wins + r.losses);
+  const full = rows.filter(r => r.wins != null && r.losses != null && r.wins + r.losses + (r.ties ?? 0) >= MIN_PILL_GAMES);
+  const pct = winRate; // a tie is half a win
   const bestPct = full.length ? Math.max(...full.map(pct)) : null;
   const fewestLosses = full.length ? Math.min(...full.map(r => r.losses)) : null;
   const mostPlayoffWins = Math.max(0, ...rows.map(r => r.playoffWins ?? 0));

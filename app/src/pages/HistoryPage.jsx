@@ -23,6 +23,7 @@ import { recordsForYear } from '../utils/seasonRecords';
 import { exportTeamLabel, exportHint, exportFilename } from '../utils/exportLabel';
 import { gamesFromRecord } from '../utils/gamesFromRecord';
 import { HistorySection } from '../components/history/HistorySection';
+import { countRecord, winRate, fmtRecord } from '../utils/matchResult';
 import { commitsSummary, awardsSummary, programSummary } from '../utils/historySummary';
 import { SCHOOL_YEARS, yearOptions, schoolYearFor, rosterChoices } from '../utils/awardWinners';
 import { availableAwardPresets, suggestAwardPresets, isPresetAward, compareAwardPrestige, LEADER_STATS, LEADER_LEVELS, leaderTypeName, isLeaderType, leaderPlace, winnerAwardName } from '../utils/awardPresets';
@@ -30,9 +31,10 @@ import { convertLeaderAwards } from '../utils/convertLeaderAwards';
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
-function fmtWinPct(wins, games) {
-  if (wins == null || !games) return null;
-  return (wins / games * 100).toFixed(1) + '%';
+// A tie counts as half a win.
+function fmtWinPct(wins, losses, ties = 0) {
+  const rate = wins == null ? null : winRate({ wins, losses, ties });
+  return rate == null ? null : (rate * 100).toFixed(1) + '%';
 }
 
 // ── Shared swipe-to-reveal hook ───────────────────────────────────────────────
@@ -86,7 +88,7 @@ function computeCoachRecords(sortedHistory, field, { hasActiveSeason, activeSeas
     if (activeSeasonYear && String(h.year) === activeSeasonYear) continue;
     const name = h[field]?.trim();
     if (!name) continue;
-    if (!map[name]) map[name] = { wins: 0, losses: 0, minYear: Infinity, maxYear: 0, isPresent: false };
+    if (!map[name]) map[name] = { wins: 0, losses: 0, ties: 0, minYear: Infinity, maxYear: 0, isPresent: false };
     map[name].wins   += h.wins   ?? 0;
     map[name].losses += h.losses ?? 0;
     const yr = parseYear(h.year);
@@ -96,7 +98,7 @@ function computeCoachRecords(sortedHistory, field, { hasActiveSeason, activeSeas
   if (hasActiveSeason) {
     const name = (liveHistoryEntry?.[field] || activeSeason?.[field])?.trim();
     if (name) {
-      if (!map[name]) map[name] = { wins: 0, losses: 0, minYear: Infinity, maxYear: 0, isPresent: false };
+      if (!map[name]) map[name] = { wins: 0, losses: 0, ties: 0, minYear: Infinity, maxYear: 0, isPresent: false };
       const yr = parseYear(activeSeason?.year);
       map[name].minYear = Math.min(map[name].minYear, yr);
       map[name].maxYear = Math.max(map[name].maxYear, yr != null ? yr : 9999);
@@ -104,17 +106,19 @@ function computeCoachRecords(sortedHistory, field, { hasActiveSeason, activeSeas
       const completed = (activeMatches ?? []).filter(
         m => m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition'
       );
-      map[name].wins   += completed.filter(m => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)).length;
-      map[name].losses += completed.filter(m => (m.our_sets_won ?? 0) < (m.opp_sets_won ?? 0)).length;
+      const rec = countRecord(completed);
+      map[name].wins   += rec.wins;
+      map[name].losses += rec.losses;
+      map[name].ties   += rec.ties;
     }
   }
   return Object.entries(map)
-    .map(([name, { wins, losses, minYear, maxYear, isPresent }]) => {
+    .map(([name, { wins, losses, ties, minYear, maxYear, isPresent }]) => {
       const min = minYear === Infinity ? 0 : minYear;
       const yearLabel = isPresent
         ? (min && min !== maxYear ? `${min}–present` : 'present')
         : (min && min !== maxYear ? `${min}–${maxYear}` : (min ? String(min) : null));
-      return { name, wins, losses, maxYear, yearLabel, total: wins + losses, winPct: wins + losses > 0 ? fmtWinPct(wins, wins + losses) : null };
+      return { name, wins, losses, ties, maxYear, yearLabel, total: wins + losses + ties, winPct: fmtWinPct(wins, losses, ties) };
     })
     .sort((a, b) => b.maxYear - a.maxYear);
 }
@@ -1114,11 +1118,10 @@ const EXTRA_PILL_STYLE = {
 
 function LiveSeasonCard({ year, matches, historyEntry, finish, activeSeason, onEdit, onEndSeason, isWinRecord, isStateRankRecord, isNationalRankRecord, isWinsAddedRecord, isMostGamesRecord, extraPills = [] }) {
   const completed = (matches ?? []).filter(m => m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition');
-  const wins      = completed.filter(m => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)).length;
-  const losses    = completed.filter(m => (m.our_sets_won ?? 0) < (m.opp_sets_won ?? 0)).length;
+  const { wins, losses, ties } = countRecord(completed);
   const total     = completed.length;
   const liveTitles = seasonTitles(historyEntry?.title, matches);
-  const winPct    = total > 0 ? fmtWinPct(wins, total) : null;
+  const winPct    = fmtWinPct(wins, losses, ties);
 
   // Coaches: prefer history entry (explicitly set in History → Edit Details),
   // fall back to season record (set from the roster tab)
@@ -1144,7 +1147,7 @@ function LiveSeasonCard({ year, matches, historyEntry, finish, activeSeason, onE
             )}
             {total > 0 && (
               <span className="text-sm font-bold text-slate-200 tabular-nums">
-                {wins}–{losses}
+                {fmtRecord(wins, losses, ties)}
                 {winPct && <span className="text-xs text-slate-400 font-semibold ml-1.5">{winPct}</span>}
               </span>
             )}
@@ -1364,8 +1367,9 @@ function SeasonRecordsFull({ groups }) {
 function SeasonCard({ entry, finish, matches, onEdit, onDelete, isWinRecord, isStateRankRecord, isNationalRankRecord, isWinsAddedRecord, isMostGamesRecord, extraPills = [], liveRecord, seasonRecords }) {
   const wins       = liveRecord?.wins   ?? entry.wins   ?? null;
   const losses     = liveRecord?.losses ?? entry.losses ?? null;
-  const total      = wins != null && losses != null ? wins + losses : null;
-  const winPct     = total > 0 ? fmtWinPct(wins, total) : null;
+  const ties       = liveRecord?.ties   ?? 0;
+  const total      = wins != null && losses != null ? wins + losses + ties : null;
+  const winPct     = total > 0 ? fmtWinPct(wins, losses, ties) : null;
   const hasCoach   = entry.head_coach || entry.asst_coach;
   const hasRecord  = wins != null || losses != null;
   const playoffRounds = seasonPlayoffRounds(entry.playoff_rounds, matches);
@@ -1389,7 +1393,7 @@ function SeasonCard({ entry, finish, matches, onEdit, onDelete, isWinRecord, isS
             )}
             {hasRecord && (
               <span className="text-sm font-bold text-slate-200 tabular-nums">
-                {wins ?? '—'}–{losses ?? '—'}
+                {fmtRecord(wins ?? '—', losses ?? '—', ties)}
                 {winPct && <span className="text-xs text-slate-400 font-semibold ml-1.5">{winPct}</span>}
               </span>
             )}
@@ -1583,16 +1587,14 @@ export function HistoryPage() {
       .filter(m => m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition')
       .toArray();
     const seasonById = Object.fromEntries(seasons.map(s => [s.id, s]));
-    const records = {};
+    const byYear = {};
     for (const m of matches) {
       const season = seasonById[m.season_id];
       if (!season?.year) continue;
       const yr = String(season.year);
-      if (!records[yr]) records[yr] = { wins: 0, losses: 0 };
-      if ((m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)) records[yr].wins++;
-      else records[yr].losses++;
+      (byYear[yr] ??= []).push(m);
     }
-    return records;
+    return Object.fromEntries(Object.entries(byYear).map(([yr, ms]) => [yr, countRecord(ms)]));
   }, [teamId]);
 
   // Every game per season year, so Finish always reflects what was actually played
@@ -1883,20 +1885,12 @@ export function HistoryPage() {
   const hasActiveSeason = isDefaultTeam && activeSeason != null;
   const activeSeasonYear = hasActiveSeason ? String(activeSeason.year) : null;
 
-  const liveCardWins = useMemo(() => {
-    if (!hasActiveSeason) return 0;
-    const completed = (activeMatches ?? []).filter(
-      m => m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition'
-    );
-    return completed.filter(m => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)).length;
-  }, [activeMatches, hasActiveSeason]);
-
-  const liveCardGames = useMemo(() => {
-    if (!hasActiveSeason) return 0;
-    return (activeMatches ?? []).filter(
-      m => m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition'
-    ).length;
-  }, [activeMatches, hasActiveSeason]);
+  const { wins: liveCardWins, losses: liveCardLosses, ties: liveCardTies } = useMemo(() => countRecord(
+    hasActiveSeason
+      ? (activeMatches ?? []).filter(m => m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition')
+      : []
+  ), [activeMatches, hasActiveSeason]);
+  const liveCardGames = liveCardWins + liveCardLosses + liveCardTies;
 
   const maxWins = useMemo(() => {
     const vals = (history ?? []).map(h => {
@@ -1910,7 +1904,7 @@ export function HistoryPage() {
   const maxGames = useMemo(() => {
     const vals = (history ?? []).map(h => {
       const live = liveRecordsByYear?.[String(h.year)];
-      if (live) return live.wins + live.losses;
+      if (live) return live.wins + live.losses + live.ties;
       if (h.wins != null && h.losses != null) return h.wins + h.losses;
       return h.games ?? null;
     }).filter(g => g != null && g > 0);
@@ -1930,6 +1924,7 @@ export function HistoryPage() {
         year: h.year,
         wins: live?.wins ?? h.wins ?? null,
         losses: live?.losses ?? h.losses ?? null,
+        ties: live?.ties ?? 0,
         ...playoffInfo(h.playoff_rounds, matchesByYear?.[String(h.year)]),
       };
     });
@@ -1937,11 +1932,12 @@ export function HistoryPage() {
       key: 'live',
       year: activeSeason?.year,
       wins: liveCardWins,
-      losses: liveCardGames - liveCardWins,
+      losses: liveCardLosses,
+      ties: liveCardTies,
       ...playoffInfo(liveHistoryEntry?.playoff_rounds, activeMatches),
     });
     return seasonRecordPills(rows);
-  }, [sortedHistory, liveRecordsByYear, matchesByYear, showLiveCard, liveCardWins, liveCardGames, liveHistoryEntry, activeMatches, activeSeason?.year]);
+  }, [sortedHistory, liveRecordsByYear, matchesByYear, showLiveCard, liveCardWins, liveCardLosses, liveCardTies, liveHistoryEntry, activeMatches, activeSeason?.year]);
 
   const bestStateRank = useMemo(() => {
     const vals = (history ?? []).map(h => h.state_rank).filter(r => r != null && r > 0);
@@ -1983,22 +1979,24 @@ export function HistoryPage() {
   const programRecord = useMemo(() => {
     let wins = 0;
     let losses = 0;
+    let ties = 0;
     for (const h of sortedHistory) {
       if (activeSeasonYear && String(h.year) === activeSeasonYear) continue;
       const live = liveRecordsByYear?.[String(h.year)];
       wins   += live?.wins   ?? h.wins   ?? 0;
       losses += live?.losses ?? h.losses ?? 0;
+      ties   += live?.ties ?? 0;
     }
     if (hasActiveSeason) {
       const completed = (activeMatches ?? []).filter(
         m => m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition'
       );
-      wins   += completed.filter(m => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)).length;
-      losses += completed.filter(m => (m.our_sets_won ?? 0) < (m.opp_sets_won ?? 0)).length;
+      const rec = countRecord(completed);
+      wins   += rec.wins;
+      losses += rec.losses;
+      ties   += rec.ties;
     }
-    const total  = wins + losses;
-    const winPct = total > 0 ? fmtWinPct(wins, total) : null;
-    return { wins, losses, total, winPct };
+    return { wins, losses, ties, total: wins + losses + ties, winPct: fmtWinPct(wins, losses, ties) };
   }, [sortedHistory, activeMatches, hasActiveSeason, activeSeasonYear, liveRecordsByYear]);
 
   const [displayProgramRecord, setDisplayProgramRecord] = useState({ wins: 0, losses: 0 });
@@ -2112,7 +2110,7 @@ export function HistoryPage() {
     setExportingCsv(true);
     try {
       const seasons = showLiveCard
-        ? [{ ...(liveHistoryEntry ?? {}), year: activeSeason.year, wins: liveCardWins, losses: liveCardGames - liveCardWins,
+        ? [{ ...(liveHistoryEntry ?? {}), year: activeSeason.year, wins: liveCardWins, losses: liveCardLosses, ties: liveCardTies,
              head_coach: liveHistoryEntry?.head_coach ?? activeSeason?.head_coach ?? '',
              asst_coach: liveHistoryEntry?.asst_coach ?? activeSeason?.asst_coach ?? '' }, ...sortedHistory]
         : sortedHistory;
@@ -2124,14 +2122,14 @@ export function HistoryPage() {
           .map(r => `${r.round || 'Playoff'}: ${r.result ?? ''} vs ${r.opponent ?? '?'}${r.score ? ` (${r.score})` : ''}`)
           .join('; ');
         return [
-          yr, live?.wins ?? h.wins ?? '', live?.losses ?? h.losses ?? '',
+          yr, live?.wins ?? h.wins ?? '', live?.losses ?? h.losses ?? '', live?.ties ?? h.ties ?? 0,
           h.head_coach ?? '', h.asst_coach ?? '',
           seasonTitles(h.title, matchesByYear?.[yr]).join(', '),
           finishFor(h) ?? '', h.playoff_seed ?? '', h.state_rank ?? '', h.national_rank ?? '', h.class_rank ?? '',
           h.classification ?? '', rounds,
         ];
       });
-      const coachRow = c => [c.name, c.wins, c.losses, c.winPct ?? '', c.yearLabel ?? ''];
+      const coachRow = c => [c.name, c.wins, c.losses, c.ties, c.winPct ?? '', c.yearLabel ?? ''];
 
       const types = sortedAwardTypes;
       const winners = types.length
@@ -2144,9 +2142,9 @@ export function HistoryPage() {
         .map(w => [winnerAwardName(typeName[w.type_id] ?? '', w.place), w.player_name ?? '', w.year ?? '', w.school_year ?? '', w.times_won ?? '']);
 
       exportSectionedCSV([
-        { title: 'SEASONS', columns: ['Year', 'Wins', 'Losses', 'Head Coach', 'Asst Coach', 'Titles', 'Playoff Finish', 'Playoff Seed', 'State Rank', 'National Rank', 'Class Rank', 'Classification', 'Playoff Games'], rows: seasonRows },
-        { title: 'HEAD COACH RECORDS', columns: ['Coach', 'Wins', 'Losses', 'Win%', 'Years'], rows: coachRecords.map(coachRow) },
-        { title: 'ASSISTANT COACH RECORDS', columns: ['Coach', 'Wins', 'Losses', 'Win%', 'Years'], rows: asstCoachRecords.map(coachRow) },
+        { title: 'SEASONS', columns: ['Year', 'Wins', 'Losses', 'Ties', 'Head Coach', 'Asst Coach', 'Titles', 'Playoff Finish', 'Playoff Seed', 'State Rank', 'National Rank', 'Class Rank', 'Classification', 'Playoff Games'], rows: seasonRows },
+        { title: 'HEAD COACH RECORDS', columns: ['Coach', 'Wins', 'Losses', 'Ties', 'Win%', 'Years'], rows: coachRecords.map(coachRow) },
+        { title: 'ASSISTANT COACH RECORDS', columns: ['Coach', 'Wins', 'Losses', 'Ties', 'Win%', 'Years'], rows: asstCoachRecords.map(coachRow) },
         { title: 'COLLEGE COMMITS', columns: ['Player', 'Grad Year', 'College', 'Division'], rows: sortedCommits.map(c => [c.player_name ?? '', c.grad_year ?? '', c.college ?? '', c.division ?? '']) },
         { title: 'INDIVIDUAL AWARDS', columns: ['Award', 'Player', 'Year', 'Grade', 'Times Won'], rows: awardRows },
         { title: 'TOURNAMENTS', columns: ['Year', 'Tournament', 'Seed', 'Place'], rows: [...(tourneyEntries ?? [])].sort((a, b) => b.year - a.year).map(t => [t.year ?? '', t.name ?? '', t.seed ?? '', t.placing ?? '']) },
@@ -2185,19 +2183,19 @@ export function HistoryPage() {
       : sparklineData[0]?.year ?? '';
     const seasonCount = (sortedHistory.length + (showLiveCard ? 1 : 0));
     if (programRecord.total > 0) {
-      doc.text(`${programRecord.wins}–${programRecord.losses} all-time (${programRecord.winPct}) · ${seasonCount} seasons${span ? ` · ${span}` : ''}`, 14, 26);
+      doc.text(`${fmtRecord(programRecord.wins, programRecord.losses, programRecord.ties)} all-time (${programRecord.winPct}) · ${seasonCount} seasons${span ? ` · ${span}` : ''}`, 14, 26);
     }
     doc.setTextColor(0);
 
     // Season log table
-    const seasonRows = (showLiveCard ? [{ year: activeSeason.year, wins: liveCardWins, losses: liveCardGames - liveCardWins, head_coach: liveHistoryEntry?.head_coach ?? activeSeason?.head_coach ?? '', title: liveHistoryEntry?.title ?? null, state_rank: liveHistoryEntry?.state_rank ?? null, playoff_rounds: liveHistoryEntry?.playoff_rounds ?? [], state_finish: liveHistoryEntry?.state_finish ?? '' }, ...sortedHistory] : sortedHistory)
+    const seasonRows = (showLiveCard ? [{ year: activeSeason.year, wins: liveCardWins, losses: liveCardLosses, ties: liveCardTies, head_coach: liveHistoryEntry?.head_coach ?? activeSeason?.head_coach ?? '', title: liveHistoryEntry?.title ?? null, state_rank: liveHistoryEntry?.state_rank ?? null, playoff_rounds: liveHistoryEntry?.playoff_rounds ?? [], state_finish: liveHistoryEntry?.state_finish ?? '' }, ...sortedHistory] : sortedHistory)
       .map(h => {
         const live = liveRecordsByYear?.[String(h.year)];
         const w = live?.wins ?? h.wins ?? '';
         const l = live?.losses ?? h.losses ?? '';
         const titles = seasonTitles(h.title, matchesByYear?.[String(h.year)]).join(', ');
         const finish = finishFor(h);
-        return [String(h.year), w !== '' && l !== '' ? `${w}–${l}` : '—', h.head_coach ?? '', titles, finish, h.state_rank != null ? `#${h.state_rank}` : ''];
+        return [String(h.year), w !== '' && l !== '' ? fmtRecord(w, l, live?.ties ?? h.ties) : '—', h.head_coach ?? '', titles, finish, h.state_rank != null ? `#${h.state_rank}` : ''];
       });
 
     autoTable(doc, {
@@ -2218,7 +2216,7 @@ export function HistoryPage() {
       autoTable(doc, {
         startY: y + 4,
         head: [['Coach', 'Record', 'Win%', 'Years']],
-        body: coachRecords.map(c => [c.name, `${c.wins}–${c.losses}`, c.winPct ?? '—', c.yearLabel ?? '']),
+        body: coachRecords.map(c => [c.name, fmtRecord(c.wins, c.losses, c.ties), c.winPct ?? '—', c.yearLabel ?? '']),
         styles: { fontSize: 8, cellPadding: 2 },
         headStyles: { fillColor: [249, 115, 22], textColor: 255, fontStyle: 'bold' },
       });
@@ -2493,6 +2491,11 @@ export function HistoryPage() {
                             <div className="text-[10px] font-bold uppercase tracking-widest text-slate-500 mt-1">Win%</div>
                           </div>
                         </div>
+                        {programRecord.ties > 0 && (
+                          <p className="text-xs font-black uppercase tracking-widest text-slate-300 text-center mt-2">
+                            {programRecord.ties} {programRecord.ties === 1 ? 'Tie' : 'Ties'}
+                          </p>
+                        )}
                         {/* Across X seasons span (item 13) */}
                         {sparklineData.length >= 2 && (
                           <p className="text-[10px] text-slate-600 text-center mt-2">
@@ -2566,7 +2569,7 @@ export function HistoryPage() {
                           <div>
                             <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2">Head Coach Records</p>
                             <div className="space-y-2">
-                              {coachRecords.map(({ name, wins, losses, winPct, yearLabel }) => (
+                              {coachRecords.map(({ name, wins, losses, ties, winPct, yearLabel }) => (
                                 <div key={name} className="flex items-center justify-between gap-2">
                                   <span className="text-sm font-semibold text-slate-200 truncate">
                                     {name}
@@ -2577,6 +2580,7 @@ export function HistoryPage() {
                                       <span className="text-emerald-400">{wins}</span>
                                       <span className="text-slate-600 mx-0.5">–</span>
                                       <span className="text-red-400">{losses}</span>
+                                      {ties > 0 && <><span className="text-slate-600 mx-0.5">–</span><span className="text-slate-300">{ties}</span></>}
                                     </span>
                                     {winPct && <span className="text-xs font-bold text-primary tabular-nums w-14 text-right">{winPct}</span>}
                                   </div>
@@ -2590,7 +2594,7 @@ export function HistoryPage() {
                           <div>
                             <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2">Assistant Coach Records</p>
                             <div className="space-y-2">
-                              {asstCoachRecords.map(({ name, wins, losses, winPct, yearLabel }) => (
+                              {asstCoachRecords.map(({ name, wins, losses, ties, winPct, yearLabel }) => (
                                 <div key={name} className="flex items-center justify-between gap-2">
                                   <span className="text-sm font-semibold text-slate-200 truncate">
                                     {name}
@@ -2601,6 +2605,7 @@ export function HistoryPage() {
                                       <span className="text-emerald-400">{wins}</span>
                                       <span className="text-slate-600 mx-0.5">–</span>
                                       <span className="text-red-400">{losses}</span>
+                                      {ties > 0 && <><span className="text-slate-600 mx-0.5">–</span><span className="text-slate-300">{ties}</span></>}
                                     </span>
                                     {winPct && <span className="text-xs font-bold text-primary tabular-nums w-14 text-right">{winPct}</span>}
                                   </div>
@@ -2666,7 +2671,7 @@ export function HistoryPage() {
                             isWinsAddedRecord={bestWinsAdded != null && !bestWinsAdded.isLive && String(entry.year) === String(bestWinsAdded.year)}
                             isMostGamesRecord={(() => {
                               const live = liveRecordsByYear?.[String(entry.year)];
-                              const g = live ? live.wins + live.losses
+                              const g = live ? live.wins + live.losses + live.ties
                                 : entry.wins != null && entry.losses != null ? entry.wins + entry.losses
                                 : entry.games ?? null;
                               return maxGames > 0 && g === maxGames;

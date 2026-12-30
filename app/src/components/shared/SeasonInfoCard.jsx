@@ -6,14 +6,8 @@ import { db } from '../../db/schema';
 import { MATCH_STATUS } from '../../constants';
 import { fmtPct } from '../../stats/formatters';
 import { sortByDateTime } from '../../utils/seasonSummary';
+import { countRecord, winRate, fmtRecord } from '../../utils/matchResult';
 import { resolveSeasonFinish, seasonTitles } from '../../utils/seasonUtils';
-
-const won  = (m) => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0);
-const lost = (m) => (m.our_sets_won ?? 0) < (m.opp_sets_won ?? 0);
-function splitRecord(arr) {
-  const w = arr.filter(won).length, l = arr.filter(lost).length;
-  return { w, l, any: w + l > 0 };
-}
 
 export function SeasonInfoCard({ season, team: teamProp = null, matches = [], historyEntry = null }) {
   const fetchedTeam = useLiveQuery(
@@ -35,13 +29,12 @@ export function SeasonInfoCard({ season, team: teamProp = null, matches = [], hi
   const completedNonExhib = matches
     .filter((m) => m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition')
     .sort((a, b) => sortByDateTime(b, a));
-  const wins   = completedNonExhib.filter(won).length;
-  const losses = completedNonExhib.filter(lost).length;
-  const homeRec    = splitRecord(completedNonExhib.filter((m) => m.location === 'home'));
-  const awayRec    = splitRecord(completedNonExhib.filter((m) => m.location === 'away'));
-  const neutRec    = splitRecord(completedNonExhib.filter((m) => m.location === 'neutral'));
-  const confRec    = splitRecord(completedNonExhib.filter((m) => m.conference === 'conference'));
-  const tourneyRec = splitRecord(completedNonExhib.filter((m) => m.match_type === 'tourney'));
+  const { wins, losses, ties } = countRecord(completedNonExhib);
+  const homeRec    = countRecord(completedNonExhib.filter((m) => m.location === 'home'));
+  const awayRec    = countRecord(completedNonExhib.filter((m) => m.location === 'away'));
+  const neutRec    = countRecord(completedNonExhib.filter((m) => m.location === 'neutral'));
+  const confRec    = countRecord(completedNonExhib.filter((m) => m.conference === 'conference'));
+  const tourneyRec = countRecord(completedNonExhib.filter((m) => m.match_type === 'tourney'));
   const last5      = completedNonExhib.slice(0, 5);
   // Titles won (🏆 line under the ranks), same as the dashboard, once ended.
   const titles = season.status === 'ended' ? seasonTitles(historyEntry?.title, completedNonExhib) : [];
@@ -52,8 +45,7 @@ export function SeasonInfoCard({ season, team: teamProp = null, matches = [], hi
 
   const setsW = completedNonExhib.reduce((a, m) => a + (m.our_sets_won ?? 0), 0);
   const setsL = completedNonExhib.reduce((a, m) => a + (m.opp_sets_won ?? 0), 0);
-  const winPct = completedNonExhib.length ? wins / completedNonExhib.length : null;
-  const last5W = last5.filter((m) => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)).length;
+  const winPct = winRate({ wins, losses, ties });
   const ranks = [
     { label: classification ? `CLASS ${classification}` : 'CLASS', cur: classRank },
     { label: team?.state ?? 'STATE', cur: stateRank },
@@ -62,7 +54,7 @@ export function SeasonInfoCard({ season, team: teamProp = null, matches = [], hi
   const doneCount = matches.filter((m) => m.status === MATCH_STATUS.COMPLETE).length;
   const rec = (r, label) => (
     <span className="text-white font-semibold">
-      {r.w}–{r.l} <span className="text-orange-500">{label}</span>
+      {fmtRecord(r.wins, r.losses, r.ties)} <span className="text-orange-500">{label}</span>
     </span>
   );
   const dot = <span className="text-blue-400 font-black">·</span>;
@@ -115,6 +107,14 @@ export function SeasonInfoCard({ season, team: teamProp = null, matches = [], hi
         </div>
       </div>
 
+      {/* Ties — only when there is one */}
+      {ties > 0 && (
+        <div className="px-4 py-2 border-t border-slate-700/60 flex items-center justify-center gap-2">
+          <span className="text-[22px] font-black text-slate-200 tabular-nums leading-none" style={{ fontFamily: "'Orbitron', sans-serif" }}>{ties}</span>
+          <span className="text-[15px] font-black tracking-[0.2em] text-slate-400">{ties === 1 ? 'TIE' : 'TIES'}</span>
+        </div>
+      )}
+
       {/* Sets row */}
       <div className="px-4 py-2 border-t border-slate-700/60 flex flex-col items-center justify-center gap-0.5 text-xs">
         <span className="font-black tracking-[0.2em] text-white">SETS</span>
@@ -133,7 +133,7 @@ export function SeasonInfoCard({ season, team: teamProp = null, matches = [], hi
         {dot}{rec(neutRec, 'NEUT')}
         {dot}{rec(confRec, 'CONF')}
         {dot}{rec(tourneyRec, 'TOURN')}
-        {dot}{rec({ w: last5W, l: last5.filter(lost).length }, `LAST ${last5.length || 5}`)}
+        {dot}{rec(countRecord(last5), `LAST ${last5.length || 5}`)}
       </div>
 
       {/* Season progress (static) */}

@@ -42,7 +42,7 @@ import { SchoolLogoPopup } from '../components/home/SchoolLogoPopup';
 import { SyncDoneModal } from '../components/shared/SyncDoneModal';
 import { shouldShowSyncSteps, SYNC_DONE_TOAST } from '../utils/syncSteps';
 import { returningProgress } from '../utils/setupChecklist';
-import { matchResult, isLoss } from '../utils/matchResult';
+import { matchResult, isLoss, countRecord, winRate, fmtRecord } from '../utils/matchResult';
 
 // Dashboard pop-ups load the first time they open (not part of the startup download).
 const StartSeasonWizard = lazy(() => import('../components/home/StartSeasonWizard').then(m => ({ default: m.StartSeasonWizard })));
@@ -715,8 +715,8 @@ export function HomePage() {
       .where('team_id').equals(defaultTeamId)
       .filter(h => String(h.year) === String(season.year) || (season.name != null && String(h.year) === season.name))
       .first();
-    const wins   = matches.filter(isWin).length;
-    const losses = matches.filter(isLoss).length;
+    const { wins, losses, ties } = countRecord(matches);
+    const tiesIn = (test) => countRecord(matches.filter(test)).ties;
     const setsW  = matches.reduce((n, m) => n + (m.our_sets_won ?? 0), 0);
     const setsL  = matches.reduce((n, m) => n + (m.opp_sets_won ?? 0), 0);
     const homeW  = matches.filter(m => m.location === 'home'    &&  isWin(m)).length;
@@ -744,10 +744,12 @@ export function HomePage() {
     return {
       teamName:   team.name ?? team.abbreviation ?? 'Team',
       seasonName: season.name ?? String(season.year),
-      wins, losses, total: matches.length,
-      winPct:  matches.length ? wins / matches.length : null,
+      wins, losses, ties, total: matches.length,
+      winPct:  winRate({ wins, losses, ties }),
       setsW, setsL,
-      homeW, homeL, awayW, awayL, neutW, neutL, confW, confL, tourneyW, tourneyL, last5W, last5L, last5Count: last5.length,
+      homeW, homeL, awayW, awayL, neutW, neutL, confW, confL, tourneyW, tourneyL, last5W, last5L,
+      homeT: tiesIn(m => m.location === 'home'), awayT: tiesIn(m => m.location === 'away'), neutT: tiesIn(m => m.location === 'neutral'),
+      confT: tiesIn(m => m.conference === 'conference'), tourneyT: tiesIn(m => m.match_type === 'tourney'), last5T: countRecord(last5).ties, last5Count: last5.length,
       matchProgress: { completed: progressCompleted, total: progressMatches.length },
       streak: seasonEnded ? null : streak,
       seasonEnded,
@@ -1324,6 +1326,14 @@ export function HomePage() {
               </button>
             </div>
 
+            {/* Ties — only when there is one (e.g. two-set tourney matches split 1–1) */}
+            {seasonRecord.ties > 0 && (
+              <div className="px-4 py-2 border-t border-slate-700/60 flex items-center justify-center gap-2">
+                <span className="text-[22px] font-black text-slate-200 tabular-nums leading-none" style={{ fontFamily: "'Orbitron', sans-serif" }}>{seasonRecord.ties}</span>
+                <span className="text-[15px] font-black tracking-[0.2em] text-slate-400">{seasonRecord.ties === 1 ? 'TIE' : 'TIES'}</span>
+              </div>
+            )}
+
             {/* Sets row — season-total sets won / lost */}
             <div className="px-4 py-2 border-t border-slate-700/60 flex flex-col items-center justify-center gap-0.5 text-xs">
               <span className="font-black tracking-[0.2em] text-white">SETS</span>
@@ -1357,27 +1367,27 @@ export function HomePage() {
               </span>
               <span className="text-blue-400 font-black">·</span>
               <span className="text-white font-semibold">
-                {seasonRecord.homeW}–{seasonRecord.homeL} <span className="text-orange-500">HOME</span>
+                {fmtRecord(seasonRecord.homeW, seasonRecord.homeL, seasonRecord.homeT)} <span className="text-orange-500">HOME</span>
               </span>
               <span className="text-blue-400 font-black">·</span>
               <span className="text-white font-semibold">
-                {seasonRecord.awayW}–{seasonRecord.awayL} <span className="text-orange-500">AWAY</span>
+                {fmtRecord(seasonRecord.awayW, seasonRecord.awayL, seasonRecord.awayT)} <span className="text-orange-500">AWAY</span>
               </span>
               <span className="text-blue-400 font-black">·</span>
               <span className="text-white font-semibold">
-                {seasonRecord.neutW}–{seasonRecord.neutL} <span className="text-orange-500">NEUT</span>
+                {fmtRecord(seasonRecord.neutW, seasonRecord.neutL, seasonRecord.neutT)} <span className="text-orange-500">NEUT</span>
               </span>
               <span className="text-blue-400 font-black">·</span>
               <span className="text-white font-semibold">
-                {seasonRecord.confW}–{seasonRecord.confL} <span className="text-orange-500">CONF</span>
+                {fmtRecord(seasonRecord.confW, seasonRecord.confL, seasonRecord.confT)} <span className="text-orange-500">CONF</span>
               </span>
               <span className="text-blue-400 font-black">·</span>
               <span className="text-white font-semibold">
-                {seasonRecord.tourneyW}–{seasonRecord.tourneyL} <span className="text-orange-500">TOURN</span>
+                {fmtRecord(seasonRecord.tourneyW, seasonRecord.tourneyL, seasonRecord.tourneyT)} <span className="text-orange-500">TOURN</span>
               </span>
               <span className="text-blue-400 font-black">·</span>
               <span className="text-white font-semibold">
-                {seasonRecord.last5W}–{seasonRecord.last5L} <span className="text-orange-500">LAST {seasonRecord.last5Count || 5}</span>
+                {fmtRecord(seasonRecord.last5W, seasonRecord.last5L, seasonRecord.last5T)} <span className="text-orange-500">LAST {seasonRecord.last5Count || 5}</span>
               </span>
             </div>
             )}

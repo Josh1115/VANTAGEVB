@@ -16,6 +16,13 @@ export function useHistoricalPQ(matchId) {
     const match = await db.matches.get(matchId);
     if (!match?.season_id) return null;
 
+    // Opponents are shared by every team, so past meetings are limited to this
+    // team's own seasons (JV's games must not move Varsity's win chance).
+    const teamId = (await db.seasons.get(match.season_id))?.team_id;
+    const teamSeasonIds = new Set(teamId != null
+      ? await db.seasons.where('team_id').equals(teamId).primaryKeys()
+      : [match.season_id]);
+
     // Load season history, H2H matches, and current match completed sets in parallel
     const [seasonMatches, h2hMatches, completedSets] = await Promise.all([
       db.matches
@@ -25,7 +32,7 @@ export function useHistoricalPQ(matchId) {
       match.opponent_id
         ? db.matches
             .where('opponent_id').equals(match.opponent_id)
-            .filter((m) => m.id !== matchId && m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition')
+            .filter((m) => teamSeasonIds.has(m.season_id) && m.id !== matchId && m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition')
             .toArray()
         : Promise.resolve([]),
       db.sets

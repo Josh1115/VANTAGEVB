@@ -57,7 +57,8 @@ import { compareAwardPrestige, winnerAwardName } from '../utils/awardPresets';
 import { winnerIsPlayer } from '../utils/awardWinners';
 import { hasResult, matchResult, lastGames, seasonSnapshot, buildCareerTable, seasonHighs, computeSplits, achievementsFeed, gameHighTags } from '../utils/playerProfile';
 import { notEnoughToGrade, gradeDetails } from '../utils/reportCardGrades';
-import { VER_TIERS } from '../components/stats/verTiers';
+import { VER_TIERS, WVER_TIERS } from '../components/stats/verTiers';
+import { newestSeasonFirst } from '../utils/seasonSummary';
 
 
 // ── Per-game trend chart ──────────────────────────────────────────────────────
@@ -134,7 +135,7 @@ const TREND_OPTS = {
     { key: 'de',  label: 'DE',  color: '#ef4444' },
   ],
   ver: [
-    { key: 'ver',     label: 'VER',  color: '#e8530b', fmt: fmtVER },
+    { key: 'ver',     label: 'wVER', color: '#e8530b', fmt: fmtVER },
     { key: 'wpa',     label: 'WPA',  color: '#3b82f6', fmt: fmtVER },
     { key: 'wpa_pos', label: 'WPA+', color: '#22c55e', fmt: fmtVER },
     { key: 'wpa_neg', label: 'WPA−', color: '#ef4444', fmt: fmtVER },
@@ -307,17 +308,18 @@ function PlayerReportCard({ row, allRows = [], teamPoints = 0, oppPoints = 0 }) 
     },
   ].filter(Boolean).map((t) => ({ ...t, needs: notEnoughToGrade(t.label, row) }));
 
-  // Reuses VER_TIERS' own thresholds (rather than separate hardcoded numbers) so this
+  // row.ver is wVER (position-weighted), so it is graded on the wVER scale.
+  // Reuses WVER_TIERS' own thresholds (rather than separate hardcoded numbers) so this
   // color scale can never drift out of sync with the tier badge shown right below it.
-  const eliteTier = VER_TIERS.find(t => t.label === 'GREAT');
-  const avgTier   = VER_TIERS.find(t => t.label === 'AVG');
+  const eliteTier = WVER_TIERS.find(t => t.label === 'GREAT');
+  const avgTier   = WVER_TIERS.find(t => t.label === 'AVG');
   const verColor = row.ver == null            ? 'text-slate-400'
     : row.ver >= eliteTier.min ? 'text-emerald-400'
     : row.ver >= avgTier.min   ? 'text-blue-400'
     : row.ver >= 0             ? 'text-yellow-400'
     : 'text-red-400';
 
-  const verTier = row.ver != null ? VER_TIERS.find(t => row.ver >= t.min) : null;
+  const verTier = row.ver != null ? WVER_TIERS.find(t => row.ver >= t.min) : null;
 
   // Skills without a grade yet stay off the chart too: same small-sample problem.
   const radarData = tiles.filter((t) => !t.needs).map(t => ({ dim: t.label, score: Math.round(t.radar) }));
@@ -326,7 +328,7 @@ function PlayerReportCard({ row, allRows = [], teamPoints = 0, oppPoints = 0 }) 
     <div className="p-4 space-y-4">
       {/* VER hero */}
       <div className="bg-surface rounded-xl p-4 text-center">
-        <div className="text-xs text-slate-400 uppercase tracking-wide mb-1">Volleyball Efficiency Rating</div>
+        <div className="text-xs text-slate-400 uppercase tracking-wide mb-1">Weighted Volleyball Efficiency Rating (wVER)</div>
         <div className={`text-5xl font-black ${verColor}`}>
           {row.ver != null ? fmtVER(row.ver) : '—'}
         </div>
@@ -518,7 +520,7 @@ const BY_GAME_COLS = [
   { key: 'apr',    label: 'APR',  fmt: fmtPassRating },
   { key: 'dig',    label: 'DIG',  fmt: fmtCount     },
   { key: 'ast',    label: 'AST',  fmt: fmtCount     },
-  { key: 'ver',    label: 'VER',  fmt: fmtVER       },
+  { key: 'ver',    label: 'wVER', fmt: fmtVER       },
   { key: 'wpa',    label: 'WPA',  fmt: fmtVER       },
 ];
 
@@ -603,7 +605,7 @@ function PlayerStatsPageInner() {
     await db.matches.where('season_id').anyOf(seasons.map(s => s.id))
       .filter(m => m.match_type !== 'exhibition' && m.status !== 'scheduled')
       .each(m => ids.add(m.season_id));
-    return [...seasons].filter(s => ids.has(s.id)).sort((a, b) => b.id - a.id);
+    return [...seasons].filter(s => ids.has(s.id)).sort(newestSeasonFirst);
   }, [seasons]);
 
   // Page-wide year picker (null = default). ESPN-style default: the newest
@@ -611,7 +613,7 @@ function PlayerStatsPageInner() {
   // until the new season's first match starts.
   const [pickedSeasonId, setPickedSeasonId] = useState(null);
   const newestSeason = useMemo(
-    () => (seasons?.length ? [...seasons].sort((a, b) => b.id - a.id)[0] : null),
+    () => (seasons?.length ? [...seasons].sort(newestSeasonFirst)[0] : null),
     [seasons]
   );
   const season = useMemo(() => {
@@ -640,7 +642,7 @@ function PlayerStatsPageInner() {
   // Career projection only applies to the newest season (the player's school
   // year describes "now"); every other season of this team counts as past.
   // undefined = still loading, null = no past stats.
-  const isLatestSeason = !!season && !!seasons?.length && season.id === Math.max(...seasons.map(s => s.id));
+  const isLatestSeason = !!season && season.id === newestSeason?.id;
   const [pastRow, setPastRow] = useState(undefined);
   useEffect(() => {
     if (!isLatestSeason) { setPastRow(null); return; }

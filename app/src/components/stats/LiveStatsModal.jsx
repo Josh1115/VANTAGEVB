@@ -14,7 +14,7 @@ import { StatTable } from './StatTable';
 import { PointQualityPanel } from './PointQualityPanel';
 import { fmtCount, fmtPct, fmtHitting, fmtVER } from '../../stats/formatters';
 import { SERVING_COLS as _SERVING_COLS, TAB_COLUMNS } from '../../stats/columns';
-import { VERBadge } from './VERBadge';
+import { WVERBadge } from './VERBadge';
 import { SetScoresStrip } from './panels/SetScoresStrip';
 import { BoxSparkline } from './panels/BoxSparkline';
 import { TeamStatsTable } from './panels/TeamStatsTable';
@@ -44,7 +44,7 @@ const COLUMNS = {
   DEFENSE:   _live(TAB_COLUMNS.defense),
   VER: [
     { key: 'name', label: 'Player' },
-    { key: 'ver',  label: 'VER',  fmt: fmtVER,  render: (v) => <VERBadge ver={v} /> },
+    { key: 'ver',  label: 'wVER', fmt: fmtVER,  render: (v) => <WVERBadge ver={v} /> },
     { key: 'k',    label: 'K',    fmt: fmtCount },
     { key: 'ace',  label: 'ACE',  fmt: fmtCount },
     { key: 'bs',   label: 'BS',   fmt: fmtCount },

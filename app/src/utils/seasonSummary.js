@@ -47,3 +47,7 @@ export function postseasonSide(list, i) {
 export function isPostseasonBoundary(list, i) {
   return i > 0 && i === (list ?? []).findIndex((m, j) => j > 0 && isPlayoffMatch(list[j - 1]) && !isPlayoffMatch(m));
 }
+
+// Sort order for seasons, newest first. Goes by year, not by which was added
+// last (a past season can be added later).
+export const newestSeasonFirst = (a, b) => String(b.year ?? '').localeCompare(String(a.year ?? '')) || b.id - a.id;

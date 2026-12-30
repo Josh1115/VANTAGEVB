@@ -13,3 +13,19 @@ export function matchResult(match) {
 }
 
 export const isLoss = (m) => matchResult(m).label === 'L';
+
+// Wins, losses and ties for a list of finished matches.
+export function countRecord(matches) {
+  const out = { wins: 0, losses: 0, ties: 0 };
+  for (const m of matches ?? []) out[{ W: 'wins', L: 'losses', T: 'ties' }[matchResult(m).label]]++;
+  return out;
+}
+
+// Win rate 0–1, a tie counting as half a win. null before any match.
+export function winRate({ wins, losses, ties }) {
+  const total = (wins ?? 0) + (losses ?? 0) + (ties ?? 0);
+  return total > 0 ? ((wins ?? 0) + (ties ?? 0) / 2) / total : null;
+}
+
+// "10–5", or "10–5–1" when there is a tie.
+export const fmtRecord = (wins, losses, ties = 0) => `${wins}–${losses}${ties > 0 ? `–${ties}` : ''}`;

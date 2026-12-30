@@ -877,7 +877,8 @@ export function MatchSummaryPage() {
     return computePQ(rallies);
   }, [match?.season_id, id]);
 
-  // Per-player VER from past season matches (for report card comparison)
+  // Per-player season VER before the position multiplier. The report applies this
+  // match's multiplier, so playing a new position doesn't look like a change in play.
   const playerSeasonVers = useLiveQuery(async () => {
     if (!match?.season_id) return null;
     const seasonMatches = await db.matches
@@ -895,7 +896,7 @@ export function MatchSummaryPage() {
       for (const p of ps) posMap[p.id] = p.position;
     }
     const playerStats = computePlayerStats(contacts, 1, posMap);
-    return Object.fromEntries(Object.entries(playerStats).map(([pid, s]) => [pid, s.ver]));
+    return Object.fromEntries(Object.entries(playerStats).map(([pid, s]) => [pid, s.sp > 0 ? s.ver_raw : null]));
   }, [match?.season_id, id]);
 
   // Players keyed by id for name lookup (match → season → team)
@@ -1152,7 +1153,8 @@ export function MatchSummaryPage() {
       // VER tab totals row
       ver: {
         name: 'TOTAL', sp, mp, k, ace, bs, ba, ast, dig, ae, se, bhe,
-        pos_label: null, pos_mult: null, ver: teamVer,
+        // Team rating has no position multiplier, so it goes under VER, not wVER.
+        pos_label: null, pos_mult: null, ver_raw: teamVer, ver: null,
       },
     };
   }, [playerRows, displayStats, selectedSetId]);
@@ -1188,7 +1190,7 @@ export function MatchSummaryPage() {
       { label: 'Blocks',  entry: blockEntry },
       { label: 'APR',     entry: best('apr',  0.1, (v) => v.toFixed(2)) },
       { label: 'Assists', entry: best('ast',  1) },
-      { label: 'VER',     entry: best('ver',  0.1, (v) => v.toFixed(1)) },
+      { label: 'wVER',    entry: best('ver',  0.1, (v) => v.toFixed(1)) },
     ];
   }, [playerRows, playerNames, playerJerseys]);
 
@@ -2141,7 +2143,7 @@ export function MatchSummaryPage() {
               const blkPerSet = ((t.bs ?? 0) + (t.ba ?? 0) * 0.5) / numSets;
               const digPerSet = (t.dig ?? 0) / numSets;
 
-              const teamVer = statTotals?.ver?.ver ?? null;
+              const teamVer = statTotals?.ver?.ver_raw ?? null;
 
               const categories = [
                 {
@@ -2301,7 +2303,7 @@ export function MatchSummaryPage() {
                         name: r.name,
                         id:   r.id,
                         ver:  r.ver,
-                        avg:  playerSeasonVers?.[r.id] ?? null,
+                        avg:  playerSeasonVers?.[r.id] != null ? playerSeasonVers[r.id] * (r.pos_mult ?? 1) : null,
                       }))
                       .sort((a, b) => (b.ver ?? -999) - (a.ver ?? -999));
                     if (!verRows.length) return null;
@@ -2309,7 +2311,7 @@ export function MatchSummaryPage() {
                       <div className="bg-slate-800 rounded-xl overflow-hidden border border-slate-700/50">
                         <div className="flex items-center gap-3 px-4 py-2.5 border-b border-slate-700/60">
                           <span className="text-lg">📊</span>
-                          <span className="font-bold text-sm text-white flex-1">Player VER</span>
+                          <span className="font-bold text-sm text-white flex-1">Player wVER</span>
                           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">vs season avg</span>
                         </div>
                         <div className="divide-y divide-slate-700/30">

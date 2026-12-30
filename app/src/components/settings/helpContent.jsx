@@ -586,7 +586,7 @@ export const FAQ_TOPICS = [
       },
       {
         heading: 'VER in Reports',
-        body: 'The Player Stats tab shows each player\'s VER with a colored badge. You can filter by match result or conference to see how VER changes in big games vs. regular matches.',
+        body: 'VER is the score before the position multiplier. wVER is after it, so it is a bigger number with its own badge scale. Use wVER to compare across positions; player pages show wVER. The Player Stats tab shows both with colored badges. You can filter by match result or conference to see how VER changes in big games vs. regular matches.',
       },
     ],
   },

@@ -159,11 +159,12 @@ export function MatchPreviewPage() {
       ['Blocks',  blockTotal],
       ['Assists', ps => ps.ast],
     ];
+    // Per set uses the sets the player was in, like K/S on their own page.
     const leaders = seasonStats ? leaderDefs.map(([label, fn]) => {
       const top = topPlayer(seasonStats.players, fn);
       if (!top) return null;
       const p = pMap[top.id];
-      return { label, id: top.id, name: p?.name ?? '—', jersey: p?.jersey_number ?? null, val: top.val, per: perSet(top.val, seasonStats.sets) };
+      return { label, id: top.id, name: p?.name ?? '—', jersey: p?.jersey_number ?? null, val: top.val, per: perSet(top.val, seasonStats.players[top.id]?.sp) };
     }).filter(Boolean) : [];
 
     let tendencies = [];

@@ -35,7 +35,7 @@ import { useMatchAccess } from '../../hooks/usePasses';
 import { consumeMatchSlotStrict } from '../../utils/supabase';
 import { readTrialCreated, noteTrialMatchCreated, raiseTrialCreatedFloor } from '../../utils/trialMatchCount';
 import { useUiStore, selectShowToast, selectShowUpgradeNudge } from '../../store/uiStore';
-import { matchResult } from '../../utils/matchResult';
+import { matchResult, countRecord, fmtRecord } from '../../utils/matchResult';
 
 export function SeasonScheduleTab({ seasonId }) {
   const navigate = useNavigate();
@@ -462,14 +462,13 @@ export function SeasonScheduleTab({ seasonId }) {
             <div className="space-y-3">
               {groups.map(([name, tMatches]) => {
                 const completed = tMatches.filter(m => m.status === MATCH_STATUS.COMPLETE);
-                const tw = completed.filter(m => (m.our_sets_won ?? 0) > (m.opp_sets_won ?? 0)).length;
-                const tl = completed.filter(m => (m.our_sets_won ?? 0) < (m.opp_sets_won ?? 0)).length;
+                const { wins, losses, ties } = countRecord(completed);
                 return (
                   <div key={name} className="bg-surface rounded-xl px-4 py-3">
                     <div className="flex items-center justify-between mb-2">
                       <span className="font-semibold text-white text-sm">{name}</span>
                       {completed.length > 0 && (
-                        <span className="text-sm font-mono font-bold">{tw}–{tl}</span>
+                        <span className="text-sm font-mono font-bold">{fmtRecord(wins, losses, ties)}</span>
                       )}
                     </div>
                     <div className="space-y-1">

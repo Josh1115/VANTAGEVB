@@ -7,6 +7,8 @@ import { getContactsForMatches, getRalliesForMatches, getPlayerPositionsForMatch
 import { PageHeader } from '../components/layout/PageHeader';
 import { Spinner } from '../components/ui/Spinner';
 import { fmtHitting } from '../stats/formatters';
+import { MATCH_STATUS } from '../constants';
+import { newestSeasonFirst } from '../utils/seasonSummary';
 
 // Maps visual grid cell (0-5) → serve-order index (0-based, where 0 = S1 = server)
 // Front row top: S4|S3|S2 → indices 3,2,1
@@ -73,13 +75,15 @@ export function RotationOptimizerPage() {
 
   const latestSeason = useMemo(() => {
     if (!seasons?.length) return null;
-    return [...seasons].sort((a, b) => b.id - a.id)[0];
+    return [...seasons].sort(newestSeasonFirst)[0];
   }, [seasons]);
 
   useEffect(() => {
     if (!latestSeason) return;
     setStatsLoading(true);
-    db.matches.where('season_id').equals(latestSeason.id).toArray()
+    db.matches.where('season_id').equals(latestSeason.id)
+      .filter(m => m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition') // same games as the Stats page
+      .toArray()
       .then(async (matches) => {
         if (!matches.length) return;
         const ids = matches.map(m => m.id);

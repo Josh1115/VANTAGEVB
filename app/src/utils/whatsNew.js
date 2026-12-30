@@ -21,6 +21,19 @@ import { getIntStorage, STORAGE_KEYS } from './storage';
 // 1.0 = Aug 2026 season launch, +1 per month of new features).
 export const RELEASES = [
   {
+    id: '2026-12-30',
+    version: '2.3.1',
+    date: 'Dec 30, 2026',
+    improvements: [
+      'Player pages and live stats now show wVER (the rating adjusted for position) with the correct grade. Some grades will look lower. Your players\' stats didn\'t change; the old grades were too high.',
+      'Tied matches now show as ties (10–5–1) and count as half a win.',
+    ],
+    fixes: [
+      'Live win chance now only uses your own team\'s past matches.',
+      'Fixed per-set averages in Match Preview, right-side hitters in Offense Balance, and which matches and season the Rotation Optimizer uses.',
+    ],
+  },
+  {
     id: '2026-12-29-2',
     version: '2.3.0',
     date: 'Dec 29, 2026',

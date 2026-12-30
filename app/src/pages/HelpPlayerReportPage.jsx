@@ -39,8 +39,8 @@ function DiagVERHero() {
       <rect x="28" y="36" width="28" height="14" rx="3" fill={`${PRIMARY}30`} stroke={PRIMARY} strokeWidth="0.8" />
       <text x="42" y="47" fill={PRIMARY} fontSize="8" fontWeight="700" textAnchor="middle">OH</text>
       {/* Big VER number */}
-      <text x="160" y="80" fill={PRIMARY} fontSize="44" fontWeight="900" textAnchor="middle">5.20</text>
-      <text x="160" y="96" fill={TXT4} fontSize="9" textAnchor="middle" letterSpacing="2">VER SCORE</text>
+      <text x="160" y="80" fill={PRIMARY} fontSize="44" fontWeight="900" textAnchor="middle">14.04</text>
+      <text x="160" y="96" fill={TXT4} fontSize="9" textAnchor="middle" letterSpacing="2">wVER SCORE</text>
       {/* GREAT badge */}
       <rect x="222" y="58" width="72" height="28" rx="7"
         fill={`${PRIMARY}25`} stroke={PRIMARY} strokeWidth="1.5" />
@@ -54,18 +54,18 @@ function DiagVERHero() {
 // Step 3 — VER Tier scale
 function DiagVERTiers() {
   const tiers = [
-    { lbl: 'ELITE',  min: 7.00, color: '#fbbf24' },
-    { lbl: 'GREAT',  min: 4.50, color: PRIMARY   },
-    { lbl: 'GOOD',   min: 3.00, color: GREEN     },
-    { lbl: 'AVG',    min: 1.50, color: BLUE      },
-    { lbl: 'LOW',    min: 1.00, color: TXT4      },
+    { lbl: 'ELITE',  min: 20, color: '#fbbf24' },
+    { lbl: 'GREAT',  min: 13, color: PRIMARY   },
+    { lbl: 'GOOD',   min: 9, color: GREEN     },
+    { lbl: 'AVG',    min: 5, color: BLUE      },
+    { lbl: 'LOW',    min: 2, color: TXT4      },
     { lbl: 'BENCH',  min: 0,    color: BORDER2   },
     { lbl: 'NEG',    min: -99,  color: RED       },
   ];
   return (
     <svg viewBox="0 0 320 120" className="w-full rounded-xl" style={{ background: BG }}>
       <rect x="12" y="8" width="296" height="104" rx="10" fill={SURFACE} stroke={BORDER} strokeWidth="1" />
-      <text x="28" y="26" fill={TXT4} fontSize="9" letterSpacing="1">VER TIER SCALE (all positions)</text>
+      <text x="28" y="26" fill={TXT4} fontSize="9" letterSpacing="1">wVER TIER SCALE (all positions)</text>
       {tiers.map(({ lbl, min, color }, i) => {
         const row = Math.floor(i / 4);
         const col = i % 4;
@@ -231,16 +231,16 @@ export function HelpPlayerReportPage() {
 
         <Step
           number={2}
-          title="VER Hero — Your Player's Bottom Line"
-          note="The top of the report shows the player's VER (Volleyball Efficiency Rating) — a single number that weights all their contributions by position. A higher VER = more efficient player. The tier badge (ELITE, GREAT, GOOD, AVG, etc.) appears next to the score for a quick read."
+          title="wVER Hero — Your Player's Bottom Line"
+          note="The top of the report shows the player's wVER (Weighted Volleyball Efficiency Rating) — a single number that weights all their contributions by position. A higher wVER = more efficient player. The tier badge (ELITE, GREAT, GOOD, AVG, etc.) appears next to the score for a quick read."
         >
           <DiagVERHero />
         </Step>
 
         <Step
           number={3}
-          title="VER Tier Scale"
-          note="The same tier scale applies to all positions — position multipliers (OH ×2.70, MB ×4.75, S ×4.00, L ×4.75, DS ×5.00) are already baked into the VER calculation, so you can compare across positions on the same scale. A libero with a VER of 4.5 is just as efficient at their role as an OH with a VER of 4.5."
+          title="wVER Tier Scale"
+          note="The same tier scale applies to all positions — position multipliers (OH ×2.70, MB ×4.75, S ×4.00, L ×4.75, DS ×5.00) are already baked into wVER, so you can compare across positions on the same scale. A libero with a wVER of 13 is just as efficient at their role as an OH with a wVER of 13. The Stats page also shows VER, the smaller number before the multiplier, which has its own scale."
         >
           <DiagVERTiers />
         </Step>
@@ -295,7 +295,7 @@ export function HelpPlayerReportPage() {
           {[
             ['Filter by season or match', "Use the filter controls at the top of the report to scope stats to a specific season or date range — useful for tracking improvement since a lineup change or mid-season adjustment."],
             ['Compare players side by side', 'The team stats table (Teams → your team → roster tab) lets you sort all players by any column. Sort by VER to instantly rank your roster by overall efficiency.'],
-            ['VER across positions', 'Because position multipliers normalize VER, you can compare your setter\'s VER directly to your OH\'s VER. Both numbers live on the same scale.'],
+            ['wVER across positions', 'Because position multipliers are built into wVER, you can compare your setter\'s wVER directly to your OH\'s wVER. Both numbers live on the same scale.'],
             ['WPA ≠ just kills', 'WPA credits clutch plays heavily. A kill at 24–24 is worth far more WPA than a kill at 8–3. Check WPA to find who performs under pressure.'],
           ].map(([title, body]) => (
             <div key={title} className="pl-10 flex gap-3">
