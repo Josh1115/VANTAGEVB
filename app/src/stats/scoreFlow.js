@@ -35,3 +35,17 @@ export function setsLabel(nums) {
   if (nums.length === 1) return `Set ${nums[0]}`;
   return `Sets ${nums.slice(0, -1).join(', ')} & ${nums[nums.length - 1]}`;
 }
+
+// Running score for the timeout screen's graph, starting at 0-0. Rally numbers start over
+// every set, so sets have to go in order first. setNumbers = { [set_id]: set_number }.
+export function scoreTimeline(rallies, setNumbers = {}) {
+  const setOf = (r) => setNumbers[r.set_id] ?? r.set_id;
+  const pts = [{ x: 0, us: 0, opp: 0 }];
+  let us = 0, opp = 0;
+  for (const r of [...(rallies ?? [])].sort((a, b) => setOf(a) - setOf(b) || a.set_id - b.set_id || a.rally_number - b.rally_number)) {
+    if (r.point_winner === 'us') us++;
+    else opp++;
+    pts.push({ x: pts.length, us, opp });
+  }
+  return pts;
+}

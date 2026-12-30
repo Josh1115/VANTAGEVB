@@ -9,6 +9,7 @@ import { POSITION_MULTIPLIERS } from '../constants';
 import { db } from '../db/schema';
 import { computeSeasonStats, computePQ, computeSetWinProb, aggregateXKTeamStats, computeRotationContactStats } from '../stats/engine';
 import { InsightsPanel } from '../components/stats/InsightsPanel';
+import { playerFaults } from '../stats/playerFaults';
 import { fmtHitting, fmtPassRating, fmtPct, fmtCount } from '../stats/formatters';
 import { VERBadge } from '../components/stats/VERBadge';
 import { VER_TIERS, WVER_TIERS } from '../components/stats/verTiers';
@@ -1080,8 +1081,7 @@ export function ReportsPage() {
                     .filter(r => (r.sp ?? 0) > 0)
                     .map(r => {
                       const pPts   = (r.k ?? 0) + (r.ace ?? 0) + (r.blk ?? 0); // half blocks = 0.5 on every date, so players add up to the team
-                      const pFault = (r.se ?? 0) + (r.ae ?? 0) + (r.net ?? 0) + (r.lift ?? 0)
-                                   + (r.bhe ?? 0) + (r.fbe ?? 0) + (r.p0 ?? 0);
+                      const pFault = playerFaults(r);
                       const ptPct    = teamPts > 0 ? (pPts   / teamPts) * 100 : null;
                       const faultPct = oppPts  > 0 ? (pFault / oppPts)  * 100 : null;
                       return {
@@ -1147,7 +1147,7 @@ export function ReportsPage() {
                         </div>
                       ))}
                       <p className="text-[10px] text-slate-600 text-center pt-1">
-                        Team Pts: K+ACE+BLK &nbsp;·&nbsp; Opp Pts: SE+AE+NET+L+BHE+DROP+P0 &nbsp;·&nbsp; Net %: Team − Opp
+                        Team Pts: K+ACE+BLK &nbsp;·&nbsp; Opp Pts: SE+AE+NET+L+DBL+BHE+DROP+P0+FREE 0 &nbsp;·&nbsp; Net %: Team − Opp
                       </p>
                     </div>
                   );

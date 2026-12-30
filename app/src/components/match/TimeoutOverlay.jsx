@@ -16,6 +16,7 @@ import {
 } from '../../stats/engine';
 import { computeLiveWinProb, computeWinProbHistory } from '../../stats/liveWinProb';
 import { classifyPoint } from '../../stats/pointLabels';
+import { scoreTimeline } from '../../stats/scoreFlow';
 import { computeAttackByPosition } from '../../stats/attackByPosition';
 import { getPlayerPositionsForMatches } from '../../stats/queries';
 import { FORMAT } from '../../constants';
@@ -141,17 +142,10 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
 
   const setsPlayed = scope === 'match' ? matchSets : 1;
 
-  const timelineData = useMemo(() => {
-    const sorted = [...setRallies].sort((a, b) => a.rally_number - b.rally_number);
-    const pts = [{ x: 0, us: 0, opp: 0 }];
-    let us = 0, opp = 0;
-    for (const r of sorted) {
-      if (r.point_winner === 'us') us++;
-      else opp++;
-      pts.push({ x: pts.length, us, opp });
-    }
-    return pts;
-  }, [setRallies]);
+  const timelineData = useMemo(
+    () => scoreTimeline(setRallies, Object.fromEntries((allMatchSetsFromDb ?? []).map((s) => [s.id, s.set_number]))),
+    [setRallies, allMatchSetsFromDb]
+  );
 
   const playerStats  = useMemo(() => computePlayerStats(setContacts, setsPlayed),  [setContacts, setsPlayed]);
   const teamStats    = useMemo(() => computeTeamStats(setContacts, setsPlayed),    [setContacts, setsPlayed]);
@@ -279,9 +273,9 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
     // simply the last one saved: an assist or dig can be saved after the kill and
     // would otherwise show as "?".
     const contactsByRally = {};
-    for (const c of setContacts) (contactsByRally[c.rally_number] ??= []).push(c);
+    for (const c of setContacts) (contactsByRally[`${c.set_id}_${c.rally_number}`] ??= []).push(c);
     return last10.map((r) => {
-      const cs = (contactsByRally[r.rally_number] ?? []).slice().sort((a, b) => b.timestamp - a.timestamp);
+      const cs = (contactsByRally[`${r.set_id}_${r.rally_number}`] ?? []).slice().sort((a, b) => b.timestamp - a.timestamp);
       for (const c of cs) {
         const p = classifyPoint(c, r.point_winner);
         if (p.label !== '?') return p;
@@ -674,7 +668,7 @@ export function TimeoutOverlay({ onClose, recordAlerts = [], scoreAtLastTimeout 
               <LineChart data={timelineData} margin={{ top: 2, right: 6, left: -28, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
                 <XAxis dataKey="x" hide />
-                <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} domain={[0, 25]} ticks={[5, 10, 15, 20, 25]} interval={0} allowDecimals={false} />
+                <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} domain={scope === 'set' ? [0, 25] : [0, 'auto']} ticks={scope === 'set' ? [5, 10, 15, 20, 25] : undefined} interval={0} allowDecimals={false} />
                 <Tooltip
                   contentStyle={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 6, padding: '4px 8px' }}
                   formatter={(val, name) => [val, name === 'us' ? (matchLogos.ourName || 'Us') : 'Opp']}

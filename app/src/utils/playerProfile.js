@@ -100,8 +100,16 @@ export function buildCareerTable(seasonRows, preApp, current = null) {
   }
   if (!rows.length) return { rows: [], career: null, counted: 0 };
   const sum = Object.fromEntries(CAREER_SUM.map((k) => [k, rows.reduce((a, r) => a + (r.placeholder ? 0 : (r[k] ?? 0)), 0)]));
-  // K/S over sets that have kills recorded; hit % only from in-app attacks.
   const career = rates({ label: 'Career', ...sum });
+  // HIT% only from in-app swings: there's no box to type in old attempts or errors.
+  career.hit_pct = sum.ta > 0 ? (sum.k - (pre.k ?? 0) - sum.ae) / sum.ta : null;
+  // K/S only counts totals from before the app when both kills and sets were typed in:
+  // old kills with no old sets would make it far too high (and the reverse too low).
+  const typed = (k) => { const v = preApp?.[`pre_vbstat_${k}`]; return v != null && v !== ''; };
+  if (!(typed('k') && Number(preApp.pre_vbstat_sp) > 0)) {
+    const sp = sum.sp - (pre.sp ?? 0);
+    career.kps = sp > 0 ? (sum.k - (pre.k ?? 0)) / sp : null;
+  }
   return { rows, career, counted };
 }
 
@@ -212,8 +220,10 @@ export function computeSplits(contacts, matches, pid, statsFor) {
   const rows = [];
   for (const g of splitGroups(matches)) {
     const ids = new Set(g.ids);
-    const row = ids.size ? statsFor(mine.filter((c) => ids.has(c.match_id))) : null;
-    if (row && (row.sp ?? 0) > 0) rows.push({ ...g, mp: g.ids.length, row, perSet: true });
+    const theirs = mine.filter((c) => ids.has(c.match_id));
+    const row = ids.size ? statsFor(theirs) : null;
+    // mp = matches this player was in, not every team match in the group
+    if (row && (row.sp ?? 0) > 0) rows.push({ ...g, mp: new Set(theirs.map((c) => c.match_id)).size, row, perSet: true });
   }
   for (let r = 1; r <= 6; r++) {
     const row = statsFor(mine.filter((c) => c.rotation_num === r));
