@@ -8,7 +8,7 @@ import { StatGlossaryDrawer } from './StatGlossaryDrawer';
  * columns: [{ key, label, fmt?, defaultDesc? }]
  * rows:    [{ id, name, ...statValues }]
  */
-export function StatTable({ columns, rows, totalsRow, totalsRowLabel, extraTotalsRows = [], onRowClick, onNameClick, selectedRowId, showGlossary = false }) {
+export function StatTable({ columns, rows, totalsRow, totalsRowLabel, extraTotalsRows = [], onNameClick, showGlossary = false }) {
   const [sortKey,      setSortKey]      = useState(columns[1]?.key ?? columns[0].key);
   const [desc,         setDesc]         = useState(true);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
@@ -75,13 +75,9 @@ export function StatTable({ columns, rows, totalsRow, totalsRowLabel, extraTotal
           {sorted.map((row, i) => (
             <tr
               key={row.id}
-              onClick={onRowClick ? () => onRowClick(row) : undefined}
               className={clsx(
                 'border-b border-slate-800',
-                onRowClick && 'cursor-pointer active:brightness-110',
-                selectedRowId !== undefined && String(row.id) === String(selectedRowId)
-                  ? 'bg-primary/10'
-                  : i % 2 === 0 ? 'bg-transparent' : 'bg-slate-900/40'
+                i % 2 === 0 ? 'bg-transparent' : 'bg-slate-900/40'
               )}
             >
               {columns.map((col) => (

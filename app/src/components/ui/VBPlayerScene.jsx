@@ -89,7 +89,6 @@ function Dig() {
 }
 
 const POSES = [Idle, Attack, Block, SetPose, Dig];
-const NUM_PLAYERS = 4;
 const FLOOR_Y = 57;
 
 const BASE_POSITIONS = [

@@ -1396,7 +1396,6 @@ const WP_FALLBACK_Q = 0.42;
 // Bayesian prior strength — equivalent number of "virtual" prior rallies.
 // At K live rallies the estimate is 50% prior / 50% observed.
 const BAYES_K     = 15; // global p,q blend
-const ROT_BAYES_K = 8;  // per-rotation blend (fewer rallies per rotation)
 
 // Bayesian-blended p,q. priorP/priorQ are the season-history rates used as the
 // prior; when omitted, the global HS fallback is used. The blend is continuous:

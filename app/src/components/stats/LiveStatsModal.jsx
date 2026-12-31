@@ -73,7 +73,7 @@ const INSIGHT_METRICS = [
   { label: 'Ace %',         key: 'ace_pct',    src: 'team',  fmt: pct,                                    higherBetter: true  },
 ];
 
-export const LiveStatsModal = memo(function LiveStatsModal({ open, onClose, teamName, opponentName, recordAlerts = [], records = [], defaultTab = null, seasonRotation = null }) {
+export const LiveStatsModal = memo(function LiveStatsModal({ open, onClose, teamName, opponentName, recordAlerts = [], records = [], seasonRotation = null }) {
   const [activeView, setActiveView] = useState('box');
   const lsMatchId  = useMatchStore((s) => s.matchId);
   const matchLogos = useMatchLogos(lsMatchId);
@@ -113,14 +113,6 @@ export const LiveStatsModal = memo(function LiveStatsModal({ open, onClose, team
     if (open && !prevOpenRef.current) setScope(setNumber);
     prevOpenRef.current = open;
   }, [open, setNumber]);
-
-  useEffect(() => {
-    if (open && defaultTab === 'RECORDS') {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional (reviewed 2026-12-20): resets/loading state when inputs change; works as intended
-      setActiveView('stats');
-      setActiveTab('RECORDS');
-    }
-  }, [open, defaultTab]);
 
   const matchRecord = useLiveQuery(
     () => matchId ? db.matches.get(matchId) : null,

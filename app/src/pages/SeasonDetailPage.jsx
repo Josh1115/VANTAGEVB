@@ -14,7 +14,7 @@ import OpponentSuggestions, { OPPONENT_LIST_ID } from '../components/shared/Oppo
 import { MATCH_STATUS, PASSES_ENABLED } from '../constants';
 import { fmtDate, fmtHitting, fmtPct } from '../stats/formatters';
 import { computeMatchStats, computeTeamStats, computePlayerStats } from '../stats/engine';
-import { STORAGE_KEYS, getPlayoffLabel } from '../utils/storage';
+import { getPlayoffLabel } from '../utils/storage';
 import { withLiveScores } from '../utils/liveMatchLine';
 import { getMaxPrepsTeamId, maxPrepsProblems, withNoStatPlayers } from '../utils/maxPreps';
 import { matchDateISO, todayLocalDateStr } from '../utils/matchDate';
@@ -258,6 +258,7 @@ export function SeasonDetailPage() {
     setSchedOppSeed('');
     setSchedTime('');
     setSchedOpen(false);
+    setSchedError('');
   }
 
   function openEditMatch(match) {

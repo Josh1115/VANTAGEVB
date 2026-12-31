@@ -10,7 +10,6 @@ import { db } from '../db/schema';
 import { deleteRow } from '../stats/deleteMarkers';
 import { COLLEGE_DIVISIONS, MATCH_STATUS, SCHOOL_YEAR_CLS } from '../constants';
 import { STORAGE_KEYS, getIntStorage, getStorageItem } from '../utils/storage';
-import { PageHeader } from '../components/layout/PageHeader';
 import { EmptyState } from '../components/ui/EmptyState';
 import { toTitleArr, ordinal, titlePriority } from '../utils/historyUtils';
 import { getEligibleTeams } from '../utils/teams';

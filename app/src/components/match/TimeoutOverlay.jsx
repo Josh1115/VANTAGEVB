@@ -19,7 +19,6 @@ import { classifyPoint } from '../../stats/pointLabels';
 import { scoreTimeline } from '../../stats/scoreFlow';
 import { computeAttackByPosition } from '../../stats/attackByPosition';
 import { getPlayerPositionsForMatches } from '../../stats/queries';
-import { FORMAT } from '../../constants';
 import { fmtWinProb } from '../../stats/formatters';
 import { TAB_COLUMNS, SERVING_COLS, ROTATION_COLS, ROTATION_STAT_KEYS, withMinMax } from '../../stats/columns';
 import { StatTable } from '../stats/StatTable';

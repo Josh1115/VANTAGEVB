@@ -1,5 +1,5 @@
 import { PageHeader } from '../components/layout/PageHeader';
-import { BG, SURFACE, SURFACE2, BORDER, BORDER2, TXT, TXT3, TXT4, TXT5, PRIMARY, BLUE, GREEN, DANGER as RED, HelpStep as Step } from './helpTheme';
+import { BG, SURFACE, SURFACE2, BORDER, BORDER2, TXT, TXT4, TXT5, PRIMARY, BLUE, GREEN, DANGER as RED, HelpStep as Step } from './helpTheme';
 
 function DiagOpenReport() {
   const rows = [

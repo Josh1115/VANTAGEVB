@@ -11,10 +11,8 @@ import { computeSeasonStats, computePQ, computeSetWinProb, aggregateXKTeamStats,
 import { InsightsPanel } from '../components/stats/InsightsPanel';
 import { playerFaults } from '../stats/playerFaults';
 import { fmtHitting, fmtPassRating, fmtPct, fmtCount } from '../stats/formatters';
-import { VERBadge } from '../components/stats/VERBadge';
 import { VER_TIERS, WVER_TIERS } from '../components/stats/verTiers';
 import { ROTATION_COLS, ROTATION_STAT_KEYS, withMinMax, SERVING_COLS, TAB_COLUMNS, ISOOS_COLS, ISOOS_STAT_KEYS, TRANS_COLS, TRANS_STAT_KEYS, RUN_COLS, RUN_STAT_KEYS } from '../stats/columns';
-import { PageHeader } from '../components/layout/PageHeader';
 import { TabBar } from '../components/ui/Tab';
 import { Spinner } from '../components/ui/Spinner';
 import { EmptyState } from '../components/ui/EmptyState';

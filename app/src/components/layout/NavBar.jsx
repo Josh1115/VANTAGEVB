@@ -97,34 +97,6 @@ function TeamsIcon({ active }) {
   );
 }
 
-function RecordBookIcon({ active }) {
-  const color = active ? `rgb(var(--color-primary-rgb))` : '#94a3b8';
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"
-      style={{ color }}>
-      {/* Left page */}
-      <path d="M2 18 L2 6 Q7 3.5 12 6 L12 18 Q7 20.5 2 18 Z"
-        fill="currentColor" fillOpacity="0.2"
-        stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-      {/* Right page */}
-      <path d="M22 18 L22 6 Q17 3.5 12 6 L12 18 Q17 20.5 22 18 Z"
-        fill="currentColor" fillOpacity="0.2"
-        stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-      {/* Center spine */}
-      <line x1="12" y1="6" x2="12" y2="18"
-        stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      {/* Left page lines */}
-      <line x1="4.5" y1="9.5"  x2="10.5" y2="10"   stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
-      <line x1="4.5" y1="12.5" x2="10.5" y2="13"   stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
-      <line x1="4.5" y1="15.5" x2="9"    y2="15.8"  stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
-      {/* Right page lines */}
-      <line x1="13.5" y1="10"   x2="19.5" y2="9.5"  stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
-      <line x1="13.5" y1="13"   x2="19.5" y2="12.5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
-      <line x1="13.5" y1="15.8" x2="18"   y2="15.5" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 const CONFETTI_PIECES = [
   { offset:  -9, delay:   0, rot: 130, color: '#ffffff' },
   { offset:   7, delay: 180, rot: 210, color: '#60a5fa' },
@@ -207,53 +179,6 @@ function HistoryBookIcon({ active }) {
           <line key={i} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2}
             stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
         )
-      )}
-    </svg>
-  );
-}
-
-const PLAY_ELEMENTS = [
-  // Player circles (bottom of clipboard)
-  { type: 'circle', cx: 7,  cy: 18.5, r: 1.5, len: 9.4,  delay: 0,   color: '#ffffff' },
-  { type: 'circle', cx: 12, cy: 18.5, r: 1.5, len: 9.4,  delay: 100, color: '#60a5fa' },
-  { type: 'circle', cx: 17, cy: 18.5, r: 1.5, len: 9.4,  delay: 200, color: '#ffffff' },
-  // Routes — each player cuts toward the middle/top
-  { type: 'line', x1: 7,  y1: 16.9, x2: 9.5,  y2: 10.5, len: 7.0, delay: 420, color: '#60a5fa' },
-  { type: 'line', x1: 12, y1: 16.9, x2: 12,   y2: 9.5,  len: 7.4, delay: 540, color: '#ffffff' },
-  { type: 'line', x1: 17, y1: 16.9, x2: 14.5, y2: 10.5, len: 7.0, delay: 660, color: '#60a5fa' },
-];
-
-function ClipboardIcon({ active }) {
-  return (
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ color: '#e8530b' }}>
-      {/* Clipboard body */}
-      <rect x="4" y="4" width="16" height="18" rx="1.5"
-        fill="currentColor" fillOpacity="0.15"
-        stroke="currentColor" strokeWidth="1.5" />
-      {/* Clip at top */}
-      <rect x="8.5" y="2" width="7" height="4" rx="1"
-        fill="currentColor" fillOpacity="0.3"
-        stroke="currentColor" strokeWidth="1.3" />
-      {active ? (
-        PLAY_ELEMENTS.map((el, i) =>
-          el.type === 'circle' ? (
-            <circle key={i} cx={el.cx} cy={el.cy} r={el.r}
-              className="scribble-line"
-              style={{ '--len': el.len, '--delay': `${el.delay}ms`, '--sc': el.color }}
-              fill="none" stroke="currentColor" strokeWidth="1.2" />
-          ) : (
-            <line key={i} x1={el.x1} y1={el.y1} x2={el.x2} y2={el.y2}
-              className="scribble-line"
-              style={{ '--len': el.len, '--delay': `${el.delay}ms`, '--sc': el.color }}
-              stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-          )
-        )
-      ) : (
-        <>
-          <line x1="7.5" y1="10"   x2="16.5" y2="10"   stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-          <line x1="7.5" y1="13.5" x2="16.5" y2="13.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-          <line x1="7.5" y1="17"   x2="13"   y2="17"   stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-        </>
       )}
     </svg>
   );

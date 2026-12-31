@@ -13,7 +13,6 @@ const US_STATES = [
   'VA','WA','WV','WI','WY',
 ];
 
-const PIN_LENGTH = 6;
 const TOTAL_STEPS = 4;
 
 function ProgressDots({ step }) {
@@ -31,53 +30,6 @@ function ProgressDots({ step }) {
           }`}
         />
       ))}
-    </div>
-  );
-}
-
-function PinBoxes({ pin, invalid, onChange, label }) {
-  return (
-    <div className="w-full">
-      <p className="text-base text-slate-400 text-center mb-6">{label}</p>
-      <div className={`relative w-full ${invalid ? 'motion-safe:animate-shake' : ''}`}>
-        <div className="flex justify-center gap-2">
-          {Array.from({ length: PIN_LENGTH }).map((_, i) => {
-            const filled = i < pin.length;
-            const active = !invalid && i === pin.length;
-            const base   = 'flex items-center justify-center w-12 h-16 rounded-2xl border-2 text-3xl text-white transition-all duration-150';
-            const state  = invalid
-              ? 'border-red-500 bg-red-500/5 text-red-400'
-              : filled
-              ? 'border-primary bg-primary/10 motion-safe:scale-105'
-              : active
-              ? 'border-primary ring-2 ring-primary/30'
-              : 'border-slate-600 bg-slate-800/40';
-            return (
-              <div key={i} className={`${base} ${state}`}>
-                {filled
-                  ? <span className="leading-none">●</span>
-                  : active
-                  ? <span className="w-1 h-8 rounded-full bg-primary motion-safe:animate-pulse" />
-                  : null}
-              </div>
-            );
-          })}
-        </div>
-        <input
-          autoFocus
-          type="password"
-          inputMode="numeric"
-          pattern="\d*"
-          maxLength={PIN_LENGTH}
-          value={pin}
-          onChange={e => {
-            const v = e.target.value;
-            if (/^\d*$/.test(v) && v.length <= PIN_LENGTH) onChange(v);
-          }}
-          aria-label={label}
-          className="absolute inset-0 w-full h-full opacity-0 cursor-default"
-        />
-      </div>
     </div>
   );
 }

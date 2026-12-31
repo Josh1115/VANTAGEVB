@@ -20,7 +20,6 @@ const NAME_STYLE       = { fontSize: '3.15vmin', letterSpacing: '0.06em', fontFa
 const BADGE_POS_STYLE  = { bottom: '36%', left: '50%' };
 const DELAY_50         = { animationDelay: '50ms' };
 const DELAY_100        = { animationDelay: '100ms' };
-const DELAY_150        = { animationDelay: '150ms' };
 
 // Pre-built pass badge text styles (one per rating) — avoids recreating every render
 const PASS_BADGE_STYLES = [
@@ -88,7 +87,7 @@ const JERSEY_HEX = {
 // Colors light enough that jersey number needs a dark ink
 const LIGHT_JERSEYS = new Set(['white', 'gray', 'yellow']);
 
-export const PlayerTile = memo(function PlayerTile({ slot, position, isServer, heat, stats, zoneHints, isSubIn = false, isDimmed = false }) {
+export const PlayerTile = memo(function PlayerTile({ slot, position, isServer, heat, stats, zoneHints, isSubIn = false }) {
   const {
     recordContact, addPoint, tapHblk, setDigRating, scoreZeroRating, requestAttackShot, requestKillPopup, requestAttackErrorPopup,
     pendingHblk, serveSide, rallyPhase,
@@ -319,9 +318,6 @@ export const PlayerTile = memo(function PlayerTile({ slot, position, isServer, h
     <div className={`relative flex flex-col h-full w-full overflow-hidden border
       ${tileBg} ${tileBorder} ${tileShadow} ${passRingClass}`}
       style={tileStyle}>
-      {isDimmed && (
-        <div className="absolute inset-0 bg-slate-900/55 pointer-events-none z-10 first-contact-overlay" />
-      )}
       {/* Libero "L" badge — top-left corner pill */}
       {isLibero && (
         <div className="absolute top-0.5 left-0.5 z-20 flex items-center justify-center rounded-full"

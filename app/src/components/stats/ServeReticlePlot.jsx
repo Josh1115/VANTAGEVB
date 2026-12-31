@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { SubToggle } from './SubToggle';
 import { serveCoverage } from '../../stats/sampleNotes';
 
 const RETICLE_ZONE_GRID = [[1, 6, 5], [2, 3, 4]];

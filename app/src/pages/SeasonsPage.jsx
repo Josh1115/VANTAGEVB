@@ -6,7 +6,6 @@ import { MATCH_STATUS, JERSEY_COLORS } from '../constants';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
-import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { deleteSeason, archiveForNewSeason } from '../stats/queries';
 import { DeleteSeasonDialog } from '../components/shared/DeleteSeasonDialog';
 import { EmptyState } from '../components/ui/EmptyState';

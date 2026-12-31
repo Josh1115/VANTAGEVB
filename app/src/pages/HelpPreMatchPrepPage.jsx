@@ -1,6 +1,6 @@
 import { PageHeader } from '../components/layout/PageHeader';
 import { DiagFocusBox } from './helpTrainDiagrams';
-import { BG, SURFACE, SURFACE2, BORDER, TXT, TXT3, TXT4, TXT5, PRIMARY, RED, AMBER, HelpStep as Step } from './helpTheme';
+import { BG, SURFACE, SURFACE2, BORDER, TXT, TXT3, TXT4, TXT5, PRIMARY, RED, HelpStep as Step } from './helpTheme';
 
 function DiagRotationWeakness() {
   const cx = 160; const cy = 52; const R = 36;

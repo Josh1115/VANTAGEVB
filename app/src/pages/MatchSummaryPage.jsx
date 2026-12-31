@@ -55,7 +55,7 @@ import { usePlan } from '../hooks/usePlan';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { getMaxPrepsTeamId, maxPrepsProblems, withNoStatPlayers } from '../utils/maxPreps';
 import { FORMAT, MATCH_STATUS, ORG_COLOR_HEX } from '../constants';
-import { STORAGE_KEYS, getPlayoffLabel } from '../utils/storage';
+import { getPlayoffLabel } from '../utils/storage';
 import { matchDateISO, todayLocalDateStr } from '../utils/matchDate';
 import { setScoreFlow, matchScoreFlow, setsLabel } from '../stats/scoreFlow';
 import { TeamLogo } from '../components/shared/TeamLogo';
@@ -636,19 +636,6 @@ const ShareCard = ({ cardRef, match, sets, stats, teamColors, seasonRecord, play
     </div>
   );
 };
-
-// ── Scouting auto-populate ───────────────────────────────────────────────────
-
-const TENDENCY_ICONS = {
-  serve_target:      '🎯',
-  attack_pattern:    '',
-  defense_style:     '🛡️',
-  rotation_strength: '💪',
-  rotation_weakness: '⚠️',
-  note:              '📝',
-};
-
-
 
 // ── Match Insights Panel ─────────────────────────────────────────────────────
 

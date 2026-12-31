@@ -11,7 +11,6 @@ import { STORAGE_KEYS, getIntStorage, setStorageItem } from '../utils/storage';
 import { countActiveSeasonTeams } from '../utils/teams';
 import { addTombstone, tombstoneKeyForOrg, tombstoneKeyForTeam } from '../stats/merge';
 
-import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { usePlan } from '../hooks/usePlan';
@@ -329,21 +328,6 @@ function OrgFormModal({ onClose, org }) {
     document.body
   );
 }
-
-const LEVEL_LABELS = {
-  varsity:    'Varsity',
-  jv:         'JV',
-  jv2:        'JV2',
-  soph:       'Sophomore',
-  frosh_soph: 'Frosh/Soph',
-  frosh:      'Freshman',
-  gr8:        '8th Grade',
-  gr7:        '7th Grade',
-  gr6:        '6th Grade',
-  a_team:     'A Team',
-  b_team:     'B Team',
-  club:       'Club',
-};
 
 // value = string[] of selected color ids; onChange(id) toggles that id in/out
 function JerseyColorPicker({ label, value, onChange, colors }) {

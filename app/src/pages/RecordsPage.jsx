@@ -13,7 +13,6 @@ import { getEligibleTeams } from '../utils/teams';
 import { fmtCount, fmtBlocks, fmtDate, fmtPct, fmtHitting } from '../stats/formatters';
 import { MATCH_STATUS } from '../constants';
 import { STORAGE_KEYS, getIntStorage } from '../utils/storage';
-import { PageHeader } from '../components/layout/PageHeader';
 import { Spinner } from '../components/ui/Spinner';
 import { EmptyState } from '../components/ui/EmptyState';
 import { toTitleArr, ordinal, titlePriority } from '../utils/historyUtils';

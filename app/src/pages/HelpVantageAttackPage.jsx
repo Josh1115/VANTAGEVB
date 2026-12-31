@@ -1,5 +1,5 @@
 import { PageHeader } from '../components/layout/PageHeader';
-import { SURFACE2 as BG, SURFACE, PRIMARY, TXT, TXT4, TXT5, GREEN, AMBER, RED, HelpStep as Step } from './helpTheme';
+import { SURFACE2 as BG, SURFACE, TXT4, TXT5, GREEN, AMBER, RED, HelpStep as Step } from './helpTheme';
 
 function DiagHittingScale() {
   const zones = [
