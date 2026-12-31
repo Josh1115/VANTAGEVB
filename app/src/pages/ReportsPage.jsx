@@ -36,6 +36,7 @@ import { PlayerTrendsChart } from '../components/charts/PlayerTrendsChart';
 import { TeamComparison } from '../components/stats/TeamComparison';
 import { SetDistByRotationPanel } from '../components/stats/panels/SetDistByRotationPanel';
 import { ShotChartPanel } from '../components/stats/AttackShotChart';
+import { countedInOrder } from '../utils/seasonSummary';
 
 const TABS = [
   { value: 'team',     label: 'Team Stats'        },
@@ -372,9 +373,7 @@ export function ReportsPage() {
   const seasonTimeouts = useLiveQuery(
     async () => {
       if (!selectedSeasonId) return [];
-      const ids = (seasonMatches ?? [])
-        .filter(m => m.status !== 'scheduled')
-        .map(m => m.id);
+      const ids = countedInOrder(seasonMatches).map(m => m.id);
       if (!ids.length) return [];
       return db.timeouts.where('match_id').anyOf(ids).toArray();
     },
@@ -445,13 +444,12 @@ export function ReportsPage() {
     activeFilters.matchIds = selectedMatchIds;
   } else if (result === 'l5' || result === 'l10') {
     const n = result === 'l10' ? 10 : 5;
-    const lastN = (seasonMatches ?? [])
-      .filter((m) => m.status === 'complete' && m.match_type !== 'exhibition')
+    const lastN = countedInOrder(seasonMatches)
       .slice(-n)
       .map((m) => m.id);
     activeFilters.matchIds = lastN.length ? lastN : [-1];
   } else if (result === 'h1' || result === 'h2') {
-    const played = (seasonMatches ?? []).filter((m) => m.status === 'complete' && m.match_type !== 'exhibition');
+    const played = countedInOrder(seasonMatches);
     const mid = Math.ceil(played.length / 2);
     const halfIds = result === 'h1'
       ? played.slice(0, mid).map((m) => m.id)

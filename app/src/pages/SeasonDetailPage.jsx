@@ -132,7 +132,7 @@ export function SeasonDetailPage() {
     const shotNames = Object.fromEntries(players.map((p) =>
       [p.id, `${p.jersey_number ? `#${p.jersey_number} ` : ''}${p.name?.split(' ').pop() ?? ''}`.trim()]));
     return {
-      team: ts,
+      team: { ...ts, blk: blockTotal(ts) }, // same rule as the leaders, team page and Records
       teamId: season.team_id,
       contacts,
       shotNames,

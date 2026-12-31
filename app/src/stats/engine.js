@@ -273,6 +273,10 @@ function deriveStats(p, sp, posLabel = null) {
   };
 }
 
+// Video corrections are all filed under a match's first set, whichever set they were
+// really for, so they don't show which sets were played.
+const isCorrection = (c) => c.source === 'video_correction';
+
 // ── Pure computation functions ──────────────────────────────────────────────
 
 /**
@@ -283,14 +287,22 @@ export function computePlayerStats(contacts, setsPlayed = 1, playerPositions = {
   const accums      = {};
   const playerSets  = {}; // { [playerId]: Set<setId> }
   const playerMatches = {}; // { [playerId]: Set<matchId> }
+  const corrected   = []; // video corrections, see isCorrection
 
   for (const c of contacts) {
     if (!c.player_id || c.opponent_contact) continue;
     const id = c.player_id;
     (accums[id] ??= mkAccum());
     accumContact(accums[id], c);
+    if (isCorrection(c)) { corrected.push(c); continue; }
     (playerSets[id]    ??= new Set()).add(c.set_id);
     (playerMatches[id] ??= new Set()).add(c.match_id);
+  }
+  // Nothing but corrections in a match: they still played it, so it counts as one set.
+  for (const c of corrected) {
+    if (playerMatches[c.player_id]?.has(c.match_id)) continue;
+    (playerSets[c.player_id]    ??= new Set()).add(c.set_id);
+    (playerMatches[c.player_id] ??= new Set()).add(c.match_id);
   }
 
   return Object.fromEntries(
@@ -308,7 +320,9 @@ export function computePlayerStats(contacts, setsPlayed = 1, playerPositions = {
 // only a typed final score (or an empty 0-0 one) would drag the average down.
 export function countSetsTracked(matchIds, contacts) {
   const seen = new Map(matchIds.map((id) => [id, new Set()]));
-  for (const c of contacts) if (c.set_id != null) seen.get(c.match_id)?.add(c.set_id);
+  const add = (c) => { if (c.set_id != null) seen.get(c.match_id)?.add(c.set_id); };
+  contacts.forEach((c) => { if (!isCorrection(c)) add(c); });
+  contacts.forEach((c) => { if (isCorrection(c) && !seen.get(c.match_id)?.size) add(c); });
   return Object.fromEntries([...seen].map(([id, sets]) => [id, sets.size]));
 }
 

@@ -22,9 +22,6 @@ export function fmtWinProb(prob) {
   return `${pct}%`;
 }
 
-// 45.6%  (manually entered percentage — stored as the percentage value directly)
-export const fmtRawPct = (val) => fmt(val, v => v.toFixed(1) + '%');
-
 // Integer counts  (kills, aces, digs, etc.)
 export const fmtCount  = (val) => fmt(val, v => String(Math.round(v)));
 

@@ -10,7 +10,7 @@ import { computeTeamStats, computePlayerStats, countSetsTracked } from '../stats
 import { getContactsForMatches } from '../stats/queries';
 import { buildPlayerMaps } from '../utils/players';
 import { getEligibleTeams } from '../utils/teams';
-import { fmtCount, fmtBlocks, fmtDate, fmtPct, fmtHitting, fmtRawPct } from '../stats/formatters';
+import { fmtCount, fmtBlocks, fmtDate, fmtPct, fmtHitting } from '../stats/formatters';
 import { MATCH_STATUS } from '../constants';
 import { STORAGE_KEYS, getIntStorage } from '../utils/storage';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -20,6 +20,7 @@ import { toTitleArr, ordinal, titlePriority } from '../utils/historyUtils';
 import { ChampionshipBannersSection } from '../components/shared/ChampionshipBanner';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { exportTeamLabel, exportHint, exportFilename } from '../utils/exportLabel';
+import { PERCENT_STATS, typedRate, rateForForm } from '../utils/seasonRecords';
 
 const RECORD_STATS = [
   { key: 'k',   label: 'Kills',   fmt: fmtCount },
@@ -33,8 +34,8 @@ const CAREER_STATS = [
   ...RECORD_STATS,
   { key: 'sp',      label: 'Sets',   fmt: fmtCount   },
   { key: 'hit_pct', label: 'HIT%',   fmt: fmtHitting },
-  { key: 'k_pct',   label: 'K%',     fmt: fmtRawPct  },
-  { key: 'ace_pct', label: 'ACE%',   fmt: fmtRawPct  },
+  { key: 'k_pct',   label: 'K%',     fmt: fmtPct     },
+  { key: 'ace_pct', label: 'ACE%',   fmt: fmtPct     },
 ];
 
 const TEAM_SEASON_STATS = [
@@ -128,7 +129,7 @@ function makeHistoricalRows(historicalAll, playerLookup = null) {
         return {
           id:                r.id,
           name:              r.player_name ?? '',
-          val:               r.value,
+          val:               typedRate(statKey, r.value),
           year:              r.season_year ?? '',
           opp:               r.opponent ?? '',
           date:              r.date ?? '',
@@ -189,7 +190,7 @@ export async function computeLeaderboards(tab, teamId, { excludeMatchId = null }
     if (seasons.length) {
       const allMatches = await db.matches
         .where('season_id').anyOf(seasons.map(s => s.id))
-        .filter(m => m.status !== MATCH_STATUS.SCHEDULED && m.match_type !== 'exhibition')
+        .filter(m => m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition')
         .toArray();
 
       if (allMatches.length) {
@@ -345,7 +346,7 @@ export async function computeLeaderboards(tab, teamId, { excludeMatchId = null }
 
   const allMatches = await db.matches
     .where('season_id').anyOf(seasons.map(s => s.id))
-    .filter(m => m.status !== MATCH_STATUS.SCHEDULED && m.match_type !== 'exhibition' && m.id !== excludeMatchId)
+    .filter(m => m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition' && m.id !== excludeMatchId)
     .toArray();
 
   if (!allMatches.length) return Object.fromEntries(statsForTab.map(s => [s.key, mergeAndRank([], historicalRows(s.key))]));
@@ -469,7 +470,7 @@ export async function computeLeaderboards(tab, teamId, { excludeMatchId = null }
 }
 
 // One player's stat line for every tracked match (same matches the Records
-// page counts: no scheduled or exhibition games), for double/triple-double
+// page counts: finished games only, no exhibitions), for double/triple-double
 // and VER-tier counts on the player's Awards tab.
 // Returns [{ matchId, opp, date, year, ver, stats: { k, ace, blk, ast, dig } }] (ver = VER, not wVER).
 // eslint-disable-next-line react-refresh/only-export-components
@@ -482,7 +483,7 @@ export async function computePlayerMatchLines(teamId, playerId) {
   const yearOf = Object.fromEntries(seasons.map(se => [se.id, se.year]));
   const allMatches = await db.matches
     .where('season_id').anyOf(seasons.map(s => s.id))
-    .filter(m => m.status !== MATCH_STATUS.SCHEDULED && m.match_type !== 'exhibition')
+    .filter(m => m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition')
     .toArray();
   if (!allMatches.length) return [];
   const matchIds = allMatches.map(m => m.id);
@@ -686,7 +687,7 @@ function AddRecordModal({ teamId, tab, statKey, onClose, recordId, initialData }
 
           <div>
             <label className={labelCls}>Value</label>
-            <input ref={isIndividual ? undefined : firstInputRef} className={inputCls} type="number" step="any" placeholder="ex: 24" value={form.value} onChange={e => set('value', e.target.value)} />
+            <input ref={isIndividual ? undefined : firstInputRef} className={inputCls} type="number" step="any" placeholder={PERCENT_STATS.has(statKey) ? 'ex: 38 for 38%' : 'ex: 24'} value={form.value} onChange={e => set('value', e.target.value)} />
           </div>
 
           {needsSeason && (
@@ -1372,7 +1373,7 @@ export function RecordsPage() {
 
     const matches = await db.matches
       .where('season_id').equals(seasonId)
-      .filter(m => m.status !== MATCH_STATUS.SCHEDULED && m.match_type !== 'exhibition')
+      .filter(m => m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition')
       .toArray();
     if (!matches.length) return { year: season.year, players: [] };
 
@@ -1843,7 +1844,7 @@ export function RecordsPage() {
           recordId={editRow.id}
           initialData={{
             player_name:       editRow.name ?? '',
-            value:             String(editRow.val ?? ''),
+            value:             rateForForm(statKey, editRow.val),
             opponent:          editRow.opp  ?? '',
             date:              editRow.date  ?? '',
             season_year:       editRow.year  ?? '',

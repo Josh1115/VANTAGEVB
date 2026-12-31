@@ -168,3 +168,12 @@ export function comboClubs(club) {
   const total = Object.fromEntries((club ?? []).map(c => [c.stat, c.total]));
   return COMBO_CLUBS.filter(c => Object.entries(c.need).every(([k, n]) => (total[k] ?? 0) >= n));
 }
+
+// Percent records are kept as a share (0.38 = 38%), like the app's own numbers.
+// Coaches type "38" or "38.5", so a typed value of 1 or more is a percent.
+// HIT% isn't here: it's typed the way it's shown (.312).
+export const PERCENT_STATS = new Set(['k_pct', 'ace_pct', 'si_pct']);
+export const typedRate = (stat, v) => (PERCENT_STATS.has(stat) && v >= 1 ? v / 100 : v);
+// The other way, for the edit box: 0.385 -> "38.5".
+export const rateForForm = (stat, v) =>
+  v == null ? '' : String(PERCENT_STATS.has(stat) ? Number((v * 100).toFixed(4)) : v);

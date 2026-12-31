@@ -4,6 +4,7 @@ import { TeamLogo } from '../../components/shared/TeamLogo';
 import { PostseasonDivider } from '../shared/PostseasonDivider';
 import { MatchResultCard } from '../shared/MatchResultCard';
 import { newestFirst, isPostseasonBoundary } from '../../utils/seasonSummary';
+import { blockTotal } from '../../stats/blockRules';
 import { PlayoffSeed } from '../ui/PlayoffSeed';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -122,7 +123,7 @@ export function SeasonScheduleTab({ seasonId }) {
       return best;
     }
     return {
-      team: ts,
+      team: { ...ts, blk: blockTotal(ts) }, // same rule as the leaders, team page and Records
       teamId: season.team_id,
       // Only APR carries a minimum-attempts qualifier — it's a rate stat, so a
       // tiny sample can be misleadingly high/low. The counting stats below
@@ -131,7 +132,7 @@ export function SeasonScheduleTab({ seasonId }) {
       leaders: {
         kills:   findLeader(s => s.k   ?? 0),
         aces:    findLeader(s => s.ace  ?? 0),
-        blocks:  findLeader(s => (s.bs ?? 0) + (s.ba ?? 0)),
+        blocks:  findLeader(blockTotal),
         digs:    findLeader(s => s.dig  ?? 0),
         assists: findLeader(s => s.ast ?? 0),
         rec:     findLeader(s => s.pa   ?? 0),

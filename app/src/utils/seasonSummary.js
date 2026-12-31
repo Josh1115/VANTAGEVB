@@ -1,5 +1,6 @@
 // Pure helpers for the dashboard season box.
 
+import { MATCH_STATUS } from '../constants';
 import { matchResult } from './matchResult';
 
 // Sort matches by date, breaking same-day ties with match_time ("HH:MM" 24h). No time = sorts last within the day.
@@ -29,6 +30,11 @@ export function seasonOpener(allMatches, completeStatus) {
     .filter((m) => m.status !== completeStatus && m.date)
     .sort((a, b) => new Date(a.date) - new Date(b.date))[0] ?? null;
 }
+
+// Finished matches that count toward the season (no exhibitions), oldest first.
+export const countedInOrder = (matches) => (matches ?? [])
+  .filter((m) => m.status === MATCH_STATUS.COMPLETE && m.match_type !== 'exhibition')
+  .sort(sortByDateTime);
 
 // Schedule list order: newest first (same-day games by time, latest first).
 export const newestFirst = (matches) => [...(matches ?? [])].sort(sortByDateTime).reverse();

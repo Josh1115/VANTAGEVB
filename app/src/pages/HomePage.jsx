@@ -927,7 +927,7 @@ export function HomePage() {
       teamDeltas = {
         k:       (ts.k   ?? 0) - (prevTs.k   ?? 0),
         ace:     (ts.ace  ?? 0) - (prevTs.ace  ?? 0),
-        blk:     (ts.blk  ?? 0) - (prevTs.blk  ?? 0),
+        blk:     blockTotal(ts) - blockTotal(prevTs),
         dig:     (ts.dig  ?? 0) - (prevTs.dig  ?? 0),
         ast:     (ts.ast  ?? 0) - (prevTs.ast  ?? 0),
         rec:     (ts.pa   ?? 0) - (prevTs.pa   ?? 0),
@@ -945,7 +945,7 @@ export function HomePage() {
       teamTotals: {
         k:   ts.k,
         ace: ts.ace,
-        blk: ts.blk,
+        blk: blockTotal(ts), // same rule as the leaders, team page and Records
         dig: ts.dig,
         ast: ts.ast,
         rec: ts.pa,

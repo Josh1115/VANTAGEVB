@@ -21,6 +21,19 @@ import { getIntStorage, STORAGE_KEYS } from './storage';
 // 1.0 = Aug 2026 season launch, +1 per month of new features).
 export const RELEASES = [
   {
+    id: '2026-12-31',
+    version: '2.3.3',
+    date: 'Dec 31, 2026',
+    fixes: [
+      'Career K% and ACE% on the Records page now show the right percentage.',
+      'Correcting a stat after a match no longer changes a player\'s sets played.',
+      'Records now only count finished matches.',
+      'Team block totals now match on every page. Some may look a little different.',
+      'Last 5 and Last 10 on the Stats page now put tournament matches in the right order, and Timeout Patterns skips exhibitions.',
+      'Vantage now asks your device to keep your saved matches safe when storage runs low.',
+    ],
+  },
+  {
     id: '2026-12-30-2',
     version: '2.3.2',
     date: 'Dec 30, 2026',

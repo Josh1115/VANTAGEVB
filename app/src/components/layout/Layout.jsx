@@ -1,3 +1,4 @@
+import { keepStorage } from '../../utils/keepStorage';
 import { Component, useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { NavBar } from './NavBar';
@@ -248,6 +249,8 @@ export function Layout() {
   const { teamsAllowed, matchLimit, isMaster } = usePlan();
   const toast = useUiStore(selectToast);
   const hideNav = HIDE_NAV.some((p) => pathname.includes(p));
+
+  useEffect(() => { keepStorage(); }, []);
 
   useEffect(() => {
     if (sessionStorage.getItem('vbstat_auto_backup_done')) return;
