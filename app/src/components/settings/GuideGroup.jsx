@@ -9,12 +9,12 @@ function GuideLink({ to, icon, label, desc, isVantage }) {
       <span className="flex items-center gap-2.5 min-w-0">
         <span className="text-base shrink-0">{icon}</span>
         <span className="min-w-0">
-          <span className="text-sm font-medium text-slate-200 block leading-tight">{label}</span>
-          {desc && <span className="text-[10px] text-slate-500">{desc}</span>}
+          <span className="text-base font-medium text-slate-200 block leading-tight">{label}</span>
+          {desc && <span className="text-xs text-slate-400">{desc}</span>}
         </span>
         {!isVantage && <span className="text-[9px] font-bold text-primary border border-primary/50 rounded px-1 py-px shrink-0">GUIDE</span>}
       </span>
-      <span className="text-slate-500 text-sm shrink-0 ml-2">›</span>
+      <span className="text-slate-400 text-base shrink-0 ml-2">›</span>
     </Link>
   );
 }
@@ -22,8 +22,8 @@ function GuideLink({ to, icon, label, desc, isVantage }) {
 export function GuideGroup({ title, groupDesc, items, isVantage }) {
   return (
     <div>
-      <p className="text-[10px] font-bold tracking-widest text-slate-400 uppercase mb-1.5 px-1">{title}</p>
-      {groupDesc && <p className="text-[11px] text-slate-500 mb-2 px-1">{groupDesc}</p>}
+      <p className="text-xs font-bold tracking-widest text-slate-300 uppercase mb-1.5 px-1">{title}</p>
+      {groupDesc && <p className="text-xs text-slate-400 mb-2 px-1">{groupDesc}</p>}
       <div className="space-y-1">
         {items.map(({ to, icon, label, desc }) => (
           <GuideLink key={to} to={to} icon={icon} label={label} desc={desc} isVantage={isVantage} />

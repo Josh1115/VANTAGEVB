@@ -89,10 +89,10 @@ export function PricingTab() {
   return (
     <div className="p-4 flex flex-col gap-3">
       {PASSES_ENABLED ? <PassShop /> : (<>
-      <p className="text-sm text-slate-400 leading-relaxed text-center">
+      <p className="text-base text-slate-300 leading-relaxed text-center">
         Every account starts with a free 5-match trial with full platform access — 1 team, up to 5 matches, no import features. Plans below are one-time, per-season purchases — Vantage does not offer subscriptions.
       </p>
-      <p className="text-xs text-slate-500 text-center -mt-1">
+      <p className="text-sm text-slate-400 text-center -mt-1">
         Fall pass (bought Jun–Nov) runs through Jan 31 · Spring pass (bought Dec–May) runs through Jul 31.
         {!isMaster && <> A purchase today covers through <span className="text-slate-300 font-semibold">{coversThrough}</span>.</>}
       </p>
@@ -101,11 +101,11 @@ export function PricingTab() {
           <div className="flex items-center gap-3">
             <span className="text-emerald-400 text-lg font-black">✓</span>
             <div>
-              <div className="text-sm font-bold text-white">
+              <div className="text-base font-bold text-white">
                 Current plan: {teamsAllowed === 99 ? 'Unlimited Teams' : `${teamsAllowed} Team${teamsAllowed > 1 ? 's' : ''}`} / season
                 {expiresAt && `, expires on ${packageEndLabel(expiresAt)}`}
               </div>
-              <div className="text-xs text-slate-400">
+              <div className="text-sm text-slate-300">
                 All features included · 50 matches/season
               </div>
             </div>
@@ -114,13 +114,13 @@ export function PricingTab() {
             <div className="flex items-center justify-between gap-3 bg-amber-900/30 border border-amber-600/40 rounded-xl px-3 py-2.5">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="text-amber-400 shrink-0">⚠</span>
-                <p className="text-xs text-amber-300 font-semibold">
+                <p className="text-sm text-amber-300 font-semibold">
                   {`Expires in ${daysUntilExpiry} day${daysUntilExpiry !== 1 ? 's' : ''}`}
                 </p>
               </div>
               <button
                 onClick={() => navigate('/upgrade')}
-                className="text-xs font-bold text-primary hover:text-orange-300 transition-colors shrink-0"
+                className="text-sm font-bold text-primary hover:text-orange-300 transition-colors shrink-0"
               >
                 Renew →
               </button>
@@ -133,11 +133,11 @@ export function PricingTab() {
             <div className="flex items-center justify-between gap-3 bg-amber-900/30 border border-amber-600/40 rounded-xl px-3 py-2.5 mt-3">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="text-amber-400 shrink-0">⚠</span>
-                <p className="text-xs text-amber-300 font-semibold">Your plan has expired</p>
+                <p className="text-sm text-amber-300 font-semibold">Your plan has expired</p>
               </div>
               <button
                 onClick={() => navigate('/upgrade')}
-                className="text-xs font-bold text-primary hover:text-orange-300 transition-colors shrink-0"
+                className="text-sm font-bold text-primary hover:text-orange-300 transition-colors shrink-0"
               >
                 Renew →
               </button>
@@ -148,25 +148,25 @@ export function PricingTab() {
 
       {/* Pricing table */}
       <div className="space-y-2">
-        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Plan Options</p>
+        <p className="text-sm font-bold text-slate-300 uppercase tracking-wider">Plan Options</p>
         <div className="rounded-xl overflow-hidden border border-slate-700 divide-y divide-slate-700">
           {isMaster && (
             <div className="flex items-center justify-between px-3 py-2.5 bg-yellow-400/10">
               <div className="flex items-center gap-2">
-                <span className="text-yellow-400 text-xs font-black">★</span>
-                <span className="text-sm font-semibold text-yellow-300">Master Account</span>
-                <span className="text-xs text-slate-500">· ∞ teams · ∞ matches/season</span>
+                <span className="text-yellow-400 text-sm font-black">★</span>
+                <span className="text-base font-semibold text-yellow-300">Master Account</span>
+                <span className="text-sm text-slate-400">· ∞ teams · ∞ matches/season</span>
               </div>
-              <span className="text-sm font-bold text-yellow-400">Unlimited</span>
+              <span className="text-base font-bold text-yellow-400">Unlimited</span>
             </div>
           )}
           <div className={`flex items-center justify-between px-3 py-2.5 ${plan === 'trial' && !isMaster ? 'bg-primary/10' : 'bg-slate-800/40'}`}>
             <div className="flex items-center gap-2">
-              {plan === 'trial' && !isMaster && <span className="text-primary text-xs font-black">✓</span>}
-              <span className={`text-sm font-semibold ${plan === 'trial' && !isMaster ? 'text-primary' : 'text-slate-300'}`}>Trial</span>
-              <span className="text-xs text-slate-500">- 1 Team max, 5 match max</span>
+              {plan === 'trial' && !isMaster && <span className="text-primary text-sm font-black">✓</span>}
+              <span className={`text-base font-semibold ${plan === 'trial' && !isMaster ? 'text-primary' : 'text-slate-300'}`}>Trial</span>
+              <span className="text-sm text-slate-400">- 1 Team max, 5 match max</span>
             </div>
-            <span className={`text-sm font-bold ${plan === 'trial' && !isMaster ? 'text-primary' : 'text-slate-300'}`}>FREE</span>
+            <span className={`text-base font-bold ${plan === 'trial' && !isMaster ? 'text-primary' : 'text-slate-300'}`}>FREE</span>
           </div>
           {Object.entries(PLAN_LABELS).filter(([key]) => key !== 'trial' && !isBiggerPlan(plan, key)).map(([key, label]) => {
             const isCurrent = plan === key && !isMaster;
@@ -184,18 +184,18 @@ export function PricingTab() {
                 } disabled:cursor-default`}
               >
                 <div className="flex items-center gap-2">
-                  {isCurrent && <span className="text-primary text-xs font-black">✓</span>}
-                  <span className={`text-sm font-semibold ${isCurrent ? 'text-primary' : 'text-slate-300'}`}>{label}</span>
-                  <span className="text-xs text-slate-500">- 50 matches per team, per 1 season</span>
+                  {isCurrent && <span className="text-primary text-sm font-black">✓</span>}
+                  <span className={`text-base font-semibold ${isCurrent ? 'text-primary' : 'text-slate-300'}`}>{label}</span>
+                  <span className="text-sm text-slate-400">- 50 matches per team, per 1 season</span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className={`text-sm font-bold ${isCurrent ? 'text-primary' : 'text-slate-300'}`}>{PLAN_PRICES[key]}<span className="text-xs font-normal text-slate-500"> / season</span></span>
+                  <span className={`text-base font-bold ${isCurrent ? 'text-primary' : 'text-slate-300'}`}>{PLAN_PRICES[key]}<span className="text-sm font-normal text-slate-400"> / season</span></span>
                   {isLoading ? (
-                    <span className="text-xs text-slate-500">Redirecting…</span>
+                    <span className="text-sm text-slate-400">Redirecting…</span>
                   ) : isCurrent ? (
-                    <span className="text-[10px] font-bold text-primary uppercase tracking-wide">{canRenew ? 'Current · Renew ›' : 'Current'}</span>
+                    <span className="text-xs font-bold text-primary uppercase tracking-wide">{canRenew ? 'Current · Renew ›' : 'Current'}</span>
                   ) : !isMaster ? (
-                    <span className="text-slate-500">›</span>
+                    <span className="text-slate-400">›</span>
                   ) : null}
                 </div>
               </button>
@@ -203,15 +203,15 @@ export function PricingTab() {
           })}
         </div>
         {isBiggerPlan(plan, '5plus_teams') && (
-          <p className="text-sm text-slate-400 text-center">Need more teams? <a href="mailto:vantagevb@gmail.com?subject=More%20teams" className="text-primary font-semibold hover:text-orange-300">Contact us</a></p>
+          <p className="text-base text-slate-300 text-center">Need more teams? <a href="mailto:vantagevb@gmail.com?subject=More%20teams" className="text-primary font-semibold hover:text-orange-300">Contact us</a></p>
         )}
         <div className="bg-slate-800/60 rounded-xl p-4">
-          <div className="text-xs font-black text-slate-400 uppercase tracking-widest mb-3">
+          <div className="text-sm font-black text-slate-300 uppercase tracking-widest mb-3">
             Everything included
           </div>
           <ul className="flex flex-col gap-1.5">
             {ALL_FEATURES.map(f => (
-              <li key={f} className="flex items-start gap-2 text-sm text-slate-300">
+              <li key={f} className="flex items-start gap-2 text-base text-slate-300">
                 <span className="text-emerald-400 mt-px leading-none shrink-0">✓</span>
                 {f}
               </li>
@@ -223,7 +223,7 @@ export function PricingTab() {
       {!isMaster && (
         <button
           onClick={() => navigate('/upgrade')}
-          className="mt-3 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary/90 active:scale-95 text-white font-black text-sm transition-all duration-150"
+          className="mt-3 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary/90 active:scale-95 text-white font-black text-base transition-all duration-150"
         >
           {hasPackage ? 'Change Plan' : 'Subscribe'}
         </button>
@@ -234,7 +234,7 @@ export function PricingTab() {
         <button
           onClick={handleManageBilling}
           disabled={portalLoading}
-          className="mt-3 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-700/60 hover:bg-slate-700 active:scale-95 border border-slate-600/50 text-slate-300 hover:text-white font-semibold text-sm transition-all duration-150 disabled:opacity-50"
+          className="mt-3 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-700/60 hover:bg-slate-700 active:scale-95 border border-slate-600/50 text-slate-300 hover:text-white font-semibold text-base transition-all duration-150 disabled:opacity-50"
         >
           <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
@@ -246,8 +246,8 @@ export function PricingTab() {
 
       {session && !isMaster && (
         <div className="border-t border-slate-700 pt-3 mt-1">
-          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Redeem Code</p>
-          <p className="text-xs text-slate-400 mb-3">Have a promo code? Enter it below to activate your plan.</p>
+          <p className="text-sm font-bold text-slate-300 uppercase tracking-wider mb-2">Redeem Code</p>
+          <p className="text-sm text-slate-300 mb-3">Have a promo code? Enter it below to activate your plan.</p>
           <div className="flex gap-2">
             <input
               type="text"
@@ -255,13 +255,13 @@ export function PricingTab() {
               onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
               onKeyDown={(e) => e.key === 'Enter' && handleRedeemPromo()}
               placeholder="ENTER CODE"
-              className="flex-1 bg-bg border border-slate-600 rounded-lg px-3 py-2 text-white text-sm font-mono tracking-widest uppercase placeholder:text-slate-600 focus:outline-none focus:border-primary"
+              className="flex-1 bg-bg border border-slate-600 rounded-lg px-3 py-2 min-h-[44px] text-white text-base font-mono tracking-widest uppercase placeholder:text-slate-600 focus:outline-none focus:border-primary"
               maxLength={32}
             />
             <button
               onClick={handleRedeemPromo}
               disabled={promoLoading || !promoCode.trim()}
-              className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-bold disabled:opacity-40 active:scale-95 transition-transform"
+              className="px-4 py-2 rounded-lg bg-primary text-white text-base font-bold disabled:opacity-40 active:scale-95 transition-transform"
             >
               {promoLoading ? '…' : 'Apply'}
             </button>

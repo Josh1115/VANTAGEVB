@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { FORMAT } from '../../constants';
 import { STORAGE_KEYS } from '../../utils/storage';
 import { useDefaultFormat, useLastSetScore, useMaxSubs, useStrSetting, DEFAULT_MAX_SUBS } from '../../hooks/useSettingsStorage';
+import { Section, Row, ChoiceGroup, INPUT } from './SettingsUI';
 
 export function MatchRulesTab() {
   const [defaultFormat, saveDefaultFormat] = useDefaultFormat();
@@ -18,104 +19,54 @@ export function MatchRulesTab() {
   };
 
   return (
-    <div className="p-4 space-y-5">
-      <div>
-        <p className="text-[15px] font-black uppercase tracking-wider text-primary underline underline-offset-4 decoration-2">Match Format</p>
-        <p className="text-xs text-slate-400 mt-1">Applied to all future matches.</p>
-      </div>
-      <div>
-        <label className="block text-sm font-medium mb-1">Best of Sets</label>
-        <div className="text-xs text-slate-400 mb-2">How many sets a match is.</div>
-        <div className="flex gap-2">
-          {[FORMAT.BEST_OF_3, FORMAT.BEST_OF_5].map((f) => (
-            <button
-              key={f}
-              onClick={() => saveDefaultFormat(f)}
-              className={`flex-1 py-2 rounded-lg text-sm font-semibold border transition-colors
-                ${defaultFormat === f
-                  ? 'bg-primary text-white border-primary'
-                  : 'bg-bg text-slate-300 border-slate-600 hover:border-slate-400'
-                }`}
-            >
-              {f === FORMAT.BEST_OF_3 ? 'Best of 3' : 'Best of 5'}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div>
-        <label className="block text-sm font-medium mb-1">Last Set Plays To</label>
-        <div className="text-xs text-slate-400 mb-2">The deciding set win score (sets 1–{defaultFormat === FORMAT.BEST_OF_3 ? '2' : '4'} always play to 25)</div>
-        <div className="flex gap-2">
-          {[15, 25].map((n) => (
-            <button
-              key={n}
-              onClick={() => saveLastSetScore(n)}
-              className={`flex-1 py-2 rounded-lg text-sm font-semibold border transition-colors
-                ${lastSetScore === n
-                  ? 'bg-primary text-white border-primary'
-                  : 'bg-bg text-slate-300 border-slate-600 hover:border-slate-400'
-                }`}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div>
-        <label className="block text-sm font-medium mb-2">Max Substitutions per Set</label>
-        <div className="flex items-center gap-3">
-          <input
-            type="number"
-            inputMode="numeric"
-            className="w-24 bg-bg border border-slate-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-primary"
-            value={subsDraft}
-            min={1}
-            max={99}
-            onChange={(e) => setSubsDraft(e.target.value)}
-            onBlur={() => commitSubs(subsDraft)}
+    <div className="p-4 space-y-6">
+      <Section title="Match Format" note="Applied to all future matches.">
+        <Row label="Best of Sets" description="How many sets a match is.">
+          <ChoiceGroup
+            label="Best of Sets"
+            options={[{ id: FORMAT.BEST_OF_3, label: 'Best of 3' }, { id: FORMAT.BEST_OF_5, label: 'Best of 5' }]}
+            value={defaultFormat}
+            onChange={saveDefaultFormat}
           />
-          <span className="text-sm text-slate-400">per set</span>
-          {maxSubs !== DEFAULT_MAX_SUBS && (
-            <button
-              className="text-xs text-slate-500 hover:text-slate-300 underline"
-              onClick={() => commitSubs(String(DEFAULT_MAX_SUBS))}
-            >
-              Reset to {DEFAULT_MAX_SUBS}
-            </button>
-          )}
-        </div>
-      </div>
-      <div>
-        <p className="text-[15px] font-black uppercase tracking-wider text-primary underline underline-offset-4 decoration-2">Stats</p>
-        <p className="text-xs text-slate-400 mt-1">Applied to every match, past and future. You can switch back any time.</p>
-      </div>
-      <div>
-        <div className="text-sm font-medium mb-1">What counts as In System?</div>
-        <div className="text-xs text-slate-400 mb-2">A hit is in system when the pass or dig right before it had one of these ratings. Digs you don&apos;t rate aren&apos;t counted either way.</div>
-        <div className="space-y-3">
-          {[['Serve-receive passes', 'passes', inSystem, saveInSystem], ['Digs', 'digs', inSystemDig, saveInSystemDig]].map(([name, word, val, save]) => (
-            <div key={word}>
-              <div className="text-xs font-semibold text-slate-300 mb-1">{name}</div>
-              <div className="flex gap-2" role="group" aria-label={`In System: ${name}`}>
-                {[['3', `Only 3 ${word}`], ['2', `2 and 3 ${word}`]].map(([v, label]) => (
-                  <button
-                    key={v}
-                    onClick={() => save(v)}
-                    aria-pressed={val === v}
-                    className={`flex-1 py-2 rounded-lg text-sm font-semibold border transition-colors
-                      ${val === v
-                        ? 'bg-primary text-white border-primary'
-                        : 'bg-bg text-slate-300 border-slate-600 hover:border-slate-400'
-                      }`}
-                  >
-                    {label}
-                  </button>
-                ))}
+        </Row>
+        <Row label="Last Set Plays To" description={`The deciding set win score (sets 1–${defaultFormat === FORMAT.BEST_OF_3 ? '2' : '4'} always play to 25)`}>
+          <ChoiceGroup label="Last Set Plays To" options={[{ id: 15, label: '15' }, { id: 25, label: '25' }]} value={lastSetScore} onChange={saveLastSetScore} />
+        </Row>
+        <Row label="Max Substitutions per Set" htmlFor="max-subs">
+          <div className="flex items-center gap-3">
+            <input
+              id="max-subs"
+              type="number"
+              inputMode="numeric"
+              className={`w-24 ${INPUT}`}
+              value={subsDraft}
+              min={1}
+              max={99}
+              onChange={(e) => setSubsDraft(e.target.value)}
+              onBlur={() => commitSubs(subsDraft)}
+            />
+            <span className="text-base text-slate-300">per set</span>
+            {maxSubs !== DEFAULT_MAX_SUBS && (
+              <button type="button" className="text-sm text-slate-400 hover:text-slate-300 underline" onClick={() => commitSubs(String(DEFAULT_MAX_SUBS))}>
+                Reset to {DEFAULT_MAX_SUBS}
+              </button>
+            )}
+          </div>
+        </Row>
+      </Section>
+
+      <Section title="Stats" note="Applied to every match, past and future. You can switch back any time.">
+        <Row label="What counts as In System?" description="A hit is in system when the pass or dig right before it had one of these ratings. Digs you don't rate aren't counted either way.">
+          <div className="space-y-4">
+            {[['Serve-receive passes', 'passes', inSystem, saveInSystem], ['Digs', 'digs', inSystemDig, saveInSystemDig]].map(([name, word, val, save]) => (
+              <div key={word}>
+                <div className="text-sm font-semibold text-slate-300 mb-1.5">{name}</div>
+                <ChoiceGroup label={`In System: ${name}`} options={[{ id: '3', label: `Only 3 ${word}` }, { id: '2', label: `2 and 3 ${word}` }]} value={val} onChange={save} />
               </div>
-            </div>
-          ))}
-        </div>
-      </div>
+            ))}
+          </div>
+        </Row>
+      </Section>
     </div>
   );
 }

@@ -57,20 +57,20 @@ export function HelpTab({ onOpenTopic }) {
   return (
     <div className="p-4">
 
-      <p className="text-center text-sm rounded-xl px-4 py-2 mb-4" style={{ color: '#fbbf24', border: '1px solid rgba(232,83,11,0.5)', background: 'rgba(232,83,11,0.1)' }}>
+      <p className="text-center text-base rounded-xl px-4 py-2 mb-4" style={{ color: '#fbbf24', border: '1px solid rgba(232,83,11,0.5)', background: 'rgba(232,83,11,0.1)' }}>
         Experiencing technical difficulties?{' '}
         <a href="mailto:vantagevb@gmail.com" className="underline font-bold">vantagevb@gmail.com</a>
       </p>
 
       {/* Search */}
       <div className="relative mb-4">
-        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm pointer-events-none">🔍</span>
+        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-base pointer-events-none">🔍</span>
         <input
           type="search"
           placeholder="Search help topics…"
           value={helpSearch}
           onChange={e => setHelpSearch(e.target.value)}
-          className="w-full bg-bg border border-slate-700 rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-primary"
+          className="w-full bg-bg border border-slate-700 rounded-lg pl-9 pr-3 py-2 text-base text-white placeholder-slate-500 focus:outline-none focus:border-primary"
         />
       </div>
 
@@ -88,7 +88,7 @@ export function HelpTab({ onOpenTopic }) {
         return (
           <div className="space-y-1">
             {!hasResults && (
-              <p className="text-sm text-slate-500 text-center py-4">No results for &ldquo;{helpSearch.trim()}&rdquo;</p>
+              <p className="text-base text-slate-400 text-center py-4">No results for &ldquo;{helpSearch.trim()}&rdquo;</p>
             )}
             {matchedGuides.map(({ to, icon, label }) => (
               <Link key={to} to={to}
@@ -96,10 +96,10 @@ export function HelpTab({ onOpenTopic }) {
               >
                 <span className="flex items-center gap-2.5">
                   <span className="text-base">{icon}</span>
-                  <span className="text-sm font-medium text-slate-200">{label}</span>
+                  <span className="text-base font-medium text-slate-200">{label}</span>
                   <span className="text-[9px] font-bold text-primary border border-primary/50 rounded px-1 py-px">GUIDE</span>
                 </span>
-                <span className="text-slate-500 text-sm">›</span>
+                <span className="text-slate-400 text-base">›</span>
               </Link>
             ))}
             {matchedFaqs.map((topic) => (
@@ -110,10 +110,10 @@ export function HelpTab({ onOpenTopic }) {
               >
                 <span className="flex items-center gap-2.5">
                   <span className="text-base">{topic.icon}</span>
-                  <span className="text-sm font-medium text-slate-200">{topic.label}</span>
-                  <span className="text-[9px] font-bold text-slate-500 border border-slate-600 rounded px-1 py-px">FAQ</span>
+                  <span className="text-base font-medium text-slate-200">{topic.label}</span>
+                  <span className="text-[9px] font-bold text-slate-400 border border-slate-600 rounded px-1 py-px">FAQ</span>
                 </span>
-                <span className="text-slate-500 text-sm">›</span>
+                <span className="text-slate-400 text-base">›</span>
               </button>
             ))}
           </div>
@@ -127,7 +127,7 @@ export function HelpTab({ onOpenTopic }) {
 
         {/* FAQ modals */}
         <div>
-          <p className="text-[10px] font-bold tracking-widest text-slate-400 uppercase mb-1.5 px-1">FAQ</p>
+          <p className="text-xs font-bold tracking-widest text-slate-300 uppercase mb-1.5 px-1">FAQ</p>
           <div className="space-y-1">
             {FAQ_TOPICS.map((topic) => (
               <button
@@ -137,9 +137,9 @@ export function HelpTab({ onOpenTopic }) {
               >
                 <span className="flex items-center gap-2.5">
                   <span className="text-base">{topic.icon}</span>
-                  <span className="text-sm font-medium text-slate-200">{topic.label}</span>
+                  <span className="text-base font-medium text-slate-200">{topic.label}</span>
                 </span>
-                <span className="text-slate-500 text-sm">›</span>
+                <span className="text-slate-400 text-base">›</span>
               </button>
             ))}
           </div>

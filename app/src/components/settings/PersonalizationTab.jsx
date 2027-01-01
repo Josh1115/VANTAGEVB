@@ -9,6 +9,7 @@ import {
   useSidelineMode, useAccentColor, useProjectedSeasonMatches,
   DEFAULT_PROJECTED_MATCHES,
 } from '../../hooks/useSettingsStorage';
+import { Section, Row, ToggleRow, ChoiceGroup, INPUT } from './SettingsUI';
 
 export function PersonalizationTab() {
   const [programName,  saveProgramName] = useTrimSetting(STORAGE_KEYS.PROGRAM_NAME);
@@ -27,108 +28,39 @@ export function PersonalizationTab() {
   const [tipsResetDone, setTipsResetDone] = useState(false);
 
   return (
-    <div className="p-4 space-y-5">
+    <div className="p-4 space-y-6">
+      <Section title="Your Program">
+        <Row label="Program Name" description="Shown on PDF reports and export file names." htmlFor="program-name">
+          <input id="program-name" type="text" value={programName} onChange={(e) => saveProgramName(e.target.value)} placeholder="ex: Lincoln Wildcats" maxLength={60} className={`w-full max-w-md ${INPUT}`} />
+        </Row>
+        <Row label="Coach Name" description="Shown on PDF reports and CSV exports." htmlFor="coach-name">
+          <input id="coach-name" type="text" value={coachName} onChange={(e) => saveCoachName(e.target.value)} placeholder="ex: Coach Johnson" maxLength={60} className={`w-full max-w-md ${INPUT}`} />
+        </Row>
+        <Row label="Playoff Organization" description="Your state association, e.g. IHSA." htmlFor="playoff-org">
+          <input id="playoff-org" type="text" value={playoffOrg} onChange={(e) => savePlayoffOrg(e.target.value)} placeholder="IHSA" maxLength={20} className={`w-full max-w-md ${INPUT}`} />
+          {playoffOrg.trim() && (
+            <p className="text-sm text-slate-400 mt-1">Displays as: <span className="text-slate-300">{playoffOrg.trim()} Playoffs</span></p>
+          )}
+        </Row>
+        <Row label="Win Message" description="Shown on the win screen. Blank = team name + WIN MATCH." htmlFor="win-message">
+          <textarea
+            id="win-message"
+            rows={2}
+            value={winMessage}
+            onChange={(e) => saveWinMessage(e.target.value)}
+            placeholder={'WILDCATS\nWIN MATCH'}
+            maxLength={60}
+            className={`block w-full max-w-md resize-none ${INPUT}`}
+          />
+        </Row>
+      </Section>
 
-      <p className="text-[15px] font-black uppercase tracking-wider text-primary underline underline-offset-4 decoration-2 -mb-2">Your Program</p>
-
-      {/* Program name */}
-      <div>
-        <label className="block text-sm font-medium mb-1">Program Name</label>
-        <div className="text-xs text-slate-400 mb-2">
-          Shown on PDF reports and export file names.
-        </div>
-        <input
-          type="text"
-          value={programName}
-          onChange={(e) => saveProgramName(e.target.value)}
-          placeholder="ex: Lincoln Wildcats"
-          maxLength={60}
-          className="w-full bg-bg border border-slate-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-primary placeholder:text-slate-600"
-        />
-      </div>
-
-      {/* Coach name */}
-      <div>
-        <label className="block text-sm font-medium mb-1">Coach Name</label>
-        <div className="text-xs text-slate-400 mb-2">
-          Shown on PDF reports and CSV exports.
-        </div>
-        <input
-          type="text"
-          value={coachName}
-          onChange={(e) => saveCoachName(e.target.value)}
-          placeholder="ex: Coach Johnson"
-          maxLength={60}
-          className="w-full bg-bg border border-slate-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-primary placeholder:text-slate-600"
-        />
-      </div>
-
-      {/* Playoff organization label */}
-      <div>
-        <label className="block text-sm font-medium mb-1">Playoff Organization</label>
-        <div className="text-xs text-slate-400 mb-2">
-          Your state association, e.g. IHSA.
-        </div>
-        <input
-          type="text"
-          value={playoffOrg}
-          onChange={(e) => savePlayoffOrg(e.target.value)}
-          placeholder="IHSA"
-          maxLength={20}
-          className="w-full bg-bg border border-slate-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-primary placeholder:text-slate-600"
-        />
-        {playoffOrg.trim() && (
-          <p className="text-xs text-slate-500 mt-1">Displays as: <span className="text-slate-300">{playoffOrg.trim()} Playoffs</span></p>
-        )}
-      </div>
-
-      {/* Win message */}
-      <div>
-        <label className="block text-sm font-medium mb-1">Win Message</label>
-        <div className="text-xs text-slate-400 mb-2">
-          Shown on the win screen. Blank = team name + WIN MATCH.
-        </div>
-        <textarea
-          rows={2}
-          value={winMessage}
-          onChange={(e) => saveWinMessage(e.target.value)}
-          placeholder={'WILDCATS\nWIN MATCH'}
-          maxLength={60}
-          className="w-full bg-bg border border-slate-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-primary placeholder:text-slate-600 resize-none"
-        />
-      </div>
-
-      <p className="text-[15px] font-black uppercase tracking-wider text-primary underline underline-offset-4 decoration-2 -mb-2">Look &amp; Feel</p>
-
-      {/* Theme */}
-      <div>
-        <div className="text-sm font-medium mb-1">Theme</div>
-        <div className="flex gap-2">
-          {[
-            { val: false, label: 'Dark',  example: 'default'        },
-            { val: true,  label: 'Light', example: 'full-sun mode'  },
-          ].map(({ val, label, example }) => (
-            <button
-              key={label}
-              onClick={() => saveSidelineMode(val)}
-              className={`flex-1 py-2 px-2 rounded-lg text-sm font-semibold border transition-colors flex flex-col items-center gap-0.5 ${
-                sidelineMode === val
-                  ? 'bg-primary text-white border-primary'
-                  : 'bg-bg text-slate-300 border-slate-600 hover:border-slate-400'
-              }`}
-            >
-              <span>{label}</span>
-              <span className={`text-[10px] font-normal ${sidelineMode === val ? 'text-orange-100/70' : 'text-slate-500'}`}>{example}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Accent color */}
-      <div>
-        <div className="text-sm font-medium mb-1">Accent Color</div>
-        <div className="text-xs text-slate-400 mb-3">Color of buttons and highlights.</div>
-        <div className="flex flex-wrap justify-center gap-3">
+      <Section title="Look & Feel">
+        <Row label="Theme" description="Light is easier to read in full sun.">
+          <ChoiceGroup label="Theme" options={[{ id: false, label: 'Dark' }, { id: true, label: 'Light' }]} value={sidelineMode} onChange={saveSidelineMode} />
+        </Row>
+        <Row label="Accent Color" description="Color of buttons and highlights.">
+          <div className="flex flex-wrap gap-3 pt-1">
           {ACCENT_COLORS.map((c) => (
             <button
               key={c.id}
@@ -144,91 +76,64 @@ export function PersonalizationTab() {
                   transform: accent === c.id ? 'scale(1.15)' : 'scale(1)',
                 }}
               />
-              <span className={`text-[10px] font-semibold ${accent === c.id ? 'text-white' : 'text-slate-500'}`}>
+              <span className={`text-xs font-semibold ${accent === c.id ? 'text-white' : 'text-slate-400'}`}>
                 {c.label}
               </span>
             </button>
           ))}
-        </div>
-      </div>
+          </div>
+        </Row>
+        <Row label="Match Card Scores" description="How scores show on match cards.">
+          <ChoiceGroup
+            label="Match Card Scores"
+            options={[{ id: 'sets', label: 'Set Count', hint: 'Example: ●●○' }, { id: 'scores', label: 'Set Scores', hint: 'Example: 25-18 · 25-22' }]}
+            value={scoreDetail}
+            onChange={saveScoreDetail}
+          />
+        </Row>
+      </Section>
 
-      {/* Match card score display */}
-      <div>
-        <div className="text-sm font-medium mb-0.5">Match Card Scores</div>
-        <div className="text-xs text-slate-400 mb-2">How scores show on match cards.</div>
-        <div className="flex gap-2">
-          {[
-            { val: 'sets',   label: 'Set Count',   example: '●●○' },
-            { val: 'scores', label: 'Set Scores',  example: '25-18 · 25-22' },
-          ].map(({ val, label, example }) => (
-            <button
-              key={val}
-              onClick={() => saveScoreDetail(val)}
-              className={`flex-1 py-2 px-2 rounded-lg text-sm font-semibold border transition-colors flex flex-col items-center gap-0.5 ${
-                scoreDetail === val
-                  ? 'bg-primary text-white border-primary'
-                  : 'bg-bg text-slate-300 border-slate-600 hover:border-slate-400'
-              }`}
-            >
-              <span>{label}</span>
-              <span className={`text-[10px] font-normal font-mono ${scoreDetail === val ? 'text-orange-100/70' : 'text-slate-500'}`}>{example}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <p className="text-[15px] font-black uppercase tracking-wider text-primary underline underline-offset-4 decoration-2 -mb-2">Defaults</p>
-
-      {/* Projected season length */}
-      <div>
-        <label className="block text-sm font-medium mb-1">Projected Season Length</label>
-        <div className="text-xs text-slate-400 mb-2">
-          Matches in a full season, used for projected stats. Default {DEFAULT_PROJECTED_MATCHES}.
-        </div>
-        <input
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={200}
-          value={projectedMatchesDraft}
-          onChange={(e) => setProjectedMatchesDraft(e.target.value)}
+      <Section title="Defaults">
+        <Row label="Projected Season Length" description={`Matches in a full season, used for projected stats. Default ${DEFAULT_PROJECTED_MATCHES}.`} htmlFor="projected-matches">
+          <input
+            id="projected-matches"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={200}
+            value={projectedMatchesDraft}
+            onChange={(e) => setProjectedMatchesDraft(e.target.value)}
           onBlur={() => {
             saveProjectedMatches(projectedMatchesDraft);
             const saved = Math.max(1, Math.min(200, Math.round(Number(projectedMatchesDraft)) || DEFAULT_PROJECTED_MATCHES));
             setProjectedMatchesDraft(String(saved));
           }}
-          className="w-full bg-bg border border-slate-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-primary"
-        />
-      </div>
+            className={`w-24 ${INPUT}`}
+          />
+        </Row>
+      </Section>
 
-      {/* Tips / Help pop-ups */}
-      <p className="text-[15px] font-black uppercase tracking-wider text-primary underline underline-offset-4 decoration-2 -mb-2">Tips &amp; Help</p>
-      <div className="flex items-center justify-between">
-        <div className="flex-1 min-w-0 pr-3">
-          <div className="text-sm font-medium">Show tips for new users</div>
-          <div className="text-xs text-slate-400 mt-0.5">A short tip pops up the first time you open each page.</div>
-        </div>
-        <button
-          onClick={() => { const next = !tipsOn; setTipsOn(next); setTipsEnabled(next); }}
-          className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${tipsOn ? 'bg-primary' : 'bg-slate-600'}`}
-          aria-checked={tipsOn}
-          role="switch"
-          aria-label="Show tips for new users"
+      <Section title="Tips & Help">
+        <ToggleRow
+          label="Show tips for new users"
+          description="A short tip pops up the first time you open each page."
+          checked={tipsOn}
+          onChange={(next) => { setTipsOn(next); setTipsEnabled(next); }}
         >
-          <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${tipsOn ? 'translate-x-5' : ''}`} />
-        </button>
-      </div>
-      <button
-        onClick={() => { resetSeenTips(); setTipsOn(true); setTipsEnabled(true); setTipsResetDone(true); }}
-        className="w-full py-2 rounded-lg text-sm font-semibold bg-slate-800 text-slate-200 border border-slate-700"
-      >
-        {tipsResetDone ? 'Tips reset — you’ll see them again' : 'Reset tips (see them all again)'}
-      </button>
+          <button
+            type="button"
+            onClick={() => { resetSeenTips(); setTipsOn(true); setTipsEnabled(true); setTipsResetDone(true); }}
+            className="mt-1 py-1 text-sm font-semibold text-primary hover:text-orange-300 transition-colors"
+          >
+            {tipsResetDone ? 'Tips reset — you’ll see them again' : 'Reset tips (see them all again)'}
+          </button>
+        </ToggleRow>
+      </Section>
 
       {/* Reset personalization */}
       <button
         onClick={() => setConfirmResetPersonalization(true)}
-        className="block mx-auto !mt-10 text-xs text-slate-500 underline underline-offset-2 hover:text-slate-300"
+        className="block mx-auto !mt-10 text-sm text-slate-400 underline underline-offset-2 hover:text-slate-300"
       >
         Reset to defaults
       </button>

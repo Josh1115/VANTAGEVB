@@ -231,8 +231,8 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
         <div className="flex items-start gap-3 bg-amber-900/40 border border-amber-600/50 rounded-xl px-4 py-3">
           <span className="text-amber-400 text-lg shrink-0">📋</span>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-amber-300">Roster check</p>
-            <ul className="text-xs text-amber-500 mt-0.5 space-y-0.5 list-disc list-inside">
+            <p className="text-base font-bold text-amber-300">Roster check</p>
+            <ul className="text-sm text-amber-500 mt-0.5 space-y-0.5 list-disc list-inside">
               {rosterHealth.count < 6 && (
                 <li>Only {rosterHealth.count} active player{rosterHealth.count === 1 ? '' : 's'} — you need 6 to start a match.</li>
               )}
@@ -243,7 +243,7 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
                 </li>
               )}
             </ul>
-            <button onClick={() => navigate(`/teams/${defaultTeamId}`)} className="text-xs text-amber-400 underline hover:text-amber-300 transition-colors mt-1">
+            <button onClick={() => navigate(`/teams/${defaultTeamId}`)} className="text-sm text-amber-400 underline hover:text-amber-300 transition-colors mt-1">
               Go to Roster →
             </button>
           </div>
@@ -251,40 +251,40 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
       )}
 
       <div>
-        <p className="text-[15px] font-black uppercase tracking-wider text-primary underline underline-offset-4 decoration-2">MaxPreps</p>
-        <label className="block text-sm font-medium mt-3 mb-1">Team IDs</label>
-        <div className="text-xs text-slate-400 mb-2">
+        <p className="text-lg font-bold text-white">MaxPreps</p>
+        <label className="block text-base font-medium mt-3 mb-1">Team IDs</label>
+        <div className="text-sm text-slate-300 mb-2">
           Needed for MaxPreps export. Find it on your team's MaxPreps page → Roster/Stats → Import Stats — it's the long code in the web address.
         </div>
         {(maxPrepsTeams ?? []).length === 0 ? (
-          <p className="text-xs text-slate-500">Add a team first.</p>
+          <p className="text-sm text-slate-400">Add a team first.</p>
         ) : (
           <div className="space-y-2">
             {(maxPrepsTeams ?? []).map(t => (
               <div key={t.id}>
-                <div className="text-xs font-semibold text-slate-300 mb-1">{teamDisplayLabel(t) || 'Team'}</div>
+                <div className="text-sm font-semibold text-slate-300 mb-1">{teamDisplayLabel(t) || 'Team'}</div>
                 <input
                   type="text"
                   value={maxPrepsDrafts[t.id] ?? t.maxpreps_team_id ?? ''}
                   onChange={(e) => setMaxPrepsDrafts(d => ({ ...d, [t.id]: e.target.value }))}
                   onBlur={() => { if (t.id in maxPrepsDrafts) saveTeamMaxPrepsId(t.id); }}
                   placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                  className="w-full bg-bg border border-slate-600 rounded-lg px-3 py-2 text-white text-sm font-mono focus:outline-none focus:border-primary placeholder:text-slate-600"
+                  className="w-full max-w-md bg-bg border border-slate-600 rounded-lg px-3 py-2 min-h-[44px] text-white text-base font-mono focus:outline-none focus:border-primary placeholder:text-slate-600"
                 />
               </div>
             ))}
           </div>
         )}
       </div>
-      <div className="!mt-6"><p className="text-[15px] font-black uppercase tracking-wider text-primary underline underline-offset-4 decoration-2">Backup Files</p></div>
+      <div className="!mt-6"><p className="text-lg font-bold text-white">Backup Files</p></div>
       <Button className="w-full" variant="secondary" onClick={handleExport}>
         Export Full Backup (JSON)
       </Button>
 
       {!isActive ? (
         <div className="rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-3 space-y-1">
-          <p className="text-sm font-semibold text-slate-300">Import Backup (JSON)</p>
-          <p className="text-xs text-slate-500">Restoring a backup requires an active {PASSES_ENABLED ? 'Season Pass' : 'plan'}. <button onClick={() => navigate('/upgrade')} className="text-primary hover:text-orange-300 transition-colors font-semibold">{PASSES_ENABLED ? 'See Season Passes' : 'See plans'} →</button></p>
+          <p className="text-base font-semibold text-slate-300">Import Backup (JSON)</p>
+          <p className="text-sm text-slate-400">Restoring a backup requires an active {PASSES_ENABLED ? 'Season Pass' : 'plan'}. <button onClick={() => navigate('/upgrade')} className="text-primary hover:text-orange-300 transition-colors font-semibold">{PASSES_ENABLED ? 'See Season Passes' : 'See plans'} →</button></p>
         </div>
       ) : (
         <>
@@ -320,7 +320,7 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
             Clean Up Duplicates
           </Button>
           {dupeHealth && (
-            <p className="text-xs text-amber-500 -mt-2">
+            <p className="text-sm text-amber-500 -mt-2">
               🧹 Possible duplicates found:{' '}
               {[
                 dupeHealth.players   > 0 && `${dupeHealth.players} player group${dupeHealth.players === 1 ? '' : 's'}`,
@@ -335,8 +335,8 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
 
       {autoBackups && autoBackups.length > 0 && (
         <div className="!mt-6">
-          <p className="text-[15px] font-black uppercase tracking-wider text-primary underline underline-offset-4 decoration-2 mb-1">Auto-Saves</p>
-          <p className="text-xs text-slate-400 mb-2">Saved automatically. Tap Restore to go back to one.</p>
+          <p className="text-lg font-bold text-white mb-1">Auto-Saves</p>
+          <p className="text-sm text-slate-300 mb-2">Saved automatically. Tap Restore to go back to one.</p>
           <div className="flex flex-col gap-1.5">
             {autoBackups.map((b) => {
               const isMatchEnd = b.label === 'match_end';
@@ -346,15 +346,15 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
               return (
                 <div key={b.id} className="flex items-center justify-between bg-bg rounded-lg px-3 py-2 border border-slate-700">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full shrink-0 ${isMatchEnd ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : safety ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-slate-700 text-slate-400'}`}>
+                    <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full shrink-0 ${isMatchEnd ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : safety ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-slate-700 text-slate-300'}`}>
                       {isMatchEnd ? 'MATCH END' : safety ?? 'APP OPEN'}
                     </span>
-                    <span className="text-[10px] text-slate-500 truncate">{dateStr}</span>
+                    <span className="text-xs text-slate-400 truncate">{dateStr}</span>
                   </div>
                   <button
                     onClick={() => setConfirmRestoreBackup(b)}
                     disabled={restoringId === b.id}
-                    className="text-xs font-semibold text-primary hover:text-orange-300 transition-colors disabled:opacity-50 shrink-0 ml-2"
+                    className="text-sm font-semibold text-primary hover:text-orange-300 transition-colors disabled:opacity-50 shrink-0 ml-2"
                   >
                     {restoringId === b.id ? 'Restoring…' : 'Restore'}
                   </button>
@@ -367,7 +367,7 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
 
       {session && (
         <div className="!mt-6">
-          <p className="text-[15px] font-black uppercase tracking-wider text-primary underline underline-offset-4 decoration-2 mb-2">Cloud Sync</p>
+          <p className="text-lg font-bold text-white mb-2">Cloud Sync</p>
           <div className="flex gap-2">
             <Button
               className="flex-1"
@@ -386,13 +386,13 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
               {cloudRestoring ? 'Restoring…' : 'Restore from Cloud'}
             </Button>
           </div>
-          <p className="text-xs text-slate-400 mt-2">
+          <p className="text-sm text-slate-300 mt-2">
             Tap after every match to back it up.
           </p>
-          <p className="text-xs text-amber-500 mt-1">
+          <p className="text-sm text-amber-500 mt-1">
             Then tap Sync on your other devices too.
           </p>
-          <p className="text-[11px] text-slate-500 mt-1">
+          <p className="text-xs text-slate-400 mt-1">
             {lastCloudSave
               ? `Last saved: ${new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(lastCloudSave))}`
               : 'No cloud backup yet'}
@@ -400,7 +400,7 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
         </div>
       )}
 
-      <div className="!mt-10"><p className="text-[15px] font-black uppercase tracking-wider text-primary underline underline-offset-4 decoration-2 !text-red-400 mb-2">Danger Zone</p></div>
+      <div className="!mt-10"><p className="text-lg font-bold text-white !text-red-400 mb-2">Danger Zone</p></div>
       <Button className="w-full" variant="danger" onClick={() => setConfirmClear(true)}>
         Clear All Data
       </Button>
