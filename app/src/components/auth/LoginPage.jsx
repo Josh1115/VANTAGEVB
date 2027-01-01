@@ -11,6 +11,7 @@ import { PASSES_ENABLED } from '../../constants';
 
 const PROGRAM_COUNT_CACHE_KEY = 'vantage_program_stats_all';
 const PROGRAM_COUNT_CACHE_MS = 24 * 60 * 60 * 1000;
+const MIN_ADDED_SHOWN = 5; // a small "added" number makes growth look slow, so hide it
 
 const TESTIMONIALS = [
   { quote: 'My assistant coach was blown away by the match breakdown in our meeting after the game.', author: 'Fieldcrest HS' },
@@ -288,7 +289,7 @@ export function LoginPage({ onSignup, startOnForm = false }) {
           {programCount != null && programCount > 0 && (
             <p className="mt-8 border-t border-slate-800 pt-6 text-center text-lg text-slate-300">
               Tracking stats for <span className="font-bold text-white">{programCount}</span> program{programCount === 1 ? '' : 's'}
-              {programAdded > 0 && <span className="text-green-400"> (▲ {programAdded} added in the last 30 days)</span>}
+              {programAdded >= MIN_ADDED_SHOWN && <span className="text-green-400"> (▲ {programAdded} added in the last 30 days)</span>}
             </p>
           )}
         </div>
