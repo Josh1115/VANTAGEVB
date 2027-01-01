@@ -386,7 +386,6 @@ export const FAQ_TOPICS = [
   {
     id: 'getting-started',
     label: 'Getting Started',
-    icon: '🏐',
     content: [
       {
         heading: '1. Create a Team',
@@ -421,7 +420,6 @@ export const FAQ_TOPICS = [
   {
     id: 'recording',
     label: 'Recording a Match',
-    icon: '📋',
     content: [
       {
         heading: 'Setting Your Lineup',
@@ -479,7 +477,6 @@ export const FAQ_TOPICS = [
   {
     id: 'substitutions',
     label: 'Substitutions',
-    icon: '🔄',
     content: [
       {
         heading: 'Opening the Sub Panel',
@@ -519,7 +516,6 @@ export const FAQ_TOPICS = [
   {
     id: 'stats-glossary',
     label: 'Stat Abbreviations',
-    icon: '🔤',
     content: [
       {
         heading: 'Serving',
@@ -558,7 +554,6 @@ export const FAQ_TOPICS = [
   {
     id: 'ver',
     label: 'VER Score Explained',
-    icon: '🏅',
     content: [
       {
         heading: 'What is VER?',
@@ -593,7 +588,6 @@ export const FAQ_TOPICS = [
   {
     id: 'rotation',
     label: 'Rotation Analysis',
-    icon: '🔁',
     content: [
       {
         heading: 'What is Rotation Analysis?',
@@ -628,7 +622,6 @@ export const FAQ_TOPICS = [
   {
     id: 'reports',
     label: 'Reading Reports',
-    icon: '📊',
     content: [
       {
         heading: 'Selecting Your Data Range',
@@ -676,7 +669,6 @@ export const FAQ_TOPICS = [
   {
     id: 'live-tips',
     label: 'Live Match Tips',
-    icon: '💡',
     content: [
       {
         heading: 'Prioritize High-Value Actions',
@@ -715,7 +707,6 @@ export const FAQ_TOPICS = [
   {
     id: 'saved-lineups',
     label: 'Saved Lineups',
-    icon: '📋',
     content: [
       {
         heading: 'What Are Saved Lineups?',
@@ -760,7 +751,6 @@ export const FAQ_TOPICS = [
   {
     id: 'serve-receive',
     label: 'Serve Receive Practice Tool',
-    icon: '🎯',
     content: [
       {
         heading: 'What Is This Tool?',
@@ -809,7 +799,6 @@ export const FAQ_TOPICS = [
   {
     id: 'backup',
     label: 'Backing Up Data',
-    icon: '💾',
     content: [
       {
         heading: 'Why Backup?',
@@ -817,15 +806,15 @@ export const FAQ_TOPICS = [
       },
       {
         heading: 'Export a Full Backup',
-        body: 'Settings → Data Management → Export Full Backup (JSON). A file named vantage-backup-[date].json downloads to your device. Email it to yourself or save it to iCloud / Google Drive after every match.',
+        body: 'Settings → Data → Export Backup. A file named vantage-backup-[date].json downloads to your device. Email it to yourself or save it to iCloud / Google Drive after every match.',
       },
       {
         heading: 'Auto-Saves',
-        body: 'The app automatically saves a snapshot every time you open it and after every match ends. Up to 5 auto-saves are kept in the list under Data Management. Tap Restore on any of them to roll back.',
+        body: 'The app automatically saves a snapshot every time you open it and after every match ends. Up to 5 auto-saves are kept in the list under Settings → Data. Tap Restore on any of them to roll back.',
       },
       {
         heading: 'Restoring a Backup',
-        body: 'Settings → Import Backup (JSON). IMPORTANT: this completely replaces all existing data with the backup file. Always export your current data first before importing anything.',
+        body: 'Settings → Data → Import Backup. IMPORTANT: this completely replaces all existing data with the backup file. Always export your current data first before importing anything.',
       },
       {
         heading: 'Merging Backups',
@@ -837,11 +826,11 @@ export const FAQ_TOPICS = [
       },
       {
         heading: 'Cloud Sync & Restore from Cloud',
-        body: 'Syncing is not automatic. Tap Sync Now after every match, on the Home page or in Settings → Data Management. It merges your data with what\'s already in the cloud, and it never erases the other coach\'s games. This is how a JV coach and a Varsity coach can share one login: each records their own team, and every sync folds the other coach\'s games in too, so both devices build up to having both teams\' data. Restore from Cloud is different — it fully replaces your device\'s data with the cloud copy, no merging. Only use Restore when setting up a brand-new device; using it instead of Sync Now on a device with unsaved changes will wipe them.',
+        body: 'Syncing is not automatic. Tap Sync Now after every match, on the Home page or in Settings → Data. It merges your data with what\'s already in the cloud, and it never erases the other coach\'s games. This is how a JV coach and a Varsity coach can share one login: each records their own team, and every sync folds the other coach\'s games in too, so both devices build up to having both teams\' data. Restore from Cloud is different — it fully replaces your device\'s data with the cloud copy, no merging. Only use Restore when setting up a brand-new device; using it instead of Sync Now on a device with unsaved changes will wipe them.',
       },
       {
         heading: 'MaxPreps Export',
-        body: 'Settings → Data Management → paste your MaxPreps Team ID (found in your team\'s MaxPreps URL). Once set, the Match Summary page will offer a MaxPreps .txt export formatted for direct upload.',
+        body: 'Settings → Data → paste your MaxPreps Team ID (found in your team\'s MaxPreps URL). Once set, the Match Summary page will offer a MaxPreps .txt export formatted for direct upload.',
       },
       {
         heading: 'What\'s Included in the Export',
@@ -852,7 +841,6 @@ export const FAQ_TOPICS = [
   {
     id: 'recovering-deleted-match',
     label: 'Recovering a Deleted Match',
-    icon: '🔄',
     content: [
       {
         heading: 'How Auto-Recovery Works',
@@ -860,11 +848,11 @@ export const FAQ_TOPICS = [
       },
       {
         heading: 'Step 1 — Export Your Current Data First',
-        body: 'Restoring a snapshot replaces everything — all teams, matches, and stats roll back to the moment that snapshot was taken. If you have recorded other data since the snapshot, export a manual backup first: Settings → Data Management → Export Full Backup (JSON). Save that file before you do anything else.',
+        body: 'Restoring a snapshot replaces everything — all teams, matches, and stats roll back to the moment that snapshot was taken. If you have recorded other data since the snapshot, export a manual backup first: Settings → Data → Export Backup. Save that file before you do anything else.',
       },
       {
         heading: 'Step 2 — Find the Right Snapshot',
-        body: 'Go to Settings → Data Management → Auto-Saves. Each snapshot is timestamped. Identify the most recent one taken before the accidental deletion. The snapshot must pre-date the deletion — a snapshot taken after the deletion will not contain the deleted match.',
+        body: 'Go to Settings → Data → Auto-Saves. Each snapshot is timestamped. Identify the most recent one taken before the accidental deletion. The snapshot must pre-date the deletion — a snapshot taken after the deletion will not contain the deleted match.',
       },
       {
         heading: 'Step 3 — Restore',
@@ -883,7 +871,6 @@ export const FAQ_TOPICS = [
   {
     id: 'win-correlation',
     label: 'Win Correlation (Insights)',
-    icon: '📈',
     content: [
       {
         heading: 'What is Win Correlation?',
@@ -918,7 +905,6 @@ export const FAQ_TOPICS = [
   {
     id: 'opponent-scouting',
     label: 'Opponent Scouting',
-    icon: '🎯',
     content: [
       {
         heading: 'Where Opponents Live',
@@ -949,7 +935,6 @@ export const FAQ_TOPICS = [
   {
     id: 'tools',
     label: 'Tools Section Explained',
-    icon: '🛠️',
     content: [
       {
         heading: 'Where to Find Tools',
@@ -980,7 +965,6 @@ export const FAQ_TOPICS = [
   {
     id: 'program-history',
     label: 'Program History & Records',
-    icon: '🏛️',
     content: [
       {
         heading: 'What is the History Tab?',

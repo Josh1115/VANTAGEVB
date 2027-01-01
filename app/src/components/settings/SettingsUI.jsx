@@ -69,3 +69,28 @@ export function ChoiceGroup({ label, options, value, onChange }) {
     </>
   );
 }
+
+// What a button does on the left, the button itself on the right.
+export function ActionRow({ label, description, children }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-4">
+      <div className="flex-1 basis-56 min-w-0">
+        <div className="text-base font-medium">{label}</div>
+        {description && <div className="text-sm text-slate-300 mt-0.5">{description}</div>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+// Boxed list of links (Help, About).
+export const LIST = 'rounded-xl bg-slate-800/60 border border-slate-700 overflow-hidden divide-y divide-slate-700/60';
+export const LIST_ROW = 'w-full min-h-[48px] flex items-center justify-between gap-3 px-4 py-2.5 text-left text-base font-medium text-slate-200 hover:bg-slate-700/40 active:bg-slate-700/60 transition-colors';
+
+export function LineIcon({ children }) {
+  return (
+    <svg aria-hidden="true" className="w-5 h-5 shrink-0 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      {children}
+    </svg>
+  );
+}

@@ -16,9 +16,13 @@ import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { MergeBackupModal } from './MergeBackupModal';
 import { friendlySyncError } from '../../utils/syncErrorMessage';
+import { Section, Row, ActionRow } from './SettingsUI';
 import { DedupeModal } from './DedupeModal';
 import { SyncDoneModal } from '../shared/SyncDoneModal';
 import { shouldShowSyncSteps, SYNC_DONE_TOAST } from '../../utils/syncSteps';
+
+const BTN = 'min-h-[44px] min-w-[104px] shrink-0';
+const AUTO_SAVE_LABELS = { match_end: 'Match ended', before_sync: 'Before a sync', before_restore: 'Before a restore', before_redo: 'Before a redo' };
 
 // `onStorageChange` tells the parent to re-poll the browser storage-quota
 // estimate — the "Storage" bar it shows lives outside this tab (in the
@@ -225,11 +229,10 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
   }
 
   return (
-    <div className="p-4 space-y-3">
+    <div className="p-4 space-y-6">
       {showSyncDone && <SyncDoneModal onClose={() => setShowSyncDone(false)} />}
       {rosterHealth && (
         <div className="flex items-start gap-3 bg-amber-900/40 border border-amber-600/50 rounded-xl px-4 py-3">
-          <span className="text-amber-400 text-lg shrink-0">📋</span>
           <div className="min-w-0 flex-1">
             <p className="text-base font-bold text-amber-300">Roster check</p>
             <ul className="text-sm text-amber-500 mt-0.5 space-y-0.5 list-disc list-inside">
@@ -250,165 +253,142 @@ export function DataManagementTab({ onStorageChange, autoOpenDedupe }) {
         </div>
       )}
 
-      <div>
-        <p className="text-lg font-bold text-white">MaxPreps</p>
-        <label className="block text-base font-medium mt-3 mb-1">Team IDs</label>
-        <div className="text-sm text-slate-300 mb-2">
-          Needed for MaxPreps export. Find it on your team's MaxPreps page → Roster/Stats → Import Stats — it's the long code in the web address.
-        </div>
-        {(maxPrepsTeams ?? []).length === 0 ? (
-          <p className="text-sm text-slate-400">Add a team first.</p>
-        ) : (
-          <div className="space-y-2">
-            {(maxPrepsTeams ?? []).map(t => (
-              <div key={t.id}>
-                <div className="text-sm font-semibold text-slate-300 mb-1">{teamDisplayLabel(t) || 'Team'}</div>
-                <input
-                  type="text"
-                  value={maxPrepsDrafts[t.id] ?? t.maxpreps_team_id ?? ''}
-                  onChange={(e) => setMaxPrepsDrafts(d => ({ ...d, [t.id]: e.target.value }))}
-                  onBlur={() => { if (t.id in maxPrepsDrafts) saveTeamMaxPrepsId(t.id); }}
-                  placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                  className="w-full max-w-md bg-bg border border-slate-600 rounded-lg px-3 py-2 min-h-[44px] text-white text-base font-mono focus:outline-none focus:border-primary placeholder:text-slate-600"
-                />
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-      <div className="!mt-6"><p className="text-lg font-bold text-white">Backup Files</p></div>
-      <Button className="w-full" variant="secondary" onClick={handleExport}>
-        Export Full Backup (JSON)
-      </Button>
-
-      {!isActive ? (
-        <div className="rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-3 space-y-1">
-          <p className="text-base font-semibold text-slate-300">Import Backup (JSON)</p>
-          <p className="text-sm text-slate-400">Restoring a backup requires an active {PASSES_ENABLED ? 'Season Pass' : 'plan'}. <button onClick={() => navigate('/upgrade')} className="text-primary hover:text-orange-300 transition-colors font-semibold">{PASSES_ENABLED ? 'See Season Passes' : 'See plans'} →</button></p>
-        </div>
-      ) : (
-        <>
-          <Button
-            className="w-full"
-            variant="secondary"
-            disabled={importing}
-            onClick={() => fileInputRef.current?.click()}
-          >
-            {importing ? 'Importing…' : 'Import Backup (JSON)'}
-          </Button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".json,application/json"
-            className="hidden"
-            onChange={handleImportPick}
-          />
-
-          <Button
-            className="w-full"
-            variant="secondary"
-            onClick={() => setShowMerge(true)}
-          >
-            Merge from Backup (JSON)
-          </Button>
-
-          <Button
-            className="w-full"
-            variant="secondary"
-            onClick={() => setShowDedupe(true)}
-          >
-            Clean Up Duplicates
-          </Button>
-          {dupeHealth && (
-            <p className="text-sm text-amber-500 -mt-2">
-              🧹 Possible duplicates found:{' '}
-              {[
-                dupeHealth.players   > 0 && `${dupeHealth.players} player group${dupeHealth.players === 1 ? '' : 's'}`,
-                dupeHealth.opponents > 0 && `${dupeHealth.opponents} opponent group${dupeHealth.opponents === 1 ? '' : 's'}`,
-                dupeHealth.orgs      > 0 && `${dupeHealth.orgs} organization group${dupeHealth.orgs === 1 ? '' : 's'}`,
-                dupeHealth.teams     > 0 && `${dupeHealth.teams} team group${dupeHealth.teams === 1 ? '' : 's'}`,
-              ].filter(Boolean).join(', ')}
-            </p>
-          )}
-        </>
-      )}
-
-      {autoBackups && autoBackups.length > 0 && (
-        <div className="!mt-6">
-          <p className="text-lg font-bold text-white mb-1">Auto-Saves</p>
-          <p className="text-sm text-slate-300 mb-2">Saved automatically. Tap Restore to go back to one.</p>
-          <div className="flex flex-col gap-1.5">
-            {autoBackups.map((b) => {
-              const isMatchEnd = b.label === 'match_end';
-              const safety = { before_sync: 'BEFORE SYNC', before_restore: 'BEFORE RESTORE', before_redo: 'BEFORE REDO' }[b.label];
-              let dateStr = '';
-              try { dateStr = new Date(b.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch { dateStr = '—'; }
-              return (
-                <div key={b.id} className="flex items-center justify-between bg-bg rounded-lg px-3 py-2 border border-slate-700">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full shrink-0 ${isMatchEnd ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : safety ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-slate-700 text-slate-300'}`}>
-                      {isMatchEnd ? 'MATCH END' : safety ?? 'APP OPEN'}
-                    </span>
-                    <span className="text-xs text-slate-400 truncate">{dateStr}</span>
-                  </div>
-                  <button
-                    onClick={() => setConfirmRestoreBackup(b)}
-                    disabled={restoringId === b.id}
-                    className="text-sm font-semibold text-primary hover:text-orange-300 transition-colors disabled:opacity-50 shrink-0 ml-2"
-                  >
-                    {restoringId === b.id ? 'Restoring…' : 'Restore'}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
       {session && (
-        <div className="!mt-6">
-          <p className="text-lg font-bold text-white mb-2">Cloud Sync</p>
-          <div className="flex gap-2">
-            <Button
-              className="flex-1"
-              variant="secondary"
-              disabled={cloudSaving}
-              onClick={handleSaveToCloud}
-            >
+        <Section title="Cloud Sync" note="Keeps your stats safe and the same on every device.">
+          <ActionRow
+            label="Sync Now"
+            description={
+              <>
+                Saves your stats to the cloud and brings in anything new from your other devices. Tap it after every match, then on your other devices too.
+                <span className="block mt-1 text-slate-400">
+                  {lastCloudSave
+                    ? `Last saved: ${new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(lastCloudSave))}`
+                    : 'No cloud backup yet'}
+                </span>
+              </>
+            }
+          >
+            <Button className={BTN} disabled={cloudSaving} onClick={handleSaveToCloud}>
               {cloudSaving ? (SYNC_STEP_LABELS[syncStep] ?? 'Syncing…') : 'Sync Now'}
             </Button>
-            <Button
-              className="flex-1"
-              variant="secondary"
-              disabled={cloudRestoring || !lastCloudSave}
-              onClick={() => setConfirmCloudRestore(true)}
-            >
-              {cloudRestoring ? 'Restoring…' : 'Restore from Cloud'}
+          </ActionRow>
+          <ActionRow label="Restore from Cloud" description="Replaces everything on this device with your cloud copy. Best for setting up a new device.">
+            <Button className={BTN} variant="secondary" aria-label="Restore from Cloud" disabled={cloudRestoring || !lastCloudSave} onClick={() => setConfirmCloudRestore(true)}>
+              {cloudRestoring ? 'Restoring…' : 'Restore'}
             </Button>
-          </div>
-          <p className="text-sm text-slate-300 mt-2">
-            Tap after every match to back it up.
-          </p>
-          <p className="text-sm text-amber-500 mt-1">
-            Then tap Sync on your other devices too.
-          </p>
-          <p className="text-xs text-slate-400 mt-1">
-            {lastCloudSave
-              ? `Last saved: ${new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(lastCloudSave))}`
-              : 'No cloud backup yet'}
-          </p>
-        </div>
+          </ActionRow>
+        </Section>
       )}
 
-      <div className="!mt-10"><p className="text-lg font-bold text-white !text-red-400 mb-2">Danger Zone</p></div>
-      <Button className="w-full" variant="danger" onClick={() => setConfirmClear(true)}>
-        Clear All Data
-      </Button>
+      <Section title="Backup Files" note="An extra copy you keep yourself.">
+        <ActionRow label="Export Backup" description="Saves a file with all your teams, matches and stats to this device.">
+          <Button className={BTN} variant="secondary" aria-label="Export Backup" onClick={handleExport}>Export</Button>
+        </ActionRow>
+        {!isActive ? (
+          <ActionRow label="Import Backup" description={`Using a backup file needs an active ${PASSES_ENABLED ? 'Season Pass' : 'plan'}.`}>
+            <Button className={BTN} variant="secondary" onClick={() => navigate('/upgrade')}>{PASSES_ENABLED ? 'See Season Passes' : 'See plans'}</Button>
+          </ActionRow>
+        ) : (
+          <>
+            <ActionRow label="Import Backup" description="Replaces everything on this device with what's in a backup file.">
+              <Button className={BTN} variant="secondary" aria-label="Import Backup" disabled={importing} onClick={() => fileInputRef.current?.click()}>
+                {importing ? 'Importing…' : 'Import'}
+              </Button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                className="hidden"
+                onChange={handleImportPick}
+              />
+            </ActionRow>
+            <ActionRow label="Merge from Backup" description="Adds what's in a backup file to what you already have. You review it first.">
+              <Button className={BTN} variant="secondary" aria-label="Merge from Backup" onClick={() => setShowMerge(true)}>Merge</Button>
+            </ActionRow>
+          </>
+        )}
+      </Section>
+
+      {autoBackups && autoBackups.length > 0 && (
+        <Section title="Auto-Saves" note="Saved on this device automatically. Restore one to go back to that moment.">
+          {autoBackups.map((b) => {
+            let dateStr = '';
+            try { dateStr = new Date(b.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch { dateStr = '—'; }
+            return (
+              <div key={b.id} className="flex items-center justify-between gap-4 py-2.5">
+                <div className="min-w-0">
+                  <div className="text-base font-medium">{dateStr}</div>
+                  <div className="text-sm text-slate-300">{AUTO_SAVE_LABELS[b.label] ?? 'App opened'}</div>
+                </div>
+                <Button className={BTN} variant="secondary" aria-label={`Restore auto-save from ${dateStr}`} disabled={restoringId === b.id} onClick={() => setConfirmRestoreBackup(b)}>
+                  {restoringId === b.id ? 'Restoring…' : 'Restore'}
+                </Button>
+              </div>
+            );
+          })}
+        </Section>
+      )}
+
+      {isActive && (
+        <Section title="Duplicates">
+          <ActionRow
+            label="Clean Up Duplicates"
+            description={
+              <>
+                Finds players, opponents or teams saved twice and lets you combine them.
+                {dupeHealth && (
+                  <span className="block mt-1 text-amber-500">
+                    Possible duplicates found:{' '}
+                    {[
+                      dupeHealth.players   > 0 && `${dupeHealth.players} player group${dupeHealth.players === 1 ? '' : 's'}`,
+                      dupeHealth.opponents > 0 && `${dupeHealth.opponents} opponent group${dupeHealth.opponents === 1 ? '' : 's'}`,
+                      dupeHealth.orgs      > 0 && `${dupeHealth.orgs} organization group${dupeHealth.orgs === 1 ? '' : 's'}`,
+                      dupeHealth.teams     > 0 && `${dupeHealth.teams} team group${dupeHealth.teams === 1 ? '' : 's'}`,
+                    ].filter(Boolean).join(', ')}
+                  </span>
+                )}
+              </>
+            }
+          >
+            <Button className={BTN} variant="secondary" aria-label="Clean Up Duplicates" onClick={() => setShowDedupe(true)}>Review</Button>
+          </ActionRow>
+        </Section>
+      )}
+
+      <Section title="MaxPreps">
+        <Row label="Team IDs" description="Needed for MaxPreps export. Find it on your team's MaxPreps page → Roster/Stats → Import Stats — it's the long code in the web address.">
+          {(maxPrepsTeams ?? []).length === 0 ? (
+            <p className="text-sm text-slate-400">Add a team first.</p>
+          ) : (
+            <div className="space-y-2">
+              {(maxPrepsTeams ?? []).map(t => (
+                <div key={t.id}>
+                  <div className="text-sm font-semibold text-slate-300 mb-1">{teamDisplayLabel(t) || 'Team'}</div>
+                  <input
+                    type="text"
+                    value={maxPrepsDrafts[t.id] ?? t.maxpreps_team_id ?? ''}
+                    onChange={(e) => setMaxPrepsDrafts(d => ({ ...d, [t.id]: e.target.value }))}
+                    onBlur={() => { if (t.id in maxPrepsDrafts) saveTeamMaxPrepsId(t.id); }}
+                    placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                    className="w-full max-w-md bg-bg border border-slate-600 rounded-lg px-3 py-2 min-h-[44px] text-white text-base font-mono focus:outline-none focus:border-primary placeholder:text-slate-600"
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+        </Row>
+      </Section>
+
+      <Section title="Danger Zone">
+        <ActionRow label="Clear All Data" description="Permanently deletes every team, player, match and stat, on this device and in your cloud copy.">
+          <Button className={BTN} variant="danger" aria-label="Clear All Data" onClick={() => setConfirmClear(true)}>Clear</Button>
+        </ActionRow>
+      </Section>
 
       {confirmClear && (
         <ConfirmDialog
           title="Clear All Data"
-          message="This will permanently delete all teams, players, matches, and stats. This cannot be undone."
+          message="This will permanently delete all teams, players, matches, and stats, on this device and in your cloud copy. This cannot be undone. Export a backup first if you might want them back."
           confirmLabel="Clear Everything"
           danger
           onConfirm={handleClearAll}

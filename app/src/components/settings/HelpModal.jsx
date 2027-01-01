@@ -4,7 +4,7 @@ import { HELP_ILLUSTRATIONS } from './helpContent';
 export function HelpModal({ topic, onClose }) {
   if (!topic) return null;
   return (
-    <Modal title={`${topic.icon} ${topic.label}`} onClose={onClose}>
+    <Modal title={topic.label} onClose={onClose}>
       <div className="space-y-0 max-h-[65vh] overflow-y-auto -mx-1 px-1 no-scrollbar">
         {topic.content.map(({ heading, body, screenshot }, i) => {
           const Illustration = screenshot ? HELP_ILLUSTRATIONS[screenshot] : null;

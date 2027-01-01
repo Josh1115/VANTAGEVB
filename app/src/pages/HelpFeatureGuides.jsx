@@ -114,10 +114,10 @@ export function HelpCloudSyncPage() {
       title="Cloud Sync & Devices"
       intro="Sync Now backs up your data and combines it across your phone, tablet and computer. This guide covers how that works and what to do if something looks off."
       steps={[
-        ['Sync after every match', 'Vantage does not sync by itself. When you have internet, tap Sync Now on the Home page or in Settings → Data Management. No internet in the gym? Keep statting and sync later.'],
+        ['Sync after every match', 'Vantage does not sync by itself. When you have internet, tap Sync Now on the Home page or in Settings → Data. No internet in the gym? Keep statting and sync later.'],
         ['Sync Now', 'Combines this device\'s data with your cloud copy. Then tap Sync Now on your other devices so they get the new matches too.'],
         ['Restore from Cloud', 'Replaces this device\'s data with the cloud copy — no merging. Only use it to set up a brand-new device.'],
-        ['Backup files', 'Export Backup (Data Management) saves a file with all your data. Keep one after big matches as an extra safety net.'],
+        ['Backup files', 'Export Backup (Settings → Data) saves a file with all your data. Keep one after big matches as an extra safety net.'],
       ]}
       tips={[
         ['One device at a time', 'If two devices are statting at the exact same time, let one finish and sync before the other syncs.'],
