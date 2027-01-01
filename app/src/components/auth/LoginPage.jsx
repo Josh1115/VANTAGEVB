@@ -257,14 +257,15 @@ export function LoginPage({ onSignup, startOnForm = false }) {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white animate-fade-in" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-      <header className="border-b border-slate-800">
+    <div className="min-h-screen bg-slate-950 text-white animate-fade-in">
+      <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="mx-auto max-w-[1280px] px-4 sm:px-8 lg:px-10 py-3 flex items-center justify-between gap-3">
-          <img src="/logo.png" alt="Vantage" className="block h-auto w-32 sm:w-60" />
-          <nav aria-label="Main" className="flex items-center gap-3 sm:gap-7 text-sm sm:text-base">
-            <button type="button" onClick={() => scrollToSection('pricing-section')} className="py-3 text-slate-300 hover:text-white transition-colors">Pricing</button>
-            <button type="button" onClick={() => scrollToSection('faq-section')} className="py-3 text-slate-300 hover:text-white transition-colors">FAQs</button>
+          <img src="/logo.png" alt="Vantage" className="block h-auto w-32 sm:w-[170px] -translate-y-[3px]" />
+          <nav aria-label="Main" className="flex items-center gap-3 sm:gap-6 text-sm sm:text-base">
+            <button type="button" onClick={() => scrollToSection('pricing-section')} className="py-3 font-medium text-slate-100 hover:text-white transition-colors">Pricing</button>
+            <button type="button" onClick={() => scrollToSection('faq-section')} className="py-3 font-medium text-slate-100 hover:text-white transition-colors">FAQs</button>
             <button type="button" onClick={() => setShowForm(true)} className="min-h-[44px] rounded-[10px] border border-slate-500 px-4 sm:px-5 font-semibold text-white hover:border-slate-300 transition-colors">Log in</button>
+            <button type="button" onClick={startTrial} className="hidden sm:block min-h-[44px] rounded-[10px] bg-primary px-5 font-semibold text-white active:scale-[0.97] transition-transform">Start free trial</button>
           </nav>
         </div>
       </header>
@@ -349,7 +350,7 @@ export function LoginPage({ onSignup, startOnForm = false }) {
       </section>
 
       {/* ── Pricing ── */}
-      <section id="pricing-section" className="border-y border-slate-800 bg-slate-900">
+      <section id="pricing-section" className="scroll-mt-[72px] border-y border-slate-800 bg-slate-900">
         <div className="mx-auto max-w-[1080px] px-4 sm:px-8 py-14 lg:py-20">
           <div className="text-center">
             <h2 className="brand-heading text-3xl sm:text-[40px] leading-tight">{PASSES_ENABLED ? 'Season Passes from $79.99' : 'Plans from $79.99/season'}</h2>
@@ -379,7 +380,7 @@ export function LoginPage({ onSignup, startOnForm = false }) {
       </section>
 
       {/* ── FAQ ── */}
-      <section id="faq-section" className="mx-auto max-w-[860px] px-4 sm:px-8 py-14 lg:py-20">
+      <section id="faq-section" className="scroll-mt-[72px] mx-auto max-w-[860px] px-4 sm:px-8 py-14 lg:py-20">
         <h2 className="brand-heading text-center text-3xl sm:text-[40px] leading-tight">Questions coaches ask</h2>
         <div className="mt-8 border-t border-slate-700">
           {[
