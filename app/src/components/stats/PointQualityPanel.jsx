@@ -232,7 +232,7 @@ export function PointQualityPanel({ pq, ourScored, oppScored, divisor = 1, score
           { name: 'Earned', hint: 'we scored',  total: sc(pq.earned.total), items: scItems([['ACE', pq.earned.ace], ['K', pq.earned.k], ['SBLK', pq.earned.sblk], ['HBLK', pq.earned.hblk]]) },
           { name: 'Given',  hint: 'our error',  total: sc(pq.given.total),  items: scItems([['SE', pq.given.se], ['AE', pq.given.ae], ['BHE', pq.given.bhe], ['DROP', pq.given.drop], ['FREE 0', pq.given.free0], ['LIFT', pq.given.lift], ['DBL', pq.given.dbl], ['NET', pq.given.net], ['ROT', pq.given.rot]]) },
           { name: 'Free',   hint: 'opp error',  total: sc(pq.free.total),   items: scItems([['SE', pq.free.se], ['AE', pq.free.ae], ['BHE', pq.free.bhe], ['NET', pq.free.net], ['ROT', pq.free.rot]]) },
-          { name: 'Oppo Earned', hint: 'they scored', total: sc(pq.opp.total), items: scItems([['K', pq.opp.k], ['ACE', pq.opp.ace], ['BLK', pq.opp.blk]]) },
+          { name: 'Oppo Earned', hint: 'they scored', total: sc(pq.opp.total), items: scItems([['ACE', pq.opp.ace], ['K', pq.opp.k], ['BLK', pq.opp.blk]]) },
         ]}
       />
     </div>

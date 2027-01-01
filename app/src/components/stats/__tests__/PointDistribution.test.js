@@ -44,7 +44,7 @@ describe('Point Distribution (combined box)', () => {
     expect(t).toContain('ACE 3 · K 9 · SBLK 1');
     expect(t).toContain('2.60 : 1'); // ratio with 2 decimals
     expect(t).toContain('SE 2 · AE 3');
-    expect(t).toMatch(/Oppo Earned 15 \(38%\) = K 11 · ACE 1 · BLK 3/);
+    expect(t).toMatch(/Oppo Earned 15 \(38%\) = ACE 1 · K 11 · BLK 3/);
     expect(t).toContain('it counts here as their block'); // why AE is lower here
     expect(t).not.toContain('not tagged'); // 13 + 7 + 20 = 40 points played
     expect(t).not.toContain('HBLK'); // zero parts hidden
