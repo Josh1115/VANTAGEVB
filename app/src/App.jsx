@@ -80,11 +80,12 @@ function AppShell() {
           <SignupWizard
             onComplete={() => setView('login')}
             onBack={() => setView('login')}
+            onLogin={() => setView('login-form')}
           />
         </Suspense>
       );
     }
-    return <Suspense fallback={spinner}><LoginPage onSignup={() => setView('signup')} /></Suspense>;
+    return <Suspense fallback={spinner}><LoginPage startOnForm={view === 'login-form'} onSignup={() => setView('signup')} /></Suspense>;
   }
 
   // This device's saved data won't open: offer a repair instead of a broken app.

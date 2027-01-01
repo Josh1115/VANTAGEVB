@@ -28,6 +28,9 @@
   src: url('/fonts/libre-franklin-700.woff2') format('woff2');
 }
 
+/* Big headings on the login and sign-up pages */
+.brand-heading { font-family: 'Libre Franklin', system-ui, sans-serif; font-weight: 700; letter-spacing: -0.015em; text-wrap: balance; }
+
 /* Hide scrollbar while keeping scroll behavior */
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }

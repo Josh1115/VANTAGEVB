@@ -1,21 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
-import { NetDivider } from '../ui/NetDivider';
 import { supabase, trackPageView, fetchProgramStats } from '../../utils/supabase';
 import { router } from '../../router';
 import { TurnstileWidget, CAPTCHA_REQUIRED } from './TurnstileWidget';
 import { PENDING_PLAN_KEY } from '../../utils/checkout';
 import { TRIAL_MATCH_LIMIT } from '../../constants';
 import { PasswordInput } from './PasswordInput';
+import { AuthSplit } from './AuthSplit';
+import { TOP_FEATURES, MORE_FEATURES } from './loginFeatures';
 import { PASSES_ENABLED } from '../../constants';
 
 const PROGRAM_COUNT_CACHE_KEY = 'vantage_program_stats_all';
 const PROGRAM_COUNT_CACHE_MS = 24 * 60 * 60 * 1000;
 
 const TESTIMONIALS = [
-  { quote: 'It covers every base!', author: null },
-  { quote: 'It has made my life so much easier and given me access to everything I need in-match and post game.', author: 'Grace' },
   { quote: 'My assistant coach was blown away by the match breakdown in our meeting after the game.', author: 'Fieldcrest HS' },
-  { quote: '[Vantage] is so intuitive and in-depth, running the trial was amazing', author: null },
+  { quote: 'It has made my life so much easier and given me access to everything I need in-match and post game.', author: 'Grace' },
   { quote: '[Vantage] worked great. I loved it.', author: 'Sullivan HS' },
 ];
 
@@ -47,13 +46,28 @@ const PASS_FAQ = {
   ],
 };
 
-// Feature sections (title + photo + caption), prices and FAQs are wider than the sign-in column so
-// screenshots are readable on tablets; same width as the video clip above them.
-const WIDE_CARD = 'relative left-1/2 -translate-x-1/2 w-[min(88vw,640px)]';
+// key = the plan to buy after sign-up; the trial has none.
+const PRICES = [
+  { key: null,          label: 'Trial',   price: 'Free',    desc: `1 team · ${TRIAL_MATCH_LIMIT} matches` },
+  { key: '1_team',      label: '1 Team',  price: '$79.99',  desc: '1 team · 50 matches/season' },
+  { key: '2_teams',     label: '2 Teams', price: '$139.99', desc: '2 teams · 50 matches/season each' },
+  { key: '3_teams',     label: '3 Teams', price: '$189.99', desc: '3 teams · 50 matches/season each' },
+  { key: '4_teams',     label: '4 Teams', price: '$229.99', desc: '4 teams · 50 matches/season each' },
+  { key: '5plus_teams', label: '5 Teams', price: '$259.99', desc: '5 teams · 50 matches/season each' },
+].map((p, i) => (PASSES_ENABLED && p.key
+  ? { ...p, label: `${i} Season Pass${i > 1 ? 'es' : ''}`, desc: i > 1 ? `${i} teams · 50 matches each` : '1 team · 50 matches' }
+  : p));
 
-export function LoginPage({ onSignup }) {
-  const [phase,      setPhase]      = useState(0);
-  const [showForm,   setShowForm]   = useState(false);
+function Chevron({ className = '' }) {
+  return (
+    <svg aria-hidden="true" className={`w-5 h-5 shrink-0 text-slate-400 transition-transform ${className}`} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 7.5l5 5 5-5" />
+    </svg>
+  );
+}
+
+export function LoginPage({ onSignup, startOnForm = false }) {
+  const [showForm,   setShowForm]   = useState(startOnForm);
   const [email,      setEmail]      = useState('');
   const [password,   setPassword]   = useState('');
   const [error,      setError]      = useState('');
@@ -62,8 +76,6 @@ export function LoginPage({ onSignup }) {
   const [captchaToken, setCaptchaToken] = useState(null);
   const [programCount, setProgramCount] = useState(null);
   const [programAdded, setProgramAdded] = useState(0);
-  const [testimonialIdx,     setTestimonialIdx]     = useState(() => Math.floor(Math.random() * TESTIMONIALS.length));
-  const [testimonialVisible, setTestimonialVisible] = useState(true);
   const passRef = useRef(null);
   const turnstileRef = useRef(null);
 
@@ -92,38 +104,6 @@ export function LoginPage({ onSignup }) {
   useEffect(() => {
     if (showForm) window.scrollTo({ top: 0, behavior: 'instant' });
   }, [showForm]);
-
-  useEffect(() => {
-    if (TESTIMONIALS.length <= 1) return;
-    const HOLD_MS = 6000;
-    const FADE_MS = 500;
-    let outerId, innerId;
-    function cycle() {
-      outerId = setTimeout(() => {
-        setTestimonialVisible(false);
-        innerId = setTimeout(() => {
-          setTestimonialIdx(prev => {
-            let next;
-            do { next = Math.floor(Math.random() * TESTIMONIALS.length); } while (next === prev);
-            return next;
-          });
-          setTestimonialVisible(true);
-          cycle();
-        }, FADE_MS);
-      }, HOLD_MS);
-    }
-    cycle();
-    return () => { clearTimeout(outerId); clearTimeout(innerId); };
-  }, []);
-
-  useEffect(() => {
-    const t1 = setTimeout(() => setPhase(p => Math.max(p, 1)), 80);
-    const t2 = setTimeout(() => setPhase(p => Math.max(p, 2)), 80 + 1350);
-    const t3 = setTimeout(() => setPhase(p => Math.max(p, 3)), 80 + 1350 + 400);
-    const t4 = setTimeout(() => setPhase(p => Math.max(p, 4)), 80 + 1350 + 800);
-    const t5 = setTimeout(() => setPhase(p => Math.max(p, 5)), 80 + 1350 + 1400);
-    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); clearTimeout(t4); clearTimeout(t5); };
-  }, []);
 
   // Forget any paid plan tapped earlier, so a free trial never lands on checkout.
   function startTrial() {
@@ -172,524 +152,275 @@ export function LoginPage({ onSignup }) {
     setForgotSent(true);
   }
 
-  const inp = 'w-full rounded-2xl border-2 border-slate-600 bg-slate-800/40 px-5 py-4 text-lg text-white placeholder-slate-500 outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed';
+  function closeForm() {
+    setShowForm(false); setError(''); setForgotSent(false); setEmail(''); setPassword('');
+  }
+
+  const inp = 'w-full min-h-[54px] rounded-xl border border-slate-500 bg-slate-950 px-4 py-3 text-[17px] text-white placeholder-slate-500 outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed';
+
+  if (showForm) {
+    return (
+      <AuthSplit
+        title="Your team, your stats, ready for the next match"
+        footer={<>Need help? <a href="mailto:vantagevb@gmail.com" className="underline">vantagevb@gmail.com</a></>}
+        onHome={closeForm}
+      >
+        <div className="flex flex-col gap-5">
+          <div>
+            <h1 className="brand-heading text-[34px] leading-tight">Welcome back, Coach</h1>
+            <p className="mt-2 text-[17px] text-slate-300">Log in to your Vantage account.</p>
+          </div>
+          <div>
+            <label htmlFor="login-email" className="mb-2 block font-semibold text-slate-200">Email</label>
+            <input
+              id="login-email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              autoFocus
+              placeholder="you@school.org"
+              value={email}
+              disabled={loading}
+              onChange={e => { setEmail(e.target.value); setError(''); setForgotSent(false); }}
+              onKeyDown={e => e.key === 'Enter' && passRef.current?.focus()}
+              className={inp}
+            />
+          </div>
+          <div>
+            <label htmlFor="login-password" className="mb-2 block font-semibold text-slate-200">Password</label>
+            <PasswordInput
+              id="login-password"
+              ref={passRef}
+              autoComplete="current-password"
+              placeholder="Your password"
+              value={password}
+              disabled={loading}
+              onChange={e => { setPassword(e.target.value); setError(''); }}
+              onKeyDown={e => e.key === 'Enter' && handleLogin()}
+              className={inp}
+            />
+            <div className="text-right">
+              <button
+                type="button"
+                onClick={handleForgot}
+                disabled={CAPTCHA_REQUIRED && !captchaToken}
+                className="py-3 text-base text-slate-300 underline hover:text-white transition-colors disabled:opacity-50"
+              >
+                Forgot password?
+              </button>
+            </div>
+          </div>
+
+          <TurnstileWidget ref={turnstileRef} onToken={setCaptchaToken} />
+
+          {error      && <p role="alert" className="text-base text-red-400 text-center">{error}</p>}
+          {forgotSent && <p role="status" className="text-base text-emerald-400 text-center">Reset link sent — check your email</p>}
+
+          <button
+            onClick={handleLogin}
+            disabled={loading || (CAPTCHA_REQUIRED && !captchaToken)}
+            className="w-full min-h-[56px] rounded-xl bg-primary text-[19px] font-bold text-white active:scale-[0.97] transition-transform disabled:opacity-50"
+          >
+            {loading ? 'Signing in…' : 'Log in'}
+          </button>
+          <p className="text-center text-base text-slate-300">
+            New to Vantage?{' '}
+            <button type="button" onClick={startTrial} className="py-3 font-semibold text-white underline">Start free trial</button>
+          </p>
+          <button type="button" onClick={closeForm} className="self-center px-4 py-3 -mt-4 text-base text-slate-400 hover:text-white transition-colors">← Back to home</button>
+        </div>
+      </AuthSplit>
+    );
+  }
 
   return (
-    <div
-      className="min-h-screen bg-slate-950 flex flex-col items-center px-8 animate-fade-in"
-      style={{ paddingTop: 'max(env(safe-area-inset-top), 3.5rem)' }}
-    >
-      {/* Brandmark — outside max-w-sm so it can span full width */}
-      <div
-        className="w-full mb-6"
-        style={{ opacity: phase >= 1 ? 1 : 0, transition: 'opacity 1.3s ease' }}
-      >
-        {/* left-1/2 centering: on phones 92vw is wider than the padded page, so mx-auto can't center it */}
-        <div className="relative left-1/2 -translate-x-1/2" style={{ width: 'min(92vw, 720px)' }}>
-          <img
-            src="/logo.png"
-            alt="VANTAGE"
-            className="h-auto w-full block"
-          />
-          <span className="absolute text-slate-400 select-none" style={{ top: '6%', right: '-1%', fontSize: 'min(3.8vw, 30px)' }}>™</span>
+    <div className="min-h-screen bg-slate-950 text-white animate-fade-in" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+      <header className="border-b border-slate-800">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-8 lg:px-10 py-3 flex items-center justify-between gap-3">
+          <img src="/logo.png" alt="Vantage" className="block h-auto w-32 sm:w-60" />
+          <nav aria-label="Main" className="flex items-center gap-3 sm:gap-7 text-sm sm:text-base">
+            <button type="button" onClick={() => scrollToSection('pricing-section')} className="py-3 text-slate-300 hover:text-white transition-colors">Pricing</button>
+            <button type="button" onClick={() => scrollToSection('faq-section')} className="py-3 text-slate-300 hover:text-white transition-colors">FAQs</button>
+            <button type="button" onClick={() => setShowForm(true)} className="min-h-[44px] rounded-[10px] border border-slate-500 px-4 sm:px-5 font-semibold text-white hover:border-slate-300 transition-colors">Log in</button>
+          </nav>
         </div>
-      </div>
+      </header>
 
-      <div className="flex flex-col items-center w-full max-w-sm flex-1">
+      {/* ── Top: what it is + trial button on the left, live clip on the right ── */}
+      <section className="mx-auto max-w-[1280px] px-4 sm:px-8 lg:px-10 py-10 lg:py-[72px] grid items-center gap-10 lg:gap-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="flex flex-col gap-5">
+          <h1 className="brand-heading text-4xl sm:text-5xl xl:text-[52px] leading-[1.07] sm:leading-[1.07] xl:leading-[1.07]">
+            Know why you&apos;re winning, while there&apos;s still time to change it.
+          </h1>
+          <p className="text-[19px] leading-normal text-slate-300">Live volleyball stats for coaches, right from your iPad. Works online or offline.</p>
+          <div className="w-full max-w-[360px]">
+            <button
+              onClick={startTrial}
+              className="w-full min-h-[56px] rounded-xl bg-primary text-[19px] font-bold text-white active:scale-[0.97] transition-transform"
+            >
+              Start free trial
+            </button>
+            <p className="mt-3 text-center text-base text-slate-300">{TRIAL_MATCH_LIMIT} matches free. No credit card.</p>
+          </div>
+          <p className="border-t border-slate-800 pt-4 text-base text-slate-400">Created by a lifelong player and coach.</p>
+        </div>
+        <div className="rounded-2xl lg:rounded-3xl border border-slate-600 bg-slate-800 p-2 sm:p-3 shadow-2xl shadow-black">
+          <img
+            src="/screenshots/live-demo.webp"
+            alt="Clip of a coach logging an ace, kills and a pass in Vantage Point live stat tracking"
+            className="block w-full rounded-lg lg:rounded-xl"
+            style={{ aspectRatio: '1280 / 670' }}
+          />
+        </div>
+      </section>
 
-        <div className="flex flex-col items-center gap-5 w-full">
-          <p className="pl-[0.25em] text-2xl font-semibold tracking-[0.25em] text-slate-400 flex flex-col items-center gap-1 md:flex-row md:gap-3">
-            {['IMMEDIATE', 'IMPACT', 'ANALYTICS'].map((word, i) => (
-              <span
-                key={word}
-                style={{ opacity: phase >= i + 2 ? 1 : 0, transition: 'opacity 0.6s ease' }}
-              >
-                {word}
-              </span>
+      {/* ── Proof: coach quotes + program count ── */}
+      <section aria-label="What coaches say" className="border-y border-slate-800 bg-slate-900">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-8 lg:px-10 py-10">
+          <div className="grid gap-8 md:grid-cols-3 lg:gap-14">
+            {TESTIMONIALS.map((t) => (
+              <figure key={t.author}>
+                <blockquote className="text-lg leading-normal">&ldquo;{t.quote}&rdquo;</blockquote>
+                <figcaption className="mt-2 text-[15px] text-slate-400">{t.author}</figcaption>
+              </figure>
             ))}
-          </p>
-          <p
-            className="text-lg font-semibold text-white text-center leading-snug"
-            style={{ textWrap: 'balance', opacity: phase >= 2 ? 1 : 0, transition: 'opacity 0.8s ease' }}
-          >
-            Live volleyball stats for coaches, right from your iPad — online or offline.
-          </p>
-          <p
-            className="text-sm text-slate-400 text-center -mt-3"
-            style={{ opacity: phase >= 2 ? 1 : 0, transition: 'opacity 0.8s ease' }}
-          >
-            Developed and created by a lifelong player and coach.
-          </p>
-          {/* Buttons */}
-          <div
-            className="w-full flex flex-col gap-4 mt-[0.421875rem]"
-            style={{ opacity: phase >= 2 ? 1 : 0, transition: 'opacity 0.8s ease' }}
-          >
-          {!showForm ? (
-            <>
-              <button
-                onClick={startTrial}
-                className="relative overflow-hidden w-full rounded-2xl bg-primary py-3.5 text-white active:scale-[0.97] transition-transform btn-shimmer"
-              >
-                <span className="block text-xl leading-none font-black tracking-wide">START FREE TRIAL</span>
-                <span className="block text-sm leading-none font-semibold mt-2">{TRIAL_MATCH_LIMIT} matches free · No credit card</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection('pricing-section')}
-                className="-my-2 py-2 text-center text-base font-semibold text-slate-300 hover:text-white transition-colors"
-              >
-                {PASSES_ENABLED ? <>Season Passes from <span className="font-black text-white">$79.99</span></> : <>Plans from <span className="font-black text-white">$79.99/season</span></>} <span aria-hidden="true">↓</span>
-              </button>
-              <button
-                onClick={() => setShowForm(true)}
-                className="w-full rounded-2xl border-2 border-slate-600 bg-slate-800/40 py-3 text-[18.4px] leading-none font-black text-white tracking-wide active:scale-[0.97] transition-transform"
-              >
-                LOG IN
-              </button>
-
-              {/* Looping clip of live stat tracking — wider than the column so it's readable on tablets */}
-              <img
-                src="/screenshots/live-demo.webp"
-                alt="Clip of a coach logging an ace, kills and a pass in Vantage Point live stat tracking"
-                className="relative left-1/2 -translate-x-1/2 max-w-none w-[min(88vw,640px)] rounded-xl border border-slate-700 my-2"
-                style={{ aspectRatio: '3448 / 1804' }}
-              />
-
-              {/* Proof: program count + rotating testimonial, after the screenshot */}
-              {programCount != null && programCount > 0 && (
-                <p className="text-center text-base font-bold uppercase tracking-wide text-slate-400 -mt-1">
-                  Tracking stats for <span className="brand-glow-pulse">{programCount}</span> program{programCount === 1 ? '' : 's'}
-                  {programAdded > 0 && (
-                    <>
-                      <br />
-                      <span className="tracking-normal text-green-400" aria-label={`${programAdded} added in the last 30 days`}>
-                        (▲ {programAdded} Program{programAdded === 1 ? '' : 's'})
-                      </span>
-                    </>
-                  )}
-                </p>
-              )}
-              {/* Testimonials — every quote sits in the same grid cell (only the current one
-                  visible), so the box is always as tall as the longest quote and the page
-                  below never shifts when quotes rotate. */}
-              <div
-                className="w-full text-center px-2 grid items-center"
-                style={{ opacity: phase >= 2 ? 1 : 0, transition: 'opacity 0.8s ease' }}
-              >
-                {TESTIMONIALS.map((t, i) => (
-                  <p
-                    key={i}
-                    className="col-start-1 row-start-1 text-sm italic text-primary"
-                    aria-hidden={i !== testimonialIdx}
-                    style={{ opacity: i === testimonialIdx && testimonialVisible ? 1 : 0, transition: 'opacity 0.5s ease' }}
-                  >
-                    &ldquo;{t.quote}&rdquo;
-                    {t.author && (
-                      <span className="block text-xs not-italic text-primary/70 mt-1">
-                        — {t.author}
-                      </span>
-                    )}
-                  </p>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => scrollToSection('faq-section')}
-                className="self-center w-1/2 rounded-2xl border border-slate-700 bg-slate-800/60 py-3 text-sm font-bold text-white tracking-wide hover:bg-slate-800 active:scale-[0.98] transition-transform"
-              >
-                View FAQs
-              </button>
-
-              {/* ── Pricing ── */}
-              <div id="pricing-section" className={`${WIDE_CARD} rounded-2xl border border-slate-700 overflow-hidden`}>
-                <p className="px-4 py-3 bg-slate-800/60 text-center text-sm sm:text-xl font-bold text-white tracking-wide">{PASSES_ENABLED ? 'SEASON PASSES' : 'PRICING PLANS'}</p>
-                {PASSES_ENABLED && <p className="px-4 pt-3 bg-slate-900/60 text-center text-sm sm:text-lg text-slate-300">1 pass = 1 team for 9 months. One-time payment, never renews by itself.</p>}
-                <div className="px-4 pb-4 pt-3 bg-slate-900/60 space-y-2">
-                  {/* Trial */}
-                  <button
-                    type="button"
-                    onClick={startTrial}
-                    className="w-full rounded-xl border border-slate-700 hover:border-primary/60 bg-transparent hover:bg-primary/5 px-3 py-2.5 flex items-center justify-between transition-colors active:scale-[0.98]"
-                  >
-                    <div className="text-left">
-                      <p className="text-sm sm:text-lg font-bold text-white">Trial</p>
-                      <p className="text-xs sm:text-base text-slate-400">1 team · 5 matches</p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0 ml-3">
-                      <span className="text-sm sm:text-xl font-black" style={{ color: '#e8530b' }}>FREE</span>
-                      <span className="text-slate-500">›</span>
-                    </div>
-                  </button>
-                  {[
-                    { key: '1_team',      label: '1 Team',   price: '$79.99',  desc: '1 team · 50 matches/season' },
-                    { key: '2_teams',     label: '2 Teams',  price: '$139.99', desc: '2 teams · 50 matches/season each' },
-                    { key: '3_teams',     label: '3 Teams',  price: '$189.99', desc: '3 teams · 50 matches/season each' },
-                    { key: '4_teams',     label: '4 Teams',  price: '$229.99', desc: '4 teams · 50 matches/season each' },
-                    { key: '5plus_teams', label: '5 Teams',  price: '$259.99', desc: '5 teams · 50 matches/season each' },
-                  ].map((p, i) => (PASSES_ENABLED
-                    ? { ...p, label: `${i + 1} Season Pass${i ? 'es' : ''}`, desc: i ? `${i + 1} teams · 50 matches each` : '1 team · 50 matches' }
-                    : p)).map(({ key, label, price, desc }) => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => {
-                        localStorage.setItem(PENDING_PLAN_KEY, key);
-                        onSignup();
-                      }}
-                      className="w-full rounded-xl border border-slate-700 hover:border-primary/60 bg-transparent hover:bg-primary/5 px-3 py-2.5 flex items-center justify-between transition-colors active:scale-[0.98]"
-                    >
-                      <div className="text-left">
-                        <p className="text-sm sm:text-lg font-bold text-white">{label}</p>
-                        <p className="text-xs sm:text-base text-slate-400">{desc}</p>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0 ml-3">
-                        <div className="text-right">
-                          <p className="text-sm sm:text-xl font-black" style={{ color: '#e8530b' }}>{price}</p>
-                          {!PASSES_ENABLED && <p className="text-[10px] text-slate-500">/season</p>}
-                        </div>
-                        <span className="text-slate-500">›</span>
-                      </div>
-                    </button>
-                  ))}
-                  {PASSES_ENABLED && (
-                    <p className="text-sm sm:text-lg text-slate-400 text-center pt-1">
-                      Need more than 5? <a href="mailto:vantagevb@gmail.com?subject=More%20than%205%20Season%20Passes" className="text-primary font-semibold">Contact us</a>
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <a
-                href="https://www.instagram.com/vantagestats/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 text-sm text-slate-400 hover:text-slate-300 transition-colors"
-              >
-                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none">
-                  <defs>
-                    <radialGradient id="igLoginGradient" cx="30%" cy="107%" r="150%">
-                      <stop offset="0%" stopColor="#fdf497" />
-                      <stop offset="5%" stopColor="#fdf497" />
-                      <stop offset="45%" stopColor="#fd5949" />
-                      <stop offset="60%" stopColor="#d6249f" />
-                      <stop offset="90%" stopColor="#285AEB" />
-                    </radialGradient>
-                  </defs>
-                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5" fill="url(#igLoginGradient)" />
-                  <circle cx="12" cy="12" r="4" stroke="white" strokeWidth="2" fill="none" />
-                  <circle cx="17.5" cy="6.5" r="1.1" fill="white" />
-                </svg>
-                @vantagestats
-              </a>
-              <div className="w-full">
-                <NetDivider className="mt-2" />
-              </div>
-              {/* ── Feature Card: Live Stat View ── */}
-              <div className={`${WIDE_CARD} mt-6`}>
-                <p
-                  className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white"
-                >
-                  VANTAGE POINT <span className="font-normal normal-case tracking-normal">— Live Stat Phase</span>
-                </p>
-                <p className="text-sm sm:text-lg text-slate-400 mt-3">
-                  Vantage Point (VP) allows you to seamlessly track every aspect on the court. Tag each kill, ace, block, and dig with more detail than ever. As data is logged, Vantage provides you Immediate Impact Analytics to make the most informed coaching decisions.
-                </p>
-              </div>
-              {/* ── Feature Card: Oppo Scoring Bar ── */}
-              <div className={`${WIDE_CARD} mt-8`}>
-                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
-                  OPPONENT SCORING BAR
-                </p>
-                <img loading="lazy" width="300" height="1458" src="/screenshots/OppoBar.png" alt="Opponent Scoring Bar" className="w-[65px] sm:w-[77px] h-auto rounded-xl mx-auto block" />
-
-                <p className="text-sm sm:text-lg text-slate-400 mt-3">
-                  Track how your opponent scores. How does your opponent score their points? The Opponent Scoring Bar vertically integrates to the right side of the screen, allowing the user to define if an opponent won the point by Kill, Serving Error, Attacking Error, Ball Handling Error, Net/Under Violation, or Rotation Overlapping Violation. Additionally, the app intuitively awards the opponent an ACE when the home team obtains a 0 rating in serve receive. Now coaches can see which points their team Earned, which were Free from opponent errors, which they Gave away, and which the opponent Earned.
-                </p>
-              </div>
-
-              {/* ── Feature Card: Where Every Point Comes From ── */}
-              <div className={`${WIDE_CARD} mt-8`}>
-                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
-                  WHERE EVERY POINT COMES FROM
-                </p>
-                <img loading="lazy" width="1952" height="1029" src="/screenshots/point-groups.png" alt="Point Distribution: Earned, Free, Given and Oppo Earned" className="w-full rounded-xl" />
-
-                <p className="text-sm sm:text-lg text-slate-400 mt-3">
-                  Every point in a match falls into one of four groups. Earned: points your team wins with kills, aces, and blocks. Free: points you get from opponent errors. Given: points you lose on your own errors. Oppo Earned: points your opponent wins with kills, aces, and blocks. Vantage sorts every point for you, so you know whether you're getting beat or beating yourself.
-                </p>
-              </div>
-
-              {/* ── Feature Card: Run Bar Indicator ── */}
-              <div className={`${WIDE_CARD} mt-8`}>
-                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
-                  RUN BAR INDICATOR
-                </p>
-                <img loading="lazy" width="1130" height="244" src="/screenshots/RunBar.png" alt="Run Bar Indicator" className="w-full rounded-xl" />
-
-                <p className="text-sm sm:text-lg text-slate-400 mt-3">
-                  See momentum shift in real time. The Run Bar Indicator tracks every point of the set visually — color-coded by team — so you can instantly spot scoring runs, identify which rotations are leaking points, and know when to call a timeout before a run gets out of hand.
-                </p>
-              </div>
-
-              {/* ── Feature Card: HUD Stats — Team + Player ── */}
-              <div className={`${WIDE_CARD} mt-8`}>
-                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
-                  LIVE TEAM & PLAYER STATS IN HUD
-                </p>
-                <p className="text-sm sm:text-lg text-slate-400 mb-3">
-                  Keep your finger on the pulse of every player and the team as a whole — without breaking your tracking rhythm. Stay in the play and get a sense of how the team and your players are performing!
-                </p>
-                <img loading="lazy" width="900" height="62" src="/screenshots/Live Team Stats.png" alt="Live team stats HUD" className="w-full rounded-xl" />
-                <p className="text-sm sm:text-lg text-slate-400 mt-3 mb-3">
-                  The live team stats are neatly kept on the Run Bar so the user can always have a sense of how the entire line is performing.
-                </p>
-                <img loading="lazy" width="1104" height="208" src="/screenshots/Live Player Stats.png" alt="Live player stats HUD" className="w-full rounded-xl" />
-                <p className="text-sm sm:text-lg text-slate-400 mt-3">
-                  Additionally, Vantage Point provides all players' stats on the court so you can make substitutions and in-game adjustments backed by real numbers, not gut feel.
-                </p>
-              </div>
-
-              <div className={`${WIDE_CARD} mt-8`}>
-                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
-                  SET WIN PROBABILITY
-                </p>
-                <img loading="lazy" width="1952" height="702" src="/screenshots/Win Prob.png" alt="Set Win Probability" className="w-full rounded-xl" />
-
-                <p className="text-sm sm:text-lg text-slate-400 mt-3">
-                  After every rally, Vantage recalculates your team's probability of winning the set — powered by your historical serve receive win percentage, serve point win percentage, and live score differential. Watch the needle move in real time and know exactly when momentum is on your side.
-                </p>
-              </div>
-
-              {/* ── Feature Card: Serve Stat Detail ── */}
-              <div className={`${WIDE_CARD} mt-8`}>
-                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
-                  SERVE STAT DETAIL
-                </p>
-                <div className="flex flex-col gap-2">
-                  <img loading="lazy" width="958" height="105" src="/screenshots/Serve Type.png" alt="Serve type selection" className="w-full rounded-xl" />
-                  <img loading="lazy" width="964" height="94" src="/screenshots/Serve Error.png" alt="Serve error classification" className="w-full rounded-xl" />
-                </div>
-
-                <p className="text-sm sm:text-lg text-slate-400 mt-3">
-                  Every serve tells a story. Before logging a serve, Vantage prompts you to tag it as a Float or Top — and if it's an error, one more tap specifies whether it went out of bounds, hit the net, or was a foot fault. Over time, these details reveal which serve type earns your team the most aces and exactly where errors are coming from.
-                </p>
-              </div>
-
-              {/* ── Feature Card: Serve Placement Map ── */}
-              <div className={`${WIDE_CARD} mt-8`}>
-                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
-                  SERVE PLACEMENT MAP
-                </p>
-                <img loading="lazy" width="1952" height="1554" src="/screenshots/Service Grid.png" alt="Serve Placement Map" className="w-full rounded-xl" />
-
-                <p className="text-sm sm:text-lg text-slate-400 mt-3">
-                  After tagging a serve, tap anywhere on the court grid to mark exactly where it landed. Over time, the placement map reveals which zones a player targets most, where they're finding aces, and — critically — which zones of the opponent's court are receiving the ball poorly. Use it to expose weaknesses and put your best servers in position to attack them.
-                </p>
-              </div>
-
-              {/* ── Feature Card: IS/OOS & Free Ball/Transition by Rotation ── */}
-              <div className={`${WIDE_CARD} mt-8`}>
-                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
-                  IN / OUT OF SYSTEM BY ROTATION
-                </p>
-                <img loading="lazy" width="1952" height="488" src="/screenshots/In vs Out of System.png" alt="In vs Out of System by Rotation" className="w-full rounded-xl" />
-
-                <p className="text-sm sm:text-lg text-slate-400 mt-3">
-                  Not all opportunities are equal. Vantage breaks down kill percentage by system state — In System when the pass is clean, Out of System when your team is scrambling, and separately tracks Free Ball and Transition kill rates — for every rotation. See which rotations hold up under pressure and which collapse when the pass breaks down, so you can build smarter lineups and target practice exactly where it counts.
-                </p>
-              </div>
-
-              {/* ── Feature Card: Attack Detail — Kill Type & Errors ── */}
-              <div className={`${WIDE_CARD} mt-8`}>
-                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
-                  ATTACK DETAIL — KILL TYPE &amp; ERRORS
-                </p>
-                <div className="flex flex-col gap-2">
-                  <img loading="lazy" width="2000" height="1416" src="/screenshots/Kill Details.png" alt="Kill type detail" className="w-full rounded-xl" />
-                  <img loading="lazy" width="2120" height="1400" src="/screenshots/Attack Error.png" alt="Attack error classification" className="w-full rounded-xl" />
-                </div>
-
-                <p className="text-sm sm:text-lg text-slate-400 mt-3">
-                  Every kill and every error gets tagged. When a player puts the ball away, Vantage lets you log exactly how — a pure swing, a tool off the block, a tip or roll shot, a back row attack, a touch kill, or putting away an overpass. On the error side, tag whether it went out of bounds, hit the net, got blocked, or was a back-row attack violation. Over a season, this reveals each hitter's tendencies and shows coaches exactly where efficiency is being left on the court.
-                </p>
-              </div>
-              {/* ── Feature Card: VER ── */}
-              <div className={`${WIDE_CARD} mt-8`}>
-                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
-                  VANTAGE EFFICIENCY RATING (VER)
-                </p>
-                <img loading="lazy" width="1952" height="832" src="/screenshots/VER.png" alt="Vantage Efficiency Rating" className="w-full rounded-xl" />
-
-                <p className="text-sm sm:text-lg text-slate-400 mt-3">
-                  VER is Vantage's composite efficiency metric — a single number that captures how much a player contributes per set played. Kills, aces, blocks, digs, assists, and passing all earn points. Errors cost them. The result is position-adjusted so liberos and defensive specialists can be evaluated fairly alongside attackers. Track VER across a season to identify your most valuable contributors and spot efficiency trends before they show up in the box score.
-                </p>
-              </div>
-              {/* ── Feature Card: Detailed Timeout Screen ── */}
-              <div className={`${WIDE_CARD} mt-8`}>
-                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
-                  DETAILED TIMEOUT SCREEN
-                </p>
-                <img loading="lazy" width="2560" height="1600" src="/screenshots/Timeout Screen.png" alt="Live timeout screen with set and match stats, last 10 points, win probability and a 60-second countdown" className="w-full rounded-xl" />
-
-                <p className="text-sm sm:text-lg text-slate-400 mt-3">
-                  The moment you call a timeout, Vantage pulls up a full analytics overlay. The left panel gives you instant access to eleven stat tabs — Scoring, Insights, Trends, Serving, Passing, Attacking, Blocking, Defense, VER, Compare, and Opponent — with a SET/MATCH scope toggle and a live score timeline at the bottom. The right panel surfaces what matters most: current score, set win probability, last ten points broken down by type, a win probability trend, rotation SO%/SP%, and an error leader flag. A 60-second countdown ring keeps you on pace, and a built-in court whiteboard lets you draw up a play before you hit Resume.
-                </p>
-              </div>
-
-              {/* ── Feature Card: Real-Time Win Factors ── */}
-              <div className={`${WIDE_CARD} mt-8`}>
-                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
-                  REAL-TIME WIN FACTORS
-                </p>
-                <img loading="lazy" width="1960" height="1550" src="/screenshots/Insights.png" alt="Real-Time Win Factors" className="w-full rounded-xl" />
-
-                <p className="text-sm sm:text-lg text-slate-400 mt-3">
-                  Vantage finds the stats that separate your wins from your losses, then gives you a mark to hit for each one. See your record when you hit it, your record when you miss it, and how you did in your last 5 matches. The top card tells you what to work on first.
-                </p>
-              </div>
-
-              {/* ── Feature Card: Records Tracker ── */}
-              <div className={`${WIDE_CARD} mt-8`}>
-                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
-                  INDIVIDUAL, TEAM &amp; PROGRAM RECORDS
-                </p>
-                <div className="flex flex-col gap-2">
-                  <img loading="lazy" width="2266" height="1604" src="/screenshots/Team Records 1.png" alt="Team Records tracker" className="w-full rounded-xl" />
-                  <img loading="lazy" width="2272" height="1450" src="/screenshots/Team Records 2.png" alt="Team Records detail" className="w-full rounded-xl" />
-                </div>
-
-                <p className="text-sm sm:text-lg text-slate-400 mt-3">
-                  Vantage tracks records at every level — individual player personal bests, single-match and single-set team records, and all-time program milestones — all updated in real time as the match unfolds. The moment a player threatens a personal record or a team stat crosses into historic territory, Vantage flags it so you never miss a milestone. Every match, every set, every stat is automatically benchmarked against your program's full history.
-                </p>
-              </div>
-
-              {/* ── Feature Card: Teams Page ── */}
-              <div className={`${WIDE_CARD} mt-8`}>
-                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
-                  THE TEAMS PAGE
-                </p>
-                <img loading="lazy" width="1984" height="838" src="/screenshots/Teams Page.png" alt="Teams page" className="w-full rounded-xl" />
-
-                <p className="text-sm sm:text-lg text-slate-400 mt-3">
-                  Your Teams page is your program's home base. Set up any school, club, or organization with colors and logo, then build out your roster with full player profile cards — position, jersey number, season stats, and VER rating all in one view. The Lineups tab lets you save lineups and set custom serve receive formations for each of your six rotations. The Schedule tab keeps your season's matches in one place. The Practice tab logs serve tracker sessions, serve receive ratings, and practice game scores. And the All-Time Roster preserves every player across every season you've tracked.
-                </p>
-              </div>
-
-              {/* ── FAQ ── */}
-              <div className={`${WIDE_CARD} mt-8`} id="faq-section">
-                <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
-                  FREQUENTLY ASKED QUESTIONS
-                </p>
-                <div className="space-y-2.5">
-                  {[
-                    { q: 'Does it work at an away gym with no WiFi or cell signal?', a: 'Yes — Vantage is fully offline-first. Every stat is saved directly on your device, no internet needed to record a match.' },
-                    { q: 'Can a JV coach and Varsity coach share one account?', a: 'Yes — with 2 Season Passes ($139.99 together), one for each team. Each coach records their own team, then taps "Sync Now" in Settings with internet on to combine the data.' },
-                    { q: 'Does it work for middle school teams?', a: 'Yes — pick Middle School when you add your school. Teams use 8th Grade, 7th Grade, 6th Grade, A Team or B Team levels, players use 6th–8th grades, and 8th graders move up to high school at season end. One login can hold your high school and middle school teams with a Season Pass for each team.' },
-                    { q: 'What if I lose or replace my iPad, tablet or phone?', a: 'Your data isn\'t lost as long as you\'ve backed up — tap Sync Now in Settings → Data after each match to keep your cloud copy current, or save a backup file there. On your new device, log in and tap Restore from Cloud (or Import Backup) in Settings → Data to bring everything back.' },
-                    { q: 'Is there a trial?', a: 'Yes — a trial account can start 1 team and utilize five matches (whether exhibition or regular season), with all Vantage features accessible. No credit card required for sign up.' },
-                    { q: 'Is it hard to learn?', a: 'Most coaches get comfortable within their first few matches, and your 5 free trial matches are a great way to practice. Vantage has built-in help guides, tips, and pop-ups that walk you through each screen. We\'re also actively developing online walkthrough tutorials that go over specific parts of the platform. Need help? Customer support is available at vantagevb@gmail.com.' },
-                    { q: 'How long does a plan last?', a: '9 months from the day you buy it.' },
-                    { q: 'Does my plan renew automatically?', a: 'No — you are never charged automatically. When your plan ends, you choose whether to buy the next season.' },
-                    { q: 'Can I add more teams later?', a: 'Yes — buy another pass anytime for $79.99. Passes cost less when you buy several together.' },
-                    { q: 'What devices does it work on?', a: 'iPads and other tablets, computers, and phones. It runs in your web browser, and you can add it to your home screen like an app. We recommend a tablet for tracking live matches.' },
-                    { q: 'Can I export my stats to MaxPreps or a spreadsheet?', a: 'Yes — download a MaxPreps-ready file and upload it to MaxPreps, plus PDF and CSV export after every match.' },
-                  ].flatMap((item) => (PASSES_ENABLED ? PASS_FAQ[item.q] ?? [item] : [item])).map(({ q, a }) => (
-                    <div key={q} className="rounded-xl border border-slate-700 bg-slate-800/40 px-4 py-3">
-                      <p className="text-sm sm:text-lg font-bold text-white">{q}</p>
-                      <p className="text-sm sm:text-lg text-slate-400 mt-1">{a}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <h2
-                className="text-[36.8px] font-black uppercase leading-none tracking-[0.15em] text-center mt-8"
-                style={{ color: '#ffffff' }}
-              >
-                AND MUCH MORE...!
-              </h2>
-              <p className="text-sm text-slate-400 text-center mt-6">
-                Start your free trial — no credit card required.
-              </p>
-              <button
-                onClick={startTrial}
-                className="relative overflow-hidden w-full rounded-2xl bg-primary py-4 text-[18.4px] leading-none font-black text-white tracking-wide active:scale-[0.97] transition-transform btn-shimmer mt-2"
-              >
-                START FREE TRIAL
-              </button>
-              <button
-                onClick={() => { window.scrollTo(0, 0); setShowForm(true); }}
-                className="w-full rounded-2xl border border-slate-700 bg-slate-800/40 py-3 text-sm font-bold text-slate-400 tracking-wide active:scale-[0.97] transition-transform mb-12"
-              >
-                Already have an account? Log in
-              </button>
-              <p className="text-center text-sm rounded-xl px-4 py-2" style={{ color: '#fbbf24', border: '1px solid rgba(232,83,11,0.5)', background: 'rgba(232,83,11,0.1)' }}>
-                Experiencing technical difficulties?{' '}
-                <a href="mailto:vantagevb@gmail.com" className="underline font-bold">vantagevb@gmail.com</a>
-              </p>
-            </>
-          ) : (
-            <div className="w-full flex flex-col gap-4 animate-slide-up-fade">
-              <input
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                autoFocus
-                placeholder="Email"
-                value={email}
-                disabled={loading}
-                onChange={e => { setEmail(e.target.value); setError(''); setForgotSent(false); }}
-                onKeyDown={e => e.key === 'Enter' && passRef.current?.focus()}
-                className={inp}
-              />
-              <PasswordInput
-                ref={passRef}
-                autoComplete="current-password"
-                placeholder="Password"
-                value={password}
-                disabled={loading}
-                onChange={e => { setPassword(e.target.value); setError(''); }}
-                onKeyDown={e => e.key === 'Enter' && handleLogin()}
-                className={inp}
-              />
-
-              <TurnstileWidget ref={turnstileRef} onToken={setCaptchaToken} />
-
-              {error      && <p className="text-sm text-red-400 text-center -mt-1">{error}</p>}
-              {forgotSent && <p className="text-sm text-emerald-400 text-center -mt-1">Reset link sent — check your email</p>}
-
-              <button
-                onClick={handleLogin}
-                disabled={loading || (CAPTCHA_REQUIRED && !captchaToken)}
-                className="w-full rounded-2xl bg-primary py-5 text-lg font-black text-white tracking-wide active:scale-[0.97] transition-transform disabled:opacity-50"
-              >
-                {loading ? 'Signing in…' : 'Log In'}
-              </button>
-
-              <div className="flex justify-between -mt-1">
-                <button
-                  onClick={() => { setShowForm(false); setError(''); setForgotSent(false); setEmail(''); setPassword(''); }}
-                  className="text-sm text-slate-500 hover:text-slate-300 transition-colors"
-                >
-                  ← Back
-                </button>
-                <button
-                  onClick={handleForgot}
-                  disabled={CAPTCHA_REQUIRED && !captchaToken}
-                  className="text-sm text-slate-500 hover:text-slate-300 transition-colors disabled:opacity-50"
-                >
-                  Forgot password?
-                </button>
-              </div>
-            </div>
+          </div>
+          {programCount != null && programCount > 0 && (
+            <p className="mt-8 border-t border-slate-800 pt-6 text-center text-lg text-slate-300">
+              Tracking stats for <span className="font-bold text-white">{programCount}</span> program{programCount === 1 ? '' : 's'}
+              {programAdded > 0 && <span className="text-green-400"> (▲ {programAdded} added in the last 30 days)</span>}
+            </p>
           )}
         </div>
+      </section>
 
-        </div>{/* end brandmark */}
+      {/* ── The five best features, picture and words switching sides ── */}
+      <section aria-label="Features" className="mx-auto max-w-[1280px] px-4 sm:px-8 lg:px-10 py-14 lg:py-20 flex flex-col gap-14 lg:gap-24">
+        {TOP_FEATURES.map(({ title, text, img }, i) => (
+          <div key={title} className="grid items-center gap-6 md:gap-10 lg:gap-14 md:grid-cols-12">
+            <div className={`md:col-span-5 ${i % 2 ? 'md:order-2' : ''}`}>
+              <h2 className="brand-heading text-3xl lg:text-[40px] leading-tight lg:leading-[1.12]">{title}</h2>
+              <p className="mt-4 text-lg lg:text-[19px] leading-relaxed text-slate-300">{text}</p>
+            </div>
+            <img loading="lazy" width={img.w} height={img.h} src={img.src} alt={img.alt} className="md:col-span-7 block w-full h-auto rounded-xl border border-slate-700" />
+          </div>
+        ))}
+        <details className="group rounded-2xl border border-slate-700 bg-slate-900">
+          <summary className="flex min-h-[64px] cursor-pointer list-none items-center justify-center gap-3 px-5 text-lg font-semibold text-white [&::-webkit-details-marker]:hidden">
+            <span className="group-open:hidden">See all features</span>
+            <span className="hidden group-open:inline">Hide features</span>
+            <Chevron className="group-open:rotate-180" />
+          </summary>
+          <div className="grid gap-x-12 gap-y-12 border-t border-slate-700 p-5 sm:p-8 md:grid-cols-2">
+            {MORE_FEATURES.map(({ title, imgs, text }) => (
+              <div key={title}>
+                <h3 className="brand-heading text-xl sm:text-2xl leading-tight">{title}</h3>
+                {imgs.map((m) => (
+                  <img key={m.src} loading="lazy" width={m.w} height={m.h} src={m.src} alt={m.alt} className={`mt-4 block h-auto rounded-lg ${m.h > m.w ? 'w-[72px]' : 'w-full'}`} />
+                ))}
+                {text.map((t) => <p key={t} className="mt-4 text-base leading-relaxed text-slate-300">{t}</p>)}
+              </div>
+            ))}
+          </div>
+        </details>
+      </section>
 
-      </div>
+      {/* ── Pricing ── */}
+      <section id="pricing-section" className="border-y border-slate-800 bg-slate-900">
+        <div className="mx-auto max-w-[1080px] px-4 sm:px-8 py-14 lg:py-20">
+          <div className="text-center">
+            <h2 className="brand-heading text-3xl sm:text-[40px] leading-tight">{PASSES_ENABLED ? 'Season Passes from $79.99' : 'Plans from $79.99/season'}</h2>
+            {PASSES_ENABLED && <p className="mx-auto mt-4 max-w-[36em] text-lg text-slate-300">One pass covers one team for 9 months, up to 50 matches. One payment. It never renews by itself.</p>}
+          </div>
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {PRICES.map(({ key, label, price, desc }) => (
+              <button
+                key={label}
+                type="button"
+                onClick={key ? () => { localStorage.setItem(PENDING_PLAN_KEY, key); onSignup(); } : startTrial}
+                className={`flex flex-col rounded-2xl border bg-slate-950 p-6 text-left transition-colors active:scale-[0.98] ${key ? 'border-slate-700 hover:border-slate-400' : 'border-primary'}`}
+              >
+                <span className="text-lg font-semibold text-white">{label}</span>
+                <span className="brand-heading mt-1 text-[34px] leading-tight text-white">{price}{key && !PASSES_ENABLED && <span className="text-base text-slate-400"> /season</span>}</span>
+                <span className="mt-2 text-base text-slate-300">{desc}</span>
+                <span className="mt-5 text-base font-semibold text-white underline">{key ? 'Choose' : 'Start free trial'}</span>
+              </button>
+            ))}
+          </div>
+          {PASSES_ENABLED && (
+            <p className="mt-6 text-center text-lg text-slate-300">
+              Need more than 5? <a href="mailto:vantagevb@gmail.com?subject=More%20than%205%20Season%20Passes" className="font-semibold text-white underline">Contact us</a>
+            </p>
+          )}
+        </div>
+      </section>
+
+      {/* ── FAQ ── */}
+      <section id="faq-section" className="mx-auto max-w-[860px] px-4 sm:px-8 py-14 lg:py-20">
+        <h2 className="brand-heading text-center text-3xl sm:text-[40px] leading-tight">Questions coaches ask</h2>
+        <div className="mt-8 border-t border-slate-700">
+          {[
+            { q: 'Does it work at an away gym with no WiFi or cell signal?', a: 'Yes — Vantage is fully offline-first. Every stat is saved directly on your device, no internet needed to record a match.' },
+            { q: 'Can a JV coach and Varsity coach share one account?', a: 'Yes — with 2 Season Passes ($139.99 together), one for each team. Each coach records their own team, then taps "Sync Now" in Settings with internet on to combine the data.' },
+            { q: 'Does it work for middle school teams?', a: 'Yes — pick Middle School when you add your school. Teams use 8th Grade, 7th Grade, 6th Grade, A Team or B Team levels, players use 6th–8th grades, and 8th graders move up to high school at season end. One login can hold your high school and middle school teams with a Season Pass for each team.' },
+            { q: 'What if I lose or replace my iPad, tablet or phone?', a: 'Your data isn\'t lost as long as you\'ve backed up — tap Sync Now in Settings → Data after each match to keep your cloud copy current, or save a backup file there. On your new device, log in and tap Restore from Cloud (or Import Backup) in Settings → Data to bring everything back.' },
+            { q: 'Is there a trial?', a: 'Yes — a trial account can start 1 team and utilize five matches (whether exhibition or regular season), with all Vantage features accessible. No credit card required for sign up.' },
+            { q: 'Is it hard to learn?', a: 'Most coaches get comfortable within their first few matches, and your 5 free trial matches are a great way to practice. Vantage has built-in help guides, tips, and pop-ups that walk you through each screen. We\'re also actively developing online walkthrough tutorials that go over specific parts of the platform. Need help? Customer support is available at vantagevb@gmail.com.' },
+            { q: 'How long does a plan last?', a: '9 months from the day you buy it.' },
+            { q: 'Does my plan renew automatically?', a: 'No — you are never charged automatically. When your plan ends, you choose whether to buy the next season.' },
+            { q: 'Can I add more teams later?', a: 'Yes — buy another pass anytime for $79.99. Passes cost less when you buy several together.' },
+            { q: 'What devices does it work on?', a: 'iPads and other tablets, computers, and phones. It runs in your web browser, and you can add it to your home screen like an app. We recommend a tablet for tracking live matches.' },
+            { q: 'Can I export my stats to MaxPreps or a spreadsheet?', a: 'Yes — download a MaxPreps-ready file and upload it to MaxPreps, plus PDF and CSV export after every match.' },
+          ].flatMap((item) => (PASSES_ENABLED ? PASS_FAQ[item.q] ?? [item] : [item])).map(({ q, a }) => (
+            <details key={q} className="group border-b border-slate-700">
+              <summary className="flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-4 py-4 text-lg font-semibold text-white [&::-webkit-details-marker]:hidden">
+                {q}
+                <Chevron className="group-open:rotate-180" />
+              </summary>
+              <p className="pb-6 pr-8 text-[17px] leading-relaxed text-slate-300">{a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      {/* ── Last call + footer ── */}
+      <section className="border-t border-slate-800 bg-slate-900 px-4 py-14 lg:py-20 text-center">
+        <h2 className="brand-heading text-3xl sm:text-[40px] leading-tight">Try it at your next match</h2>
+        <p className="mt-4 text-lg text-slate-300">{TRIAL_MATCH_LIMIT} matches free. No credit card.</p>
+        <button
+          onClick={startTrial}
+          className="mt-7 min-h-[56px] w-full max-w-[360px] rounded-xl bg-primary text-[19px] font-bold text-white active:scale-[0.97] transition-transform"
+        >
+          Start free trial
+        </button>
+      </section>
+      <footer className="border-t border-slate-800" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-8 lg:px-10 py-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 text-base text-slate-300">
+          <img src="/logo.png" alt="Vantage" className="block h-auto w-32" />
+          <div className="flex flex-wrap items-center gap-x-7">
+            <span>Need help? <a href="mailto:vantagevb@gmail.com" className="inline-block py-3 underline hover:text-white">vantagevb@gmail.com</a></span>
+            <a href="https://www.instagram.com/vantagestats/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 py-3 hover:text-white">
+              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none">
+                <defs>
+                  <radialGradient id="igLoginGradient" cx="30%" cy="107%" r="150%">
+                    <stop offset="0%" stopColor="#fdf497" />
+                    <stop offset="5%" stopColor="#fdf497" />
+                    <stop offset="45%" stopColor="#fd5949" />
+                    <stop offset="60%" stopColor="#d6249f" />
+                    <stop offset="90%" stopColor="#285AEB" />
+                  </radialGradient>
+                </defs>
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5" fill="url(#igLoginGradient)" />
+                <circle cx="12" cy="12" r="4" stroke="white" strokeWidth="2" fill="none" />
+                <circle cx="17.5" cy="6.5" r="1.1" fill="white" />
+              </svg>
+              @vantagestats
+            </a>
+            <a href="/terms" target="_blank" rel="noopener noreferrer" className="py-3 hover:text-white">Terms</a>
+            <a href="/privacy" target="_blank" rel="noopener noreferrer" className="py-3 hover:text-white">Privacy</a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

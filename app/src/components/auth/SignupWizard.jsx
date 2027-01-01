@@ -3,6 +3,7 @@ import { supabase } from '../../utils/supabase';
 import { TRIAL_MATCH_LIMIT } from '../../constants';
 import { TurnstileWidget, CAPTCHA_REQUIRED } from './TurnstileWidget';
 import { PasswordInput } from './PasswordInput';
+import { AuthSplit } from './AuthSplit';
 import { TERMS_STORAGE_KEY } from './TermsGate';
 import { TERMS_VERSION } from './termsVersion';
 
@@ -15,21 +16,15 @@ const US_STATES = [
 
 const TOTAL_STEPS = 4;
 
-function ProgressDots({ step }) {
+function StepBar({ step }) {
   return (
-    <div className="flex items-center justify-center gap-2 mb-8">
-      {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
-        <div
-          key={i}
-          className={`rounded-full transition-all duration-300 ${
-            i + 1 === step
-              ? 'w-6 h-2 bg-primary'
-              : i + 1 < step
-              ? 'w-2 h-2 bg-primary/50'
-              : 'w-2 h-2 bg-slate-700'
-          }`}
-        />
-      ))}
+    <div className="mb-6">
+      <p className="text-[15px] font-semibold text-slate-300">Step {step} of {TOTAL_STEPS}</p>
+      <div aria-hidden="true" className="mt-2 grid grid-cols-4 gap-1.5">
+        {Array.from({ length: TOTAL_STEPS }, (_, i) => (
+          <div key={i} className={`h-[5px] rounded-full transition-colors duration-300 ${i < step ? 'bg-primary' : 'bg-slate-700'}`} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -38,25 +33,26 @@ function ProgressDots({ step }) {
 function StepEmail({ value, onChange, onNext, error }) {
   return (
     <div className="w-full flex flex-col gap-6 animate-slide-up-fade">
-      <div className="text-center space-y-1">
-        <h2 className="text-2xl font-black text-white">Create your account</h2>
-        <p className="text-slate-400 text-sm">Enter your email to get started</p>
+      <div>
+        <h1 className="brand-heading text-[34px] leading-tight text-white">Start your free trial</h1>
+        <p className="mt-2 text-[17px] text-slate-300">Enter your email to create your account.</p>
       </div>
       <input
+        aria-label="Email"
         type="email"
         inputMode="email"
         autoComplete="email"
         autoFocus
-        placeholder="you@example.com"
+        placeholder="you@school.org"
         value={value}
         onChange={e => onChange(e.target.value)}
         onKeyDown={e => e.key === 'Enter' && onNext()}
-        className="w-full rounded-2xl border-2 border-slate-600 bg-slate-800/40 px-5 py-4 text-lg text-white placeholder-slate-500 outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
+        className="w-full min-h-[54px] rounded-xl border border-slate-500 bg-slate-950 px-4 py-3 text-[17px] text-white placeholder-slate-500 outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
       />
-      {error && <p className="text-sm text-red-400 text-center -mt-2">{error}</p>}
+      {error && <p className="text-base text-red-400 text-center -mt-2">{error}</p>}
       <button
         onClick={onNext}
-        className="w-full rounded-2xl bg-primary py-4 text-base font-black text-white tracking-wide active:scale-[0.97] transition-transform"
+        className="w-full min-h-[56px] rounded-xl bg-primary text-[19px] font-bold text-white active:scale-[0.97] transition-transform"
       >
         Continue
       </button>
@@ -72,7 +68,7 @@ function StepPassword({ value, onChange, onNext, error }) {
   const [shown,    setShown]    = useState(false); // one eye shows/hides both boxes
   const confirmRef = useRef(null);
 
-  const inp = 'w-full rounded-2xl border-2 border-slate-600 bg-slate-800/40 px-5 py-4 text-lg text-white placeholder-slate-500 outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all';
+  const inp = 'w-full min-h-[54px] rounded-xl border border-slate-500 bg-slate-950 px-4 py-3 text-[17px] text-white placeholder-slate-500 outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all';
 
   function handleNext() {
     setMismatch(false);
@@ -84,9 +80,9 @@ function StepPassword({ value, onChange, onNext, error }) {
 
   return (
     <div className="w-full flex flex-col gap-5 animate-slide-up-fade">
-      <div className="text-center space-y-1">
-        <h2 className="text-2xl font-black text-white">Create a password</h2>
-        <p className="text-slate-400 text-sm">At least 8 characters</p>
+      <div>
+        <h1 className="brand-heading text-[34px] leading-tight text-white">Create a password</h1>
+        <p className="mt-2 text-[17px] text-slate-300">At least 8 characters</p>
       </div>
       <PasswordInput
         shown={shown}
@@ -110,12 +106,12 @@ function StepPassword({ value, onChange, onNext, error }) {
         onKeyDown={e => e.key === 'Enter' && handleNext()}
         className={`${inp} ${mismatch ? 'border-red-500' : ''}`}
       />
-      {tooShort && <p className="text-sm text-red-400 text-center -mt-2">Password must be at least 8 characters</p>}
-      {mismatch && <p className="text-sm text-red-400 text-center -mt-2">Passwords don't match</p>}
-      {error    && <p className="text-sm text-red-400 text-center">{error}</p>}
+      {tooShort && <p className="text-base text-red-400 text-center -mt-2">Password must be at least 8 characters</p>}
+      {mismatch && <p className="text-base text-red-400 text-center -mt-2">Passwords don't match</p>}
+      {error    && <p className="text-base text-red-400 text-center">{error}</p>}
       <button
         onClick={handleNext}
-        className="w-full rounded-2xl bg-primary py-4 text-base font-black text-white tracking-wide active:scale-[0.97] transition-transform"
+        className="w-full min-h-[56px] rounded-xl bg-primary text-[19px] font-bold text-white active:scale-[0.97] transition-transform"
       >
         Continue
       </button>
@@ -132,13 +128,13 @@ const SCHOOL_TYPES = [
 ];
 
 function StepSchool({ data, onChange, onNext, error }) {
-  const inp = 'w-full rounded-2xl border-2 border-slate-600 bg-slate-800/40 px-5 py-4 text-base text-white placeholder-slate-500 outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all';
+  const inp = 'w-full min-h-[54px] rounded-xl border border-slate-500 bg-slate-950 px-4 py-3 text-[17px] text-white placeholder-slate-500 outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all';
 
   return (
     <div className="w-full flex flex-col gap-5 animate-slide-up-fade">
-      <div className="text-center space-y-1">
-        <h2 className="text-2xl font-black text-white">Your school</h2>
-        <p className="text-slate-400 text-sm">Tell us about your program</p>
+      <div>
+        <h1 className="brand-heading text-[34px] leading-tight text-white">Your school</h1>
+        <p className="mt-2 text-[17px] text-slate-300">Tell us about your program</p>
       </div>
 
       <input
@@ -155,7 +151,7 @@ function StepSchool({ data, onChange, onNext, error }) {
           <button
             key={t.value}
             onClick={() => onChange('school_type', t.value)}
-            className={`flex-1 rounded-2xl border-2 py-3 text-sm font-bold transition-all ${
+            className={`flex-1 rounded-xl border-2 py-3 text-sm font-bold transition-all ${
               data.school_type === t.value
                 ? 'border-primary bg-primary/10 text-white'
                 : 'border-slate-600 bg-slate-800/40 text-slate-400'
@@ -175,11 +171,11 @@ function StepSchool({ data, onChange, onNext, error }) {
         {US_STATES.map(s => <option key={s} value={s}>{s}</option>)}
       </select>
 
-      {error && <p className="text-sm text-red-400 text-center">{error}</p>}
+      {error && <p className="text-base text-red-400 text-center">{error}</p>}
 
       <button
         onClick={onNext}
-        className="w-full rounded-2xl bg-primary py-4 text-base font-black text-white tracking-wide active:scale-[0.97] transition-transform mt-2"
+        className="w-full min-h-[56px] rounded-xl bg-primary text-[19px] font-bold text-white active:scale-[0.97] transition-transform mt-2"
       >
         Continue
       </button>
@@ -191,7 +187,7 @@ function StepSchool({ data, onChange, onNext, error }) {
 function StepCoach({ value, onChange, onSubmit, submitting, error, captchaToken, onCaptchaToken, turnstileRef }) {
   const [ageAck,    setAgeAck]    = useState(false);
   const [nameError, setNameError] = useState('');
-  const inp = 'w-full rounded-2xl border-2 border-slate-600 bg-slate-800/40 px-5 py-4 text-lg text-white placeholder-slate-500 outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all';
+  const inp = 'w-full min-h-[54px] rounded-xl border border-slate-500 bg-slate-950 px-4 py-3 text-[17px] text-white placeholder-slate-500 outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all';
 
   function handleSubmit() {
     if (!value.trim()) { setNameError('Please enter your name.'); return; }
@@ -202,9 +198,9 @@ function StepCoach({ value, onChange, onSubmit, submitting, error, captchaToken,
 
   return (
     <div className="w-full flex flex-col gap-6 animate-slide-up-fade">
-      <div className="text-center space-y-1">
-        <h2 className="text-2xl font-black text-white">Coach profile</h2>
-        <p className="text-slate-400 text-sm">Your name as it will appear in records</p>
+      <div>
+        <h1 className="brand-heading text-[34px] leading-tight text-white">Coach profile</h1>
+        <p className="mt-2 text-[17px] text-slate-300">Your name as it will appear in records</p>
       </div>
       <input
         type="text"
@@ -215,7 +211,7 @@ function StepCoach({ value, onChange, onSubmit, submitting, error, captchaToken,
         onKeyDown={e => e.key === 'Enter' && handleSubmit()}
         className={`${inp} ${nameError ? 'border-red-500' : ''}`}
       />
-      {nameError && <p className="text-sm text-red-400 text-center -mt-2">{nameError}</p>}
+      {nameError && <p className="text-base text-red-400 text-center -mt-2">{nameError}</p>}
 
       {/* Trial callout */}
       <div className="rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-center space-y-0.5">
@@ -252,14 +248,14 @@ function StepCoach({ value, onChange, onSubmit, submitting, error, captchaToken,
 
       <TurnstileWidget ref={turnstileRef} onToken={onCaptchaToken} />
 
-      {error && <p className="text-sm text-red-400 text-center">{error}</p>}
+      {error && <p className="text-base text-red-400 text-center">{error}</p>}
 
       <button
         onClick={handleSubmit}
         disabled={submitting || !ageAck || (CAPTCHA_REQUIRED && !captchaToken)}
-        className="w-full rounded-2xl bg-primary py-4 text-base font-black text-white tracking-wide active:scale-[0.97] transition-transform disabled:opacity-50"
+        className="w-full min-h-[56px] rounded-xl bg-primary text-[19px] font-bold text-white active:scale-[0.97] transition-transform disabled:opacity-50"
       >
-        {submitting ? 'Creating account…' : 'Start Free Trial'}
+        {submitting ? 'Creating account…' : 'Start free trial'}
       </button>
     </div>
   );
@@ -326,7 +322,7 @@ function ConfirmEmailScreen({ email, onBack }) {
 
 // ── Wizard shell ──────────────────────────────────────────────────────────────
 
-export function SignupWizard({ onComplete, onBack }) {
+export function SignupWizard({ onComplete, onBack, onLogin = onBack }) {
   const [step,       setStep]       = useState(1);
   const [email,      setEmail]      = useState('');
   const [password,   setPassword]   = useState('');
@@ -403,14 +399,18 @@ export function SignupWizard({ onComplete, onBack }) {
   }
 
   if (step === 5) {
-    return <ConfirmEmailScreen email={email} onBack={onBack} />;
+    return <ConfirmEmailScreen email={email} onBack={onLogin} />;
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center px-8 animate-fade-in"
-      style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-      <div className="w-full max-w-sm flex flex-col">
-        <ProgressDots step={step} />
+    <AuthSplit
+      title="Try the whole app with your own team"
+      points={[`${TRIAL_MATCH_LIMIT} matches free`, 'No credit card', 'Every feature included']}
+      footer="“[Vantage] worked great. I loved it.” Sullivan HS"
+      onHome={onBack}
+    >
+      <div className="w-full flex flex-col">
+        <StepBar step={step} />
 
         {step === 1 && (
           <StepEmail
@@ -449,13 +449,19 @@ export function SignupWizard({ onComplete, onBack }) {
           />
         )}
 
+        {step === 1 && (
+          <p className="mt-5 text-center text-base text-slate-300">
+            Already have an account?{' '}
+            <button type="button" onClick={onLogin} className="py-3 font-semibold text-white underline">Log in</button>
+          </p>
+        )}
         <button
           onClick={back}
-          className="mt-8 text-sm text-slate-500 hover:text-slate-300 transition-colors text-center"
+          className="mt-2 self-center px-4 py-3 text-base text-slate-400 hover:text-white transition-colors"
         >
           ← {step === 1 ? 'Back to home' : 'Back'}
         </button>
       </div>
-    </div>
+    </AuthSplit>
   );
 }
