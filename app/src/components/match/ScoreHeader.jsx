@@ -142,16 +142,17 @@ function RunStrip({ teamStats: t, oppStats: o, currentRun, teamName, opponentNam
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden">
           <EmberCanvas runCount={currentRun.count} />
           {/* Rally ball — grows with run count */}
-          <span
-            className="relative"
+          <img
+            src="/icons/volleyball.png"
+            alt=""
+            className="relative w-[22px] h-[22px]"
             style={{
-              fontSize: '20px',
               opacity: Math.min(0.45, 0.12 + currentRun.count * 0.04),
               transform: `scale(${Math.min(1, 0.6 + (currentRun.count - 3) * 0.1)})`,
               transition: 'transform 500ms ease-out, opacity 500ms ease-out',
               marginRight: '2px',
             }}
-          >🏐</span>
+          />
           <span className={`relative text-[15px] font-bold tracking-wide ${currentRun.side === 'us' ? 'text-orange-400' : 'text-red-400'} ${currentRun.count >= 6 ? 'flame-pulse-intense' : 'flame-pulse'}`}>
             🔥 {(() => {
               // Team logo in place of the name when there is one.
@@ -494,7 +495,7 @@ export const ScoreHeader = memo(function ScoreHeader({ liberoPlayer, liberoPlaye
           {/* Serve indicator — left (outside of left score panel) */}
           <div className="flex items-center justify-center w-[3.5vmin]">
             {(flipped ? !weServe : weServe) && (
-              <span key={`srv-l-${serveVersion}`} className="text-[2.4vmin] leading-none serve-pulse">🏐</span>
+              <img key={`srv-l-${serveVersion}`} src="/icons/volleyball.png" alt="Serving" className="w-[2.6vmin] h-[2.6vmin] serve-pulse" />
             )}
           </div>
 
@@ -561,7 +562,7 @@ export const ScoreHeader = memo(function ScoreHeader({ liberoPlayer, liberoPlaye
           {/* Serve indicator — right (outside of right score panel) */}
           <div className="flex items-center justify-center w-[3.5vmin]">
             {(flipped ? weServe : !weServe) && (
-              <span key={`srv-r-${serveVersion}`} className="text-[2.4vmin] leading-none serve-pulse">🏐</span>
+              <img key={`srv-r-${serveVersion}`} src="/icons/volleyball.png" alt="Serving" className="w-[2.6vmin] h-[2.6vmin] serve-pulse" />
             )}
           </div>
         </div>

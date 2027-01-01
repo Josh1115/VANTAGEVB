@@ -1126,7 +1126,7 @@ export function HomePage() {
           >
             {seasonRecord?.logoUrl
               ? <TeamLogo src={seasonRecord.logoUrl} className="h-[3.3rem] w-[3.3rem] !object-center shrink-0" />
-              : <span className="text-5xl inline-block vb-ball-spin">🏐</span>}
+              : <img src="/icons/volleyball.png" alt="" width="48" height="48" className="h-12 w-12 shrink-0 vb-ball-spin" />}
             <div>
               {gameDayMatch ? (
                 <>
