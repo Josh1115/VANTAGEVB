@@ -498,6 +498,7 @@ export async function computePlayerMatchLines(teamId, playerId) {
       opp:     m.opponent_name ?? 'Unknown',
       away:    m.location === 'away',
       date:    m.date,
+      match_time: m.match_time ?? null,
       year:    yearOf[m.season_id] ?? '',
       ver:     ps.ver_raw ?? null,
       stats:   Object.fromEntries(RECORD_STATS.map(({ key }) => [key, getStatValue(ps, key) ?? 0])),

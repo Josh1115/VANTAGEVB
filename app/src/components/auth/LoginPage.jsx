@@ -441,7 +441,7 @@ export function LoginPage({ onSignup }) {
                 <p className="text-sm sm:text-lg text-slate-400 mb-3">
                   Keep your finger on the pulse of every player and the team as a whole — without breaking your tracking rhythm. Stay in the play and get a sense of how the team and your players are performing!
                 </p>
-                <img loading="lazy" width="880" height="72" src="/screenshots/Live Team Stats.png" alt="Live team stats HUD" className="w-full rounded-xl" />
+                <img loading="lazy" width="900" height="62" src="/screenshots/Live Team Stats.png" alt="Live team stats HUD" className="w-full rounded-xl" />
                 <p className="text-sm sm:text-lg text-slate-400 mt-3 mb-3">
                   The live team stats are neatly kept on the Run Bar so the user can always have a sense of how the entire line is performing.
                 </p>
@@ -455,7 +455,7 @@ export function LoginPage({ onSignup }) {
                 <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   SET WIN PROBABILITY
                 </p>
-                <img loading="lazy" width="2230" height="736" src="/screenshots/Win Prob.png" alt="Set Win Probability" className="w-full rounded-xl" />
+                <img loading="lazy" width="1952" height="702" src="/screenshots/Win Prob.png" alt="Set Win Probability" className="w-full rounded-xl" />
 
                 <p className="text-sm sm:text-lg text-slate-400 mt-3">
                   After every rally, Vantage recalculates your team's probability of winning the set — powered by your historical serve receive win percentage, serve point win percentage, and live score differential. Watch the needle move in real time and know exactly when momentum is on your side.
@@ -494,7 +494,7 @@ export function LoginPage({ onSignup }) {
                 <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   IN / OUT OF SYSTEM BY ROTATION
                 </p>
-                <img loading="lazy" width="2238" height="786" src="/screenshots/In vs Out of System.png" alt="In vs Out of System by Rotation" className="w-full rounded-xl" />
+                <img loading="lazy" width="1952" height="488" src="/screenshots/In vs Out of System.png" alt="In vs Out of System by Rotation" className="w-full rounded-xl" />
 
                 <p className="text-sm sm:text-lg text-slate-400 mt-3">
                   Not all opportunities are equal. Vantage breaks down kill percentage by system state — In System when the pass is clean, Out of System when your team is scrambling, and separately tracks Free Ball and Transition kill rates — for every rotation. See which rotations hold up under pressure and which collapse when the pass breaks down, so you can build smarter lineups and target practice exactly where it counts.
@@ -507,8 +507,8 @@ export function LoginPage({ onSignup }) {
                   ATTACK DETAIL — KILL TYPE &amp; ERRORS
                 </p>
                 <div className="flex flex-col gap-2">
-                  <img loading="lazy" width="960" height="188" src="/screenshots/Kill Details.png" alt="Kill type detail" className="w-full rounded-xl" />
-                  <img loading="lazy" width="984" height="130" src="/screenshots/Attack Error.png" alt="Attack error classification" className="w-full rounded-xl" />
+                  <img loading="lazy" width="2000" height="1416" src="/screenshots/Kill Details.png" alt="Kill type detail" className="w-full rounded-xl" />
+                  <img loading="lazy" width="2120" height="1400" src="/screenshots/Attack Error.png" alt="Attack error classification" className="w-full rounded-xl" />
                 </div>
 
                 <p className="text-sm sm:text-lg text-slate-400 mt-3">
@@ -531,7 +531,7 @@ export function LoginPage({ onSignup }) {
                 <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   DETAILED TIMEOUT SCREEN
                 </p>
-                <img loading="lazy" width="3448" height="1804" src="/screenshots/Timeout Screen.png" alt="Live timeout screen with set and match stats, last 10 points, win probability and a 60-second countdown" className="w-full rounded-xl" />
+                <img loading="lazy" width="2560" height="1600" src="/screenshots/Timeout Screen.png" alt="Live timeout screen with set and match stats, last 10 points, win probability and a 60-second countdown" className="w-full rounded-xl" />
 
                 <p className="text-sm sm:text-lg text-slate-400 mt-3">
                   The moment you call a timeout, Vantage pulls up a full analytics overlay. The left panel gives you instant access to eleven stat tabs — Scoring, Insights, Trends, Serving, Passing, Attacking, Blocking, Defense, VER, Compare, and Opponent — with a SET/MATCH scope toggle and a live score timeline at the bottom. The right panel surfaces what matters most: current score, set win probability, last ten points broken down by type, a win probability trend, rotation SO%/SP%, and an error leader flag. A 60-second countdown ring keeps you on pace, and a built-in court whiteboard lets you draw up a play before you hit Resume.
@@ -543,10 +543,10 @@ export function LoginPage({ onSignup }) {
                 <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   REAL-TIME WIN FACTORS
                 </p>
-                <img loading="lazy" width="2228" height="1106" src="/screenshots/Insights.png" alt="Real-Time Win Factors" className="w-full rounded-xl" />
+                <img loading="lazy" width="1960" height="1550" src="/screenshots/Insights.png" alt="Real-Time Win Factors" className="w-full rounded-xl" />
 
                 <p className="text-sm sm:text-lg text-slate-400 mt-3">
-                  Vantage continuously compares your live match stats to your season's historical win and loss averages. Twelve key metrics are ranked by win factor — the percentage of your win/loss gap that stat accounts for. Green means you're at win-level performance right now; amber means you're close; red means this metric is tracking closer to your loss average and needs attention. Open it during any timeout to instantly know where to focus.
+                  Vantage finds the stats that separate your wins from your losses, then gives you a mark to hit for each one. See your record when you hit it, your record when you miss it, and how you did in your last 5 matches. The top card tells you what to work on first.
                 </p>
               </div>
 
@@ -570,7 +570,7 @@ export function LoginPage({ onSignup }) {
                 <p className="text-[16px] sm:text-xl sm:leading-none font-black uppercase leading-none tracking-[0.15em] mb-3 text-white">
                   THE TEAMS PAGE
                 </p>
-                <img loading="lazy" width="2280" height="762" src="/screenshots/Teams Page.png" alt="Teams page" className="w-full rounded-xl" />
+                <img loading="lazy" width="1984" height="838" src="/screenshots/Teams Page.png" alt="Teams page" className="w-full rounded-xl" />
 
                 <p className="text-sm sm:text-lg text-slate-400 mt-3">
                   Your Teams page is your program's home base. Set up any school, club, or organization with colors and logo, then build out your roster with full player profile cards — position, jersey number, season stats, and VER rating all in one view. The Lineups tab lets you save lineups and set custom serve receive formations for each of your six rotations. The Schedule tab keeps your season's matches in one place. The Practice tab logs serve tracker sessions, serve receive ratings, and practice game scores. And the All-Time Roster preserves every player across every season you've tracked.

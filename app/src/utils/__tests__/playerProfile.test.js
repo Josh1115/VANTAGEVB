@@ -304,3 +304,19 @@ describe('APR on the profile tables', () => {
     expect(rows.map((r) => r.label)).toEqual(['Rotation 3']);
   });
 });
+
+describe('splitGroups same-day order', () => {
+  it('Last 5 goes by start time when matches share a date', () => {
+    const day = (id, match_time) => ({ id, date: '2026-09-12', match_time });
+    const list = [day(1, '15:00'), day(2, '09:00'), day(3, '10:00'), day(4, '11:00'), day(5, '12:00'), day(6, '13:00')];
+    expect(splitGroups(list).find((g) => g.label === 'Last 5').ids).toEqual([3, 4, 5, 6, 1]);
+  });
+});
+
+describe('achievementsFeed same-day order', () => {
+  it('gives a first to the earlier match when two share a date', () => {
+    const line = (matchId, match_time, k) => ({ matchId, match_time, date: '2026-09-12', opp: 'X', stats: { k } });
+    const feed = achievementsFeed([line(1, '15:00', 12), line(2, '09:00', 11)], {}, null);
+    expect(feed.find((i) => i.kind === 'first').matchId).toBe(2);
+  });
+});

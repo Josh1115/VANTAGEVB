@@ -58,7 +58,7 @@ import { winnerIsPlayer } from '../utils/awardWinners';
 import { hasResult, matchResult, lastGames, seasonSnapshot, buildCareerTable, seasonHighs, computeSplits, achievementsFeed, gameHighTags } from '../utils/playerProfile';
 import { notEnoughToGrade, gradeDetails } from '../utils/reportCardGrades';
 import { VER_TIERS, WVER_TIERS } from '../components/stats/verTiers';
-import { newestSeasonFirst } from '../utils/seasonSummary';
+import { newestSeasonFirst, sortByDateTime } from '../utils/seasonSummary';
 
 
 // ── Per-game trend chart ──────────────────────────────────────────────────────
@@ -481,7 +481,7 @@ function buildByGameRows(trends, wpaByMatch = {}, pid) {
 async function loadSeasonGameRows(seasonId, pid) {
   const ms = await db.matches.where('season_id').equals(seasonId)
     .filter(m => m.match_type !== 'exhibition' && m.status !== 'scheduled')
-    .sortBy('date');
+    .toArray().then(ms => ms.sort(sortByDateTime));
   if (!ms.length) return [];
   const ids = ms.map(m => m.id);
   const [contacts, setsPerMatch, positions, rallies, sets] = await Promise.all([
@@ -634,7 +634,7 @@ function PlayerStatsPageInner() {
       season
         ? db.matches.where('season_id').equals(season.id)
             .filter(m => m.match_type !== 'exhibition' && m.status !== 'scheduled')
-            .sortBy('date')
+            .toArray().then(ms => ms.sort(sortByDateTime))
         : Promise.resolve([]),
     [season?.id]
   );

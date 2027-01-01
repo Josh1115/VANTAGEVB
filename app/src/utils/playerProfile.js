@@ -2,6 +2,7 @@ import { ratedPasses } from './reportCardGrades';
 import { preAppTotal, comboClubs, clubLineValue } from './seasonRecords';
 import { compareAwardPrestige } from './awardPresets';
 import { fmtHitting } from '../stats/formatters';
+import { sortByDateTime } from './seasonSummary';
 // Pure helpers for the pro-style player profile (hero stat strip, team ranks,
 // last-5 games, season vs career). No React / DB so they can be unit-tested.
 
@@ -199,7 +200,7 @@ export function splitGroups(matches) {
   const done = (matches ?? []).filter(hasResult);
   const won = (m) => m.our_sets_won > m.opp_sets_won;
   const lost = (m) => m.opp_sets_won > m.our_sets_won;
-  const sorted = [...(matches ?? [])].sort((a, b) => String(a.date ?? '').localeCompare(String(b.date ?? '')));
+  const sorted = [...(matches ?? [])].sort(sortByDateTime);
   const isPost = (m) => m.match_type === 'ihsa-playoffs';
   const playoffs = (matches ?? []).filter(isPost);
   return [
@@ -245,7 +246,7 @@ export function computeSplits(contacts, matches, pid, statsFor) {
 const STAT_NAME = { k: 'kills', ace: 'aces', blk: 'blocks', ast: 'assists', dig: 'digs' };
 const CLUB_STAT_NAME = { ...STAT_NAME, pts: 'points', pa: 'serve receptions', p3: 'perfect passes', bs: 'solo blocks', sp: 'sets played' };
 export function achievementsFeed(lines, clubTiers, preApp, awardGroups = []) {
-  const ordered = [...(lines ?? [])].sort((a, b) => String(a.date ?? '').localeCompare(String(b.date ?? '')));
+  const ordered = [...(lines ?? [])].sort(sortByDateTime);
   const total = Object.fromEntries(Object.keys(clubTiers ?? {}).map((k) => [k, preAppTotal(k, preApp)]));
   const joined = new Set(comboClubs(Object.entries(total).map(([stat, t]) => ({ stat, total: t }))).map((c) => c.key));
   const items = [];
