@@ -4,12 +4,12 @@ import { fmtCount, fmtPct, fmtHitting, fmtPassRating, fmtBlocks } from '../../st
 // lowerBetter = true for error stats where lower is the winning side
 // isRate = true for percentages/ratings that should not be divided in avg views
 const TEAM_COMPARE_STATS = [
-  { key: 'k',       oppKey: 'k',   label: 'Kills',        fmt: fmtCount,       lowerBetter: false },
-  { key: 'ae',      oppKey: 'ae',  label: 'Atk Errors',   fmt: fmtCount,       lowerBetter: true  },
-  { key: 'hit_pct', oppKey: null,  label: 'HIT%',         fmt: fmtHitting,     lowerBetter: false, isRate: true },
   { key: 'ace',     oppKey: 'ace', label: 'Aces',         fmt: fmtCount,       lowerBetter: false },
   { key: 'se',      oppKey: 'se',  label: 'Serve Errors', fmt: fmtCount,       lowerBetter: true  },
   { key: 'ace_pct', oppKey: null,  label: 'ACE%',         fmt: fmtPct,         lowerBetter: false, isRate: true },
+  { key: 'k',       oppKey: 'k',   label: 'Kills',        fmt: fmtCount,       lowerBetter: false },
+  { key: 'ae',      oppKey: 'ae',  label: 'Atk Errors',   fmt: fmtCount,       lowerBetter: true  },
+  { key: 'hit_pct', oppKey: null,  label: 'HIT%',         fmt: fmtHitting,     lowerBetter: false, isRate: true },
   { key: 'dig',     oppKey: null,  label: 'Digs',         fmt: fmtCount,       lowerBetter: false },
   { key: 'pa',      oppKey: null,  label: 'Receptions',   fmt: fmtCount,       lowerBetter: false },
   { key: 'apr',     oppKey: null,  label: 'APR',          fmt: fmtPassRating,  lowerBetter: false, isRate: true },

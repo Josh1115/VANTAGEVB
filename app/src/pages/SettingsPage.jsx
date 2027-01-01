@@ -131,25 +131,20 @@ export function SettingsPage() {
           {settingsTab === 'about'           && <AboutTab />}
           {settingsTab === 'account' && (
           <div className="p-4 space-y-4">
+        <AccountIdentity />
+
         {/* Account level */}
-        <div className={`w-fit mx-auto relative overflow-hidden btn-shimmer flex items-center gap-2 rounded-full px-3 py-1.5 border ${
-          isMaster ? 'bg-yellow-400/10 border-yellow-400/30'
-          : !isActive ? 'bg-red-400/10 border-red-400/30'
-          : plan === 'trial' ? 'bg-slate-700/50 border-slate-600'
-          : 'bg-primary/10 border-primary/30'
-        }`}>
-          <span className="text-lg font-bold text-slate-300 uppercase tracking-wider">Account Level</span>
-          <span className={`text-lg font-bold ${
+        <div className="flex items-center justify-between gap-3 border-y border-slate-700/60 py-3">
+          <span className="text-base font-medium text-white">Account Level</span>
+          <span className={`text-base font-bold ${
             isMaster ? 'text-yellow-400'
             : !isActive ? 'text-red-400'
-            : plan === 'trial' ? 'text-slate-300'
+            : plan === 'trial' ? 'text-slate-200'
             : 'text-primary'
           }`}>
             {isMaster ? 'Master' : hasPackage ? PLAN_LABELS[plan] : isActive ? 'Season Pass' : PASSES_ENABLED ? 'No Season Pass' : 'Expired'}
           </span>
         </div>
-
-        <AccountIdentity className="justify-center" />
 
         {PASSES_ENABLED && <PassList />}
 
@@ -159,12 +154,12 @@ export function SettingsPage() {
           const teamsAllowedDisplay = isMaster ? 'Unlimited' : teamsAllowed === 99 ? '5+' : String(teamsAllowed);
           const teamsRemaining = isMaster ? 'Unlimited' : teamsAllowed === 99 ? 'Unlimited' : String(Math.max(0, teamsAllowed - teamsUsed));
           return (
-            <div className="bg-slate-800/60 rounded-xl p-3 space-y-3">
-              <p className="text-sm font-bold text-slate-300 uppercase tracking-wider">Your Credits</p>
+            <div className="space-y-3">
+              <h2 className="text-lg font-bold text-white">Your Credits</h2>
 
               {/* Team credits */}
               <div className="flex items-center justify-between">
-                <span className="text-base text-slate-300">Team Credits</span>
+                <span className="text-base text-slate-300">Team credits</span>
                 <span className="text-base font-bold text-white">
                   {isMaster ? (
                     <span className="text-emerald-400">Unlimited</span>
@@ -176,7 +171,7 @@ export function SettingsPage() {
 
               {/* Per-team match counters */}
               <div className="space-y-1.5">
-                <p className="text-sm text-slate-400 font-semibold uppercase tracking-wide">Season Match Credits (current season)</p>
+                <p className="text-base text-slate-300">Match credits this season</p>
                 {!teams?.length ? (
                   <p className="text-sm text-slate-400 italic">No teams yet</p>
                 ) : teams.map((team) => {
@@ -215,8 +210,8 @@ export function SettingsPage() {
 
         {/* Storage info */}
         {storage && !showStorageWarning && (
-          <div className="px-1 space-y-1">
-            <div className="flex items-center justify-between text-sm text-slate-400">
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-sm text-slate-300">
               <span>Storage</span>
               <span>{fmtMB(storage.usage)} MB / {fmtMB(storage.quota)} MB ({(usagePct * 100).toFixed(1)}%)</span>
             </div>

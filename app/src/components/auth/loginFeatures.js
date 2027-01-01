@@ -15,7 +15,7 @@ export const TOP_FEATURES = [
   {
     title: "Getting beat, or beating yourself?",
     text: "Every point is sorted for you: points you earned, points they gave you, points you gave away and points they earned.",
-    img: { src: "/screenshots/point-groups.png", w: 1952, h: 1029, alt: "Point Distribution: Earned, Free, Given and Oppo Earned" },
+    img: { src: "/screenshots/point-groups.png", w: 1952, h: 1028, alt: "Point Distribution: Earned, Given, Free and Oppo Earned" },
   },
   {
     title: "See where your hitters score",
