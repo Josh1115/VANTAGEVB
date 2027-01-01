@@ -88,7 +88,7 @@ export function SettingsPage() {
         <nav aria-label="Settings" className="mb-4 flex flex-wrap justify-center gap-2 md:sticky md:top-[calc(7rem+env(safe-area-inset-top))] md:mb-0 md:w-44 lg:w-52 md:shrink-0 md:flex-col md:flex-nowrap md:gap-2">
           {SETTINGS_GROUPS.map((group) => (
             <div key={group.title} className="contents md:block">
-              <p className="hidden md:block px-3 mb-1 text-sm text-slate-400">{group.title}</p>
+              <p className="hidden md:block px-3 mb-1 text-sm text-slate-400 underline underline-offset-4">{group.title}</p>
               {group.tabs.map((tab) => (
                 <button
                   key={tab.value}
