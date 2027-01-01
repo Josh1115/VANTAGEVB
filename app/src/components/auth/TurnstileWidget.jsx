@@ -44,6 +44,8 @@ export const TurnstileWidget = forwardRef(function TurnstileWidget({ onToken }, 
       if (cancelled || !containerRef.current) return;
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
         sitekey: SITE_KEY,
+        theme: 'dark',
+        size: 'flexible', // as wide as the form fields
         callback: onToken,
         'expired-callback': () => onToken(null),
         'error-callback': () => onToken(null),
@@ -56,5 +58,5 @@ export const TurnstileWidget = forwardRef(function TurnstileWidget({ onToken }, 
   }, [onToken]);
 
   if (!SITE_KEY) return null;
-  return <div ref={containerRef} className="flex justify-center" />;
+  return <div ref={containerRef} className="w-full" />;
 });

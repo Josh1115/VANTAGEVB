@@ -59,6 +59,26 @@ const PRICES = [
   ? { ...p, label: `${i} Season Pass${i > 1 ? 'es' : ''}`, desc: i > 1 ? `${i} teams · 50 matches each` : '1 team · 50 matches' }
   : p));
 
+// Large-print version of the app's Win Probability card (sample numbers from "Win Prob.png").
+function WinChanceCard() {
+  return (
+    <div role="img" aria-label="Example win probability card: 78% projected set win, 58% sideout, 53% break" className="rounded-2xl border border-slate-700 bg-slate-800 p-6 lg:p-8">
+      <p className="text-base text-slate-300">Projected set win</p>
+      <p className="brand-heading mt-1 text-6xl lg:text-7xl leading-none text-emerald-400">78%</p>
+      <div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-700"><div className="h-full w-[78%] rounded-full bg-emerald-500" /></div>
+      <div className="mt-7 grid grid-cols-2 gap-6 border-t border-slate-700 pt-5">
+        {[['Sideout', '58%', 'when receiving', 'text-amber-400'], ['Break', '53%', 'when serving', 'text-emerald-400']].map(([label, pct, when, color]) => (
+          <div key={label}>
+            <p className="text-base text-slate-300">{label}</p>
+            <p className={`brand-heading text-3xl leading-tight ${color}`}>{pct}</p>
+            <p className="text-sm text-slate-400">{when}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Chevron({ className = '' }) {
   return (
     <svg aria-hidden="true" className={`w-5 h-5 shrink-0 text-slate-400 transition-transform ${className}`} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -157,6 +177,7 @@ export function LoginPage({ onSignup, startOnForm = false }) {
     setShowForm(false); setError(''); setForgotSent(false); setEmail(''); setPassword('');
   }
 
+  const waitingOnCheck = CAPTCHA_REQUIRED && !captchaToken && !loading;
   const inp = 'w-full min-h-[54px] rounded-xl border border-slate-500 bg-slate-950 px-4 py-3 text-[17px] text-white placeholder-slate-500 outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed';
 
   if (showForm) {
@@ -165,6 +186,8 @@ export function LoginPage({ onSignup, startOnForm = false }) {
         title="Your team, your stats, ready for the next match"
         footer={<>Need help? <a href="mailto:vantagevb@gmail.com" className="underline">vantagevb@gmail.com</a></>}
         onHome={closeForm}
+        visual={<WinChanceCard />}
+        showBack
       >
         <div className="flex flex-col gap-5">
           <div>
@@ -219,16 +242,15 @@ export function LoginPage({ onSignup, startOnForm = false }) {
 
           <button
             onClick={handleLogin}
-            disabled={loading || (CAPTCHA_REQUIRED && !captchaToken)}
-            className="w-full min-h-[56px] rounded-xl bg-primary text-[19px] font-bold text-white active:scale-[0.97] transition-transform disabled:opacity-50"
+            disabled={loading || waitingOnCheck}
+            className={`w-full min-h-[56px] rounded-xl text-[19px] font-bold transition ${waitingOnCheck ? 'bg-slate-800 text-slate-300' : 'bg-primary text-white active:scale-[0.97] disabled:opacity-50'}`}
           >
-            {loading ? 'Signing in…' : 'Log in'}
+            {loading ? 'Signing in…' : waitingOnCheck ? 'Waiting for security check…' : 'Log in'}
           </button>
           <p className="text-center text-base text-slate-300">
             New to Vantage?{' '}
             <button type="button" onClick={startTrial} className="py-3 font-semibold text-white underline">Start free trial</button>
           </p>
-          <button type="button" onClick={closeForm} className="self-center px-4 py-3 -mt-4 text-base text-slate-400 hover:text-white transition-colors">← Back to home</button>
         </div>
       </AuthSplit>
     );
